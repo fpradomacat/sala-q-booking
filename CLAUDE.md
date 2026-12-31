@@ -1,0 +1,40 @@
+# Sala Q Booking
+
+Booking platform for Sala Q (Acqua wellness centre). Java + Angular portfolio
+project that is also used by a real business.
+
+Read first: `docs/vision.md`, `docs/domain.md`, `docs/adr/`.
+
+## Language
+
+- Code, comments, commits, branch names, docs: **English**.
+- UI strings: Catalan (default) and Spanish, via i18n files only. Never hardcode UI text.
+
+## Architecture (see ADRs)
+
+- Modular monolith: `identity`, `scheduling`, `booking`, `notifications`.
+- Each module is hexagonal: `domain` (no framework imports) -> `application` -> `infrastructure`.
+- Modules talk through published events or public APIs, never through each other's internals.
+- Capacity invariant lives in the `booking` aggregate with optimistic locking.
+
+## Planned layout
+
+```
+backend/    Spring Boot (Java 21, Maven)
+frontend/   Angular (standalone components, signals)
+docs/       vision, domain, ADRs
+```
+
+## Working rules
+
+- Work in vertical slices (DB, API, UI, tests) per feature. Small, atomic commits.
+- Branch per feature; conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- Plan first for anything non-trivial; ask before introducing a new dependency.
+- Domain code must be unit-testable without Spring or a database.
+- Tests assert behaviour, not implementation. Concurrency rules need a real concurrent test.
+- Any significant architectural decision gets an ADR in `docs/adr/`.
+- Never commit secrets; configuration comes from environment variables.
+
+## Commands
+
+Filled in as the backend and frontend are created.
