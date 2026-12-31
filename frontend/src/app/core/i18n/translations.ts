@@ -116,6 +116,10 @@ const ca = {
   statusCancelledByStudio: 'Cancel·lada pel centre',
   statusDone: 'Feta',
   unknownActivity: 'Sessió',
+  agenda: 'Agenda',
+  agendaHint: 'Les properes dues setmanes i com d’omplertes estan les sessions.',
+  agendaEmpty: 'No hi ha cap sessió en els pròxims 14 dies.',
+  confirmedOf: '{confirmed} de {capacity}',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -240,6 +244,10 @@ const es: Record<TranslationKey, string> = {
   statusCancelledByStudio: 'Cancelada por el centro',
   statusDone: 'Hecha',
   unknownActivity: 'Sesión',
+  agenda: 'Agenda',
+  agendaHint: 'Las próximas dos semanas y cómo de llenas están las sesiones.',
+  agendaEmpty: 'No hay ninguna sesión en los próximos 14 días.',
+  confirmedOf: '{confirmed} de {capacity}',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 
