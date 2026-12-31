@@ -1,0 +1,46 @@
+# Local stack: PostgreSQL + backend + frontend.
+#   docker compose up --build        everything, then open http://localhost:8081
+#   docker compose up db             only the database (run the backend from your IDE)
+#
+# Credentials below are for local development only.
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: salaq
+      POSTGRES_USER: salaq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-salaq}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U salaq -d salaq"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/salaq
+      DB_USER: salaq
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-salaq}
+      # Seeds example activities and sessions into an empty database.
+      SPRING_PROFILES_ACTIVE: demo
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

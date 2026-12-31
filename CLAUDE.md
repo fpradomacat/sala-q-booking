@@ -44,6 +44,9 @@ Backend (run from `backend/`, needs JDK 21 and `JAVA_HOME`; use the Maven wrappe
 ./mvnw verify                        # full build; integration tests need Docker (Testcontainers)
 ```
 
+Whole stack (repository root, needs Docker): `docker compose up --build` serves the app on
+http://localhost:8081 with demo data (`demo` Spring profile). `docker compose up db` starts only PostgreSQL.
+
 Frontend (run from `frontend/`, Node 22+):
 
 ```
