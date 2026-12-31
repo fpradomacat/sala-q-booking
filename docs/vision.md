@@ -69,5 +69,5 @@ Roles are implemented as permissions (`CLIENT`, `INSTRUCTOR`, `ADMIN`), so a
 
 ## Tech stack (initial)
 
-Java 21, Spring Boot 3, PostgreSQL, Angular (current stable), Docker Compose,
+Java 21, Spring Boot 4, PostgreSQL, Angular (current stable), Docker Compose,
 GitHub Actions. See `docs/adr/` for the reasoning behind each decision.
