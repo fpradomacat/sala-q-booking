@@ -1,0 +1,22 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { RegisterRequest, TokenResponse, UserProfile } from './auth.model';
+
+/** Thin client of the identity endpoints. */
+@Injectable({ providedIn: 'root' })
+export class AuthApi {
+  private readonly http = inject(HttpClient);
+
+  register(request: RegisterRequest): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>('/api/auth/register', request);
+  }
+
+  login(email: string, password: string): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>('/api/auth/login', { email, password });
+  }
+
+  me(): Observable<UserProfile> {
+    return this.http.get<UserProfile>('/api/me');
+  }
+}
