@@ -41,6 +41,14 @@ class InMemorySessionBookings implements SessionBookingsRepository {
     }
 
     @Override
+    public List<SessionAvailability> findAvailability(java.time.Instant from, java.time.Instant to) {
+        return stored.values().stream()
+                .filter(s -> !s.startsAt().isBefore(from) && s.startsAt().isBefore(to))
+                .map(s -> new SessionAvailability(s.sessionId(), (int) s.confirmedCount(), s.waitingList().size()))
+                .toList();
+    }
+
+    @Override
     public List<MyBooking> findByClient(UUID clientId) {
         var result = new ArrayList<MyBooking>();
         stored.values().forEach(s -> s.bookings().stream()

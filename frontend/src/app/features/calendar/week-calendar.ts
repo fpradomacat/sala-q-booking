@@ -1,8 +1,14 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import { SessionApi } from '../../core/api/session.api';
 import { CalendarSession } from '../../core/api/session.model';
+import { AuthService } from '../../core/auth/auth.service';
+import { BookingApi } from '../../core/booking/booking.api';
+import { BookingService } from '../../core/booking/booking.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
 import {
   SALA_TIME_ZONE,
   addDays,
@@ -11,6 +17,7 @@ import {
   startOfDay,
   weekStartingOn,
 } from '../../core/time/sala-time';
+import { SessionCard } from './session-card';
 
 interface DayColumn {
   readonly key: string;
@@ -22,6 +29,7 @@ interface DayColumn {
 /** Weekly calendar of sessions, Monday to Sunday, in the room's time zone. */
 @Component({
   selector: 'app-week-calendar',
+  imports: [SessionCard],
   templateUrl: './week-calendar.html',
   styleUrl: './week-calendar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,6 +37,9 @@ interface DayColumn {
 export class WeekCalendar {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(SessionApi);
+  private readonly bookingApi = inject(BookingApi);
+  protected readonly auth = inject(AuthService);
+  protected readonly bookings = inject(BookingService);
 
   private readonly monday = signal(mondayOf(dayKey(new Date())));
   private readonly week = computed(() => weekStartingOn(this.monday()));
@@ -37,6 +48,25 @@ export class WeekCalendar {
     params: () => this.week(),
     stream: ({ params: week }) => this.api.list(week.from, week.to),
   });
+
+  /** How full each session of the week is; failing to load it only hides the counts. */
+  protected readonly availability = rxResource({
+    params: () => this.week(),
+    stream: ({ params: week }) => this.bookingApi.availability(week.from, week.to),
+  });
+  private readonly availabilityBySession = computed(
+    () =>
+      new Map(
+        (this.availability.hasValue() ? this.availability.value() : []).map((a) => [
+          a.sessionId,
+          a,
+        ]),
+      ),
+  );
+
+  /** The session being booked or cancelled, and the last error of each session. */
+  protected readonly busyId = signal<string | null>(null);
+  protected readonly errors = signal<Readonly<Record<string, TranslationKey>>>({});
 
   protected readonly rangeLabel = computed(() => {
     const week = this.week();
@@ -63,6 +93,55 @@ export class WeekCalendar {
     () => this.sessions.hasValue() && this.sessions.value().length === 0,
   );
 
+  protected availabilityOf(sessionId: string) {
+    return this.availabilityBySession().get(sessionId);
+  }
+
+  protected reserve(session: CalendarSession): void {
+    this.run(session, this.bookings.book(session.id), (error) =>
+      error.status === 409
+        ? 'errorAlreadyBooked'
+        : error.status === 422
+          ? 'errorSessionClosed'
+          : 'errorGeneric',
+    );
+  }
+
+  protected cancel(session: CalendarSession): void {
+    const booking = this.bookings.mine().get(session.id);
+    if (!booking) {
+      return;
+    }
+    this.run(session, this.bookings.cancel(booking.id), (error) =>
+      error.status === 422 ? 'errorTooLate' : 'errorGeneric',
+    );
+  }
+
+  /** Runs a booking action, then refreshes what the server now says, whatever happened. */
+  private run(
+    session: CalendarSession,
+    action: Observable<void>,
+    explain: (error: HttpErrorResponse) => TranslationKey,
+  ): void {
+    this.busyId.set(session.id);
+    this.errors.update((errors) =>
+      Object.fromEntries(Object.entries(errors).filter(([id]) => id !== session.id)),
+    );
+    const finish = () => {
+      this.busyId.set(null);
+      this.availability.reload();
+      this.bookings.refresh().subscribe({ error: () => undefined });
+    };
+    action.subscribe({
+      next: finish,
+      error: (error: unknown) => {
+        const key = error instanceof HttpErrorResponse ? explain(error) : 'errorGeneric';
+        this.errors.update((errors) => ({ ...errors, [session.id]: key }));
+        finish();
+      },
+    });
+  }
+
   protected previousWeek(): void {
     this.monday.update((monday) => addDays(monday, -7));
   }
@@ -73,10 +152,6 @@ export class WeekCalendar {
 
   protected goToToday(): void {
     this.monday.set(mondayOf(dayKey(new Date())));
-  }
-
-  protected time(instant: Date): string {
-    return this.formatter({ hour: '2-digit', minute: '2-digit' }).format(instant);
   }
 
   private formatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {

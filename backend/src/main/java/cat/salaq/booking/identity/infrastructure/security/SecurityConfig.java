@@ -41,7 +41,7 @@ class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
                         auth ->
-                                auth.requestMatchers(HttpMethod.GET, "/api/sessions")
+                                auth.requestMatchers(HttpMethod.GET, "/api/sessions", "/api/sessions/availability")
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.POST, "/api/auth/register", "/api/auth/login")

@@ -1,6 +1,7 @@
 package cat.salaq.booking.booking.infrastructure.persistence;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,18 @@ interface SessionBookingsJpaRepository extends JpaRepository<SessionBookingsEnti
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
     @Query("select s from SessionBookingsEntity s join s.bookings b where b.id = :bookingId")
     Optional<SessionBookingsEntity> findForUpdateByBookingId(UUID bookingId);
+
+    /** One row per session: id, confirmed count, waiting count. */
+    @Query(
+            """
+            select s.sessionId,
+                   coalesce(sum(case when b.status = cat.salaq.booking.booking.domain.BookingStatus.CONFIRMED then 1 else 0 end), 0),
+                   coalesce(sum(case when b.status = cat.salaq.booking.booking.domain.BookingStatus.WAITLISTED then 1 else 0 end), 0)
+            from SessionBookingsEntity s left join s.bookings b
+            where s.startsAt >= :from and s.startsAt < :to
+            group by s.sessionId
+            """)
+    List<Object[]> countBookings(Instant from, Instant to);
 
     @Query("select b from BookingEntity b join fetch b.session where b.clientId = :clientId order by b.session.startsAt desc")
     List<BookingEntity> findByClient(UUID clientId);

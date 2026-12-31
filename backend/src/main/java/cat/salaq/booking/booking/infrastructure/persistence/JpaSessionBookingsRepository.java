@@ -2,10 +2,12 @@ package cat.salaq.booking.booking.infrastructure.persistence;
 
 import cat.salaq.booking.booking.application.ConcurrentBookingUpdateException;
 import cat.salaq.booking.booking.application.MyBooking;
+import cat.salaq.booking.booking.application.SessionAvailability;
 import cat.salaq.booking.booking.application.SessionBookingsRepository;
 import cat.salaq.booking.booking.domain.Booking;
 import cat.salaq.booking.booking.domain.BookingId;
 import cat.salaq.booking.booking.domain.SessionBookings;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
@@ -69,6 +71,13 @@ class JpaSessionBookingsRepository implements SessionBookingsRepository {
             // retry reloads the session and the domain rules give the proper answer.
             throw new ConcurrentBookingUpdateException(conflict);
         }
+    }
+
+    @Override
+    public List<SessionAvailability> findAvailability(Instant from, Instant to) {
+        return jpa.countBookings(from, to).stream()
+                .map(row -> new SessionAvailability((UUID) row[0], ((Number) row[1]).intValue(), ((Number) row[2]).intValue()))
+                .toList();
     }
 
     @Override
