@@ -139,6 +139,7 @@ const ca = {
   privacyRightsTitle: 'Els teus drets',
   privacyRightsBody:
     'Pots accedir a les teves dades, rectificar-les, suprimir-les, oposar-te al tractament, limitar-lo i demanar-ne la portabilitat. També pots reclamar davant l’Agència Espanyola de Protecció de Dades.',
+  tagline: "Cuida el cos, calma la ment i nodreix l'ànima.",
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -286,6 +287,7 @@ const es: Record<TranslationKey, string> = {
   privacyRightsTitle: 'Tus derechos',
   privacyRightsBody:
     'Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte al tratamiento, limitarlo y pedir su portabilidad. También puedes reclamar ante la Agencia Española de Protección de Datos.',
+  tagline: 'Cuida el cuerpo, calma la mente y nutre el alma.',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

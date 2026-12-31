@@ -18,7 +18,7 @@ p {
 
 .draft {
   padding: 0.625rem 0.75rem;
-  border-radius: 0.5rem;
-  background: #fff4d6;
+  border-radius: var(--radius);
+  background: #f5ead0;
   color: #5a4300;
 }
