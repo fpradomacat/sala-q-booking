@@ -29,6 +29,10 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-salaq}
       # Seeds example activities and sessions into an empty database.
       SPRING_PROFILES_ACTIVE: demo
+      # Development-only values. Real deployments must provide their own secrets.
+      JWT_SECRET: ${JWT_SECRET:-dev-only-signing-secret-change-it-0123456789abcdef}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@sala-q.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-dev-only-admin-password}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

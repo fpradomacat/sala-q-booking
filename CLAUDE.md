@@ -33,7 +33,9 @@ docs/       vision, domain, ADRs
 - Domain code must be unit-testable without Spring or a database.
 - Tests assert behaviour, not implementation. Concurrency rules need a real concurrent test.
 - Any significant architectural decision gets an ADR in `docs/adr/`.
-- Never commit secrets; configuration comes from environment variables.
+- Never commit secrets; configuration comes from environment variables. The app needs
+  `JWT_SECRET` (32+ characters) to start; `ADMIN_EMAIL`/`ADMIN_PASSWORD` create the first admin.
+- Security is deny-by-default: new public routes must be added explicitly to `SecurityConfig` and tested.
 
 ## Commands
 

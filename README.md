@@ -25,7 +25,8 @@ docker compose up --build
 ```
 
 Then open <http://localhost:8081>. The `demo` profile fills an empty database with
-example activities and four weeks of sessions. Stop with `docker compose down`
+example activities and four weeks of sessions, and local development secrets
+(JWT key, first admin) are set in `docker-compose.yml`; never reuse them elsewhere. Stop with `docker compose down`
 (add `-v` to also delete the database).
 
 To work on the code, run only the database with `docker compose up db`, start the
