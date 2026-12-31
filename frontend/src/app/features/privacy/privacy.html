@@ -1,0 +1,10 @@
+<article>
+  <h1>{{ i18n.t('privacyTitle') }}</h1>
+  <p class="draft" role="note">{{ i18n.t('privacyDraft') }}</p>
+  @for (section of sections; track section.title) {
+    <section>
+      <h2>{{ i18n.t(section.title) }}</h2>
+      <p>{{ i18n.t(section.body) }}</p>
+    </section>
+  }
+</article>

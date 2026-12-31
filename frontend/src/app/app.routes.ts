@@ -43,5 +43,9 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/session-management/session-management').then((m) => m.SessionManagement),
   },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/privacy/privacy').then((m) => m.Privacy),
+  },
   { path: '**', redirectTo: '' },
 ];
