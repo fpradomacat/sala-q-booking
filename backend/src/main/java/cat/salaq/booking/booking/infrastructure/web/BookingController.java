@@ -33,9 +33,11 @@ class BookingController {
 
     record BookingResponse(UUID id, BookingStatus status) {}
 
-    record MyBookingResponse(UUID id, UUID sessionId, Instant startsAt, BookingStatus status) {
+    record MyBookingResponse(
+            UUID id, UUID sessionId, Instant startsAt, BookingStatus status, String activityName, Integer waitlistPosition) {
         static MyBookingResponse from(MyBooking b) {
-            return new MyBookingResponse(b.bookingId(), b.sessionId(), b.startsAt(), b.status());
+            return new MyBookingResponse(
+                    b.bookingId(), b.sessionId(), b.startsAt(), b.status(), b.activityName(), b.waitlistPosition());
         }
     }
 
