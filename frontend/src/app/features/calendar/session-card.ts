@@ -30,13 +30,16 @@ export class SessionCard {
   readonly availability = input<Availability>();
   readonly booking = input<MyBooking>();
   readonly authenticated = input(false);
+  readonly isAdmin = input(false);
   readonly busy = input(false);
   readonly error = input<TranslationKey | null>(null);
 
   readonly reserve = output<void>();
   readonly cancelBooking = output<void>();
+  readonly cancelSession = output<void>();
 
   protected readonly confirmingCancel = signal(false);
+  protected readonly confirmingSessionCancel = signal(false);
 
   protected readonly spotsLeft = computed(() => {
     const availability = this.availability();
@@ -54,6 +57,11 @@ export class SessionCard {
       hour: '2-digit',
       minute: '2-digit',
     }).format(instant);
+  }
+
+  protected confirmSessionCancel(): void {
+    this.confirmingSessionCancel.set(false);
+    this.cancelSession.emit();
   }
 
   protected confirmCancel(): void {

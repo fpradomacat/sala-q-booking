@@ -29,6 +29,7 @@ describe('SessionCard', () => {
     availability?: Availability;
     booking?: MyBooking;
     authenticated?: boolean;
+    isAdmin?: boolean;
     busy?: boolean;
     error?: 'errorTooLate' | null;
   }): HTMLElement {
@@ -36,6 +37,7 @@ describe('SessionCard', () => {
     fixture.componentRef.setInput('availability', inputs.availability);
     fixture.componentRef.setInput('booking', inputs.booking);
     fixture.componentRef.setInput('authenticated', inputs.authenticated ?? true);
+    fixture.componentRef.setInput('isAdmin', inputs.isAdmin ?? false);
     fixture.componentRef.setInput('busy', inputs.busy ?? false);
     fixture.componentRef.setInput('error', inputs.error ?? null);
     fixture.detectChanges();
@@ -147,5 +149,27 @@ describe('SessionCard', () => {
     const started = { ...session, startsAt: new Date(Date.now() - 60_000) };
     fixture = TestBed.createComponent(SessionCard);
     expect(buttons(render({ session: started }))).toHaveLength(0);
+  });
+
+  it('does not offer cancelling the session to people who are not administrators', () => {
+    const root = render({ availability: counts(1) });
+
+    expect(root.textContent).not.toContain('Cancel·la la sessió');
+  });
+
+  it('lets an administrator cancel the whole session, after a warning', () => {
+    const root = render({ isAdmin: true, availability: counts(1) });
+    const cancelled = vi.fn();
+    fixture.componentInstance.cancelSession.subscribe(cancelled);
+    const named = (label: string) => buttons(root).find((b) => b.textContent?.includes(label))!;
+
+    named('Cancel·la la sessió').click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Es cancel·laran totes les reserves');
+    expect(cancelled).not.toHaveBeenCalled();
+
+    named('Sí, cancel·la la sessió').click();
+
+    expect(cancelled).toHaveBeenCalledOnce();
   });
 });

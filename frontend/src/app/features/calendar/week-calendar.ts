@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { SessionApi } from '../../core/api/session.api';
 import { CalendarSession } from '../../core/api/session.model';
 import { AuthService } from '../../core/auth/auth.service';
+import { AdminApi } from '../../core/admin/admin.api';
 import { BookingApi } from '../../core/booking/booking.api';
 import { BookingService } from '../../core/booking/booking.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -38,6 +39,7 @@ export class WeekCalendar {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(SessionApi);
   private readonly bookingApi = inject(BookingApi);
+  private readonly adminApi = inject(AdminApi);
   protected readonly auth = inject(AuthService);
   protected readonly bookings = inject(BookingService);
 
@@ -122,6 +124,7 @@ export class WeekCalendar {
     session: CalendarSession,
     action: Observable<void>,
     explain: (error: HttpErrorResponse) => TranslationKey,
+    sessionsChanged = false,
   ): void {
     this.busyId.set(session.id);
     this.errors.update((errors) =>
@@ -129,6 +132,9 @@ export class WeekCalendar {
     );
     const finish = () => {
       this.busyId.set(null);
+      if (sessionsChanged) {
+        this.sessions.reload();
+      }
       this.availability.reload();
       this.bookings.refresh().subscribe({ error: () => undefined });
     };
@@ -140,6 +146,21 @@ export class WeekCalendar {
         finish();
       },
     });
+  }
+
+  /** Administrators only (the server checks): cancels the session and all its bookings. */
+  protected cancelSession(session: CalendarSession): void {
+    this.run(
+      session,
+      this.adminApi.cancelSession(session.id),
+      (error) =>
+        error.status === 403
+          ? 'errorNoPermission'
+          : error.status === 422
+            ? 'errorSessionClosed'
+            : 'errorGeneric',
+      true, // the session itself changed, not just the counts
+    );
   }
 
   protected previousWeek(): void {

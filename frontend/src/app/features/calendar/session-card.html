@@ -61,6 +61,31 @@
           {{ i18n.t(full() ? 'joinWaitlist' : 'reserve') }}
         </button>
       }
+      @if (isAdmin()) {
+        @if (confirmingSessionCancel()) {
+          <p>{{ i18n.t('confirmCancelSession') }}</p>
+          <button
+            type="button"
+            class="session__danger"
+            [disabled]="busy()"
+            (click)="confirmSessionCancel()"
+          >
+            {{ i18n.t('confirmCancelSessionYes') }}
+          </button>
+          <button type="button" (click)="confirmingSessionCancel.set(false)">
+            {{ i18n.t('confirmCancelNo') }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="session__danger"
+            [disabled]="busy()"
+            (click)="confirmingSessionCancel.set(true)"
+          >
+            {{ i18n.t('cancelSession') }}
+          </button>
+        }
+      }
       @if (error(); as key) {
         <p class="session__error" role="alert">{{ i18n.t(key) }}</p>
       }

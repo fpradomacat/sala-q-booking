@@ -1,0 +1,43 @@
+<section class="panel" aria-labelledby="users-title">
+  <h2 id="users-title">{{ i18n.t('users') }}</h2>
+
+  @if (error(); as key) {
+    <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+  }
+  @if (savedFor()) {
+    <p class="success" role="status">{{ i18n.t('roleSaved') }}</p>
+  }
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ i18n.t('displayName') }}</th>
+          <th scope="col">{{ i18n.t('email') }}</th>
+          <th scope="col">{{ i18n.t('roleLabel') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user.id) {
+          <tr>
+            <td>{{ user.displayName }}</td>
+            <td>{{ user.email }}</td>
+            <td>
+              <select
+                [attr.aria-label]="i18n.t('changeRole') + ': ' + user.displayName"
+                [disabled]="user.id === auth.user()?.id"
+                (change)="change(user, $event)"
+              >
+                @for (role of roles; track role) {
+                  <option [value]="role" [selected]="role === user.role">
+                    {{ i18n.t(roleLabel(role)) }}
+                  </option>
+                }
+              </select>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -2,6 +2,9 @@
   <a class="app-header__brand" href="/">{{ i18n.t('appTitle') }}</a>
   <nav class="app-header__nav" [attr.aria-label]="i18n.t('account')">
     @if (auth.user(); as user) {
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin">{{ i18n.t('admin') }}</a>
+      }
       <a routerLink="/account">{{ user.displayName }}</a>
     } @else {
       <a routerLink="/login">{{ i18n.t('login') }}</a>

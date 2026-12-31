@@ -275,6 +275,36 @@ describe('WeekCalendar', () => {
       expect(text()).toContain('Reserva confirmada'); // still booked
     });
 
+    it('lets an administrator cancel a session and reloads the week afterwards', async () => {
+      TestBed.inject(AuthService).user.set({
+        id: 'u0',
+        email: 'boss@example.com',
+        displayName: 'Boss',
+        phone: null,
+        role: 'ADMIN',
+      });
+      fixture.detectChanges();
+      TestBed.tick();
+      http.expectOne((r) => r.url === '/api/me/bookings').flush([]);
+      http.expectOne((r) => r.url === '/api/sessions').flush([open]);
+      http.expectOne((r) => r.url === '/api/sessions/availability').flush([]);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      button('Cancel·la la sessió')!.click();
+      fixture.detectChanges();
+      button('Sí, cancel·la la sessió')!.click();
+      http
+        .expectOne('/api/admin/sessions/s9/cancel')
+        .flush(null, { status: 204, statusText: 'No Content' });
+      fixture.detectChanges();
+      TestBed.tick();
+
+      http.expectOne((r) => r.url === '/api/sessions').flush([{ ...open, status: 'CANCELLED' }]);
+      await settle([]);
+      expect(text()).toContain('Cancel·lada');
+    });
+
     it('does not offer booking to visitors who are not signed in', async () => {
       await respondWith([open]);
 
