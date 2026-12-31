@@ -159,6 +159,40 @@ describe('WeekCalendar', () => {
     expect(text()).toContain('Calendario de sesiones');
   });
 
+  describe('automatic refresh', () => {
+    const refresh = () =>
+      (fixture.componentInstance as unknown as { refreshQuietly(): void }).refreshQuietly();
+
+    async function load(): Promise<void> {
+      fixture.detectChanges();
+      TestBed.tick();
+      http.expectOne((r) => r.url === '/api/sessions').flush([]);
+      http.expectOne((r) => r.url === '/api/sessions/availability').flush([]);
+      await fixture.whenStable();
+    }
+
+    it('reloads the free spots, without touching the sessions', async () => {
+      await load();
+
+      refresh();
+      TestBed.tick();
+
+      http.expectOne((r) => r.url === '/api/sessions/availability').flush([]);
+      http.expectNone((r) => r.url === '/api/sessions');
+    });
+
+    it('does nothing while the tab is in the background', async () => {
+      await load();
+      const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+
+      refresh();
+      TestBed.tick();
+
+      http.expectNone((r) => r.url === '/api/sessions/availability');
+      hidden.mockRestore();
+    });
+  });
+
   describe('booking', () => {
     // Friday 15 January, still ahead of "today" (Wednesday the 13th).
     const open: SessionDto = {
