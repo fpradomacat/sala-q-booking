@@ -47,9 +47,9 @@ final class NoticeMessages {
     }
 
     private static String format(Instant instant, String language) {
-        return DateTimeFormatter.ofPattern("EEEE d MMMM 'a les' HH:mm", Locale.forLanguageTag(language))
+        var pattern = language.equals("ca") ? "EEEE d MMMM 'a les' HH:mm" : "EEEE d 'de' MMMM 'a las' HH:mm";
+        return DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag(language))
                 .withZone(ROOM_ZONE)
-                .format(instant)
-                .replace("a les", language.equals("ca") ? "a les" : "a las");
+                .format(instant);
     }
 }
