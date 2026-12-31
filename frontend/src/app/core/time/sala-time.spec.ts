@@ -1,4 +1,4 @@
-import { addDays, dayKey, mondayOf, startOfDay, weekStartingOn } from './sala-time';
+import { addDays, dayKey, instantAt, mondayOf, startOfDay, weekStartingOn } from './sala-time';
 
 describe('sala-time', () => {
   it('finds the Monday of a week from any day', () => {
@@ -58,5 +58,25 @@ describe('sala-time', () => {
     const hours = (week.to.getTime() - week.from.getTime()) / 3_600_000;
 
     expect(hours).toBe(169);
+  });
+});
+
+describe('instantAt', () => {
+  it('turns a wall-clock time of the room into the right instant in winter (UTC+1)', () => {
+    expect(instantAt('2027-01-15', 18 * 60 + 30).toISOString()).toBe('2027-01-15T17:30:00.000Z');
+  });
+
+  it('and in summer (UTC+2)', () => {
+    expect(instantAt('2027-07-15', 10 * 60).toISOString()).toBe('2027-07-15T08:00:00.000Z');
+  });
+
+  it('handles the day the clocks change', () => {
+    // 2027-03-28: 02:00 jumps to 03:00. 10:00 that day is already summer time.
+    expect(instantAt('2027-03-28', 10 * 60).toISOString()).toBe('2027-03-28T08:00:00.000Z');
+    expect(instantAt('2027-03-27', 10 * 60).toISOString()).toBe('2027-03-27T09:00:00.000Z');
+  });
+
+  it('agrees with startOfDay at midnight', () => {
+    expect(instantAt('2027-01-15', 0).getTime()).toBe(startOfDay('2027-01-15').getTime());
   });
 });

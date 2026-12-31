@@ -53,8 +53,17 @@ export function mondayOf(key: string): string {
 
 /** The instant at which the given day starts in the room's time zone. */
 export function startOfDay(key: string): Date {
+  return instantAt(key, 0);
+}
+
+/**
+ * The instant at which the wall clock of the room shows the given day and minute of the
+ * day (for example 18:30 is 1110). This is how a time typed by an admin becomes an instant,
+ * whatever time zone their browser is in.
+ */
+export function instantAt(key: string, minuteOfDay: number): Date {
   const [year, month, day] = parseKey(key);
-  const asUtc = Date.UTC(year, month - 1, day);
+  const asUtc = Date.UTC(year, month - 1, day, 0, minuteOfDay);
   // The offset depends on the very instant we are looking for, so refine twice.
   let instant = asUtc - offsetMinutes(new Date(asUtc)) * 60_000;
   instant = asUtc - offsetMinutes(new Date(instant)) * 60_000;

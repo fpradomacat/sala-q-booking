@@ -1,0 +1,40 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Role, UserProfile } from '../auth/auth.model';
+import { Activity, NewActivity, NewSession, Room } from './admin.model';
+
+/** Thin client of the administration endpoints (all of them need the ADMIN role). */
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly http = inject(HttpClient);
+
+  activities(): Observable<Activity[]> {
+    return this.http.get<Activity[]>('/api/admin/activities');
+  }
+
+  createActivity(activity: NewActivity): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>('/api/admin/activities', activity);
+  }
+
+  rooms(): Observable<Room[]> {
+    return this.http.get<Room[]>('/api/admin/rooms');
+  }
+
+  users(role?: Role): Observable<UserProfile[]> {
+    const params = role ? new HttpParams().set('role', role) : new HttpParams();
+    return this.http.get<UserProfile[]>('/api/admin/users', { params });
+  }
+
+  changeRole(userId: string, role: Role): Observable<void> {
+    return this.http.put<void>(`/api/admin/users/${userId}/role`, { role });
+  }
+
+  scheduleSession(session: NewSession): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>('/api/admin/sessions', session);
+  }
+
+  cancelSession(sessionId: string): Observable<void> {
+    return this.http.post<void>(`/api/admin/sessions/${sessionId}/cancel`, null);
+  }
+}
