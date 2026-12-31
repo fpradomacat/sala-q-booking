@@ -1,0 +1,7 @@
+package cat.salaq.booking.identity.application;
+
+import cat.salaq.booking.identity.domain.Role;
+import java.util.UUID;
+
+/** What a user may see about themselves. Never includes the password hash. */
+public record UserProfile(UUID id, String email, String displayName, String phone, Role role) {}
