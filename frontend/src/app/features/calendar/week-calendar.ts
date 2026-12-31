@@ -1,6 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Observable } from 'rxjs';
 import { SessionApi } from '../../core/api/session.api';
 import { CalendarSession } from '../../core/api/session.model';
@@ -42,6 +49,25 @@ export class WeekCalendar {
   private readonly adminApi = inject(AdminApi);
   protected readonly auth = inject(AuthService);
   protected readonly bookings = inject(BookingService);
+
+  /** How often the counts and the person's own bookings are refreshed while the page is open. */
+  static readonly REFRESH_MS = 60_000;
+
+  constructor() {
+    const timer = setInterval(() => this.refreshQuietly(), WeekCalendar.REFRESH_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  /** Keeps the free spots current without a spinner; skipped in a background tab or mid-action. */
+  protected refreshQuietly(): void {
+    if (document.hidden || this.busyId() !== null) {
+      return;
+    }
+    this.availability.reload();
+    if (this.auth.isAuthenticated()) {
+      this.bookings.refresh().subscribe({ error: () => undefined });
+    }
+  }
 
   private readonly monday = signal(mondayOf(dayKey(new Date())));
   private readonly week = computed(() => weekStartingOn(this.monday()));
