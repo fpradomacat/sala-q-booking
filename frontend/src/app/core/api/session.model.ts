@@ -14,6 +14,7 @@ export interface SessionDto {
 export interface CalendarSession {
   readonly id: string;
   readonly activityName: string;
+  readonly instructorId: string;
   readonly startsAt: Date;
   readonly endsAt: Date;
   readonly capacity: number;
@@ -24,6 +25,7 @@ export function toCalendarSession(dto: SessionDto): CalendarSession {
   return {
     id: dto.id,
     activityName: dto.activityName,
+    instructorId: dto.instructorId,
     startsAt: new Date(dto.startsAt),
     endsAt: new Date(dto.endsAt),
     capacity: dto.capacity,

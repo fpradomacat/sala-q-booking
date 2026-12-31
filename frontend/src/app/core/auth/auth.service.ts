@@ -16,6 +16,8 @@ export class AuthService {
   readonly user = signal<UserProfile | null>(null);
   readonly isAuthenticated = computed(() => this.user() !== null);
   readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
+  /** Administrators and instructors run sessions. */
+  readonly isStaff = computed(() => this.isAdmin() || this.user()?.role === 'INSTRUCTOR');
 
   /** For the HTTP interceptor. */
   accessToken(): string | null {
