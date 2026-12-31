@@ -9,12 +9,16 @@ const confirmed: MyBooking = {
   id: 'b1',
   sessionId: 's1',
   startsAt: '2027-01-11T18:00:00Z',
+  activityName: 'Yoga',
+  waitlistPosition: null,
   status: 'CONFIRMED',
 };
 const cancelled: MyBooking = {
   id: 'b0',
   sessionId: 's2',
   startsAt: '2027-01-12T18:00:00Z',
+  activityName: 'Yoga',
+  waitlistPosition: null,
   status: 'CANCELLED',
 };
 

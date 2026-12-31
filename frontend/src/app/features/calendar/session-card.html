@@ -30,7 +30,13 @@
         <a routerLink="/login" [queryParams]="{ returnUrl: '/' }">{{ i18n.t('loginToBook') }}</a>
       } @else if (booking(); as mine) {
         <p class="session__status">
-          {{ i18n.t(mine.status === 'CONFIRMED' ? 'bookingConfirmed' : 'onWaitlist') }}
+          @if (mine.status === 'CONFIRMED') {
+            {{ i18n.t('bookingConfirmed') }}
+          } @else if (mine.waitlistPosition) {
+            {{ i18n.t('onWaitlistAt', { position: mine.waitlistPosition }) }}
+          } @else {
+            {{ i18n.t('onWaitlist') }}
+          }
         </p>
         @if (confirmingCancel()) {
           <p>{{ i18n.t('confirmCancelQuestion') }}</p>

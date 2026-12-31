@@ -5,6 +5,7 @@
       @if (auth.isAdmin()) {
         <a routerLink="/admin">{{ i18n.t('admin') }}</a>
       }
+      <a routerLink="/bookings">{{ i18n.t('myBookings') }}</a>
       <a routerLink="/account">{{ user.displayName }}</a>
     } @else {
       <a routerLink="/login">{{ i18n.t('login') }}</a>
