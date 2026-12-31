@@ -53,6 +53,8 @@ describe('SessionCard', () => {
     id: 'b1',
     sessionId: 's1',
     startsAt: '',
+    activityName: 'Yoga',
+    waitlistPosition: status === 'WAITLISTED' ? 3 : null,
     status,
   });
   const counts = (confirmed: number, waiting = 0): Availability => ({
@@ -130,7 +132,7 @@ describe('SessionCard', () => {
   it('shows the place in the waiting list with its own wording', () => {
     const root = render({ booking: mine('WAITLISTED'), availability: counts(6, 1) });
 
-    expect(root.textContent).toContain("Ets a la llista d'espera");
+    expect(root.textContent).toContain('ets el número 3');
     expect(buttons(root)[0].textContent).toContain("Surt de la llista d'espera");
   });
 

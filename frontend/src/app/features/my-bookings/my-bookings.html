@@ -1,0 +1,70 @@
+<h1>{{ i18n.t('myBookings') }}</h1>
+
+@if (all.error()) {
+  <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>
+} @else if (!all.hasValue()) {
+  <p>{{ i18n.t('loading') }}</p>
+} @else {
+  @if (error(); as key) {
+    <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+  }
+
+  <section aria-labelledby="upcoming-title">
+    <h2 id="upcoming-title">{{ i18n.t('upcomingBookings') }}</h2>
+    <ul class="cards">
+      @for (booking of upcoming(); track booking.id) {
+        <li class="card">
+          <div>
+            <strong>{{ name(booking) }}</strong>
+            <p class="muted">{{ when(booking) }}</p>
+            <p class="status" [class.status--waiting]="booking.status === 'WAITLISTED'">
+              @if (booking.status === 'CONFIRMED') {
+                {{ i18n.t('bookingConfirmed') }}
+              } @else if (booking.waitlistPosition) {
+                {{ i18n.t('onWaitlistAt', { position: booking.waitlistPosition }) }}
+              } @else {
+                {{ i18n.t('onWaitlist') }}
+              }
+            </p>
+          </div>
+          <div class="actions">
+            @if (confirming() === booking.id) {
+              <button type="button" class="danger" [disabled]="busy()" (click)="cancel(booking)">
+                {{ i18n.t('confirmCancelYes') }}
+              </button>
+              <button type="button" (click)="confirming.set(null)">
+                {{ i18n.t('confirmCancelNo') }}
+              </button>
+            } @else {
+              <button type="button" [disabled]="busy()" (click)="confirming.set(booking.id)">
+                {{ i18n.t(booking.status === 'CONFIRMED' ? 'cancelBooking' : 'leaveWaitlist') }}
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="empty">
+          <p>{{ i18n.t('noUpcoming') }}</p>
+          <a routerLink="/">{{ i18n.t('seeCalendar') }}</a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section aria-labelledby="past-title">
+    <h2 id="past-title">{{ i18n.t('pastBookings') }}</h2>
+    <ul class="cards cards--past">
+      @for (booking of past(); track booking.id) {
+        <li class="card">
+          <div>
+            <strong>{{ name(booking) }}</strong>
+            <p class="muted">{{ when(booking) }}</p>
+          </div>
+          <span class="muted">{{ i18n.t(statusKey(booking)) }}</span>
+        </li>
+      } @empty {
+        <li class="muted">{{ i18n.t('noPast') }}</li>
+      }
+    </ul>
+  </section>
+}

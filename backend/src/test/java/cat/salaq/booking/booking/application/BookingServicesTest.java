@@ -29,7 +29,8 @@ class BookingServicesTest {
     private final TransactionalRetry retry = new TransactionalRetry(TransactionOperations.withoutTransaction());
     private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock);
     private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock, events::add);
-    private final ListMyBookingsService mine = new ListMyBookingsService(repo);
+    private final ListMyBookingsService mine = new ListMyBookingsService(
+            repo, id -> java.util.Optional.of(new cat.salaq.booking.scheduling.SessionLookup.SessionInfo("Yoga", STARTS)));
     private final SessionViewUpdater updater = new SessionViewUpdater(repo, BookingPolicy.defaults(), clock, events::add);
 
     private final UUID sessionId = UUID.randomUUID();
@@ -216,5 +217,23 @@ class BookingServicesTest {
         updater.on(new cat.salaq.booking.scheduling.SessionCapacityChanged(sessionId, 2));
 
         assertThat(events).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
+    }
+
+    @Test
+    void myBookingsNameTheActivityAndShowMyPlaceInTheQueue() {
+        book.book(sessionId, ana);
+        var bens = book.book(sessionId, ben);
+        var third = UUID.randomUUID();
+        book.book(sessionId, third);
+
+        assertThat(mine.list(ana)).singleElement().satisfies(b -> {
+            assertThat(b.activityName()).isEqualTo("Yoga");
+            assertThat(b.waitlistPosition()).isNull();
+        });
+        assertThat(mine.list(ben)).singleElement().satisfies(b -> assertThat(b.waitlistPosition()).isEqualTo(1));
+        assertThat(mine.list(third)).singleElement().satisfies(b -> assertThat(b.waitlistPosition()).isEqualTo(2));
+
+        cancel.cancel(bens.id(), new Requester(ben, false));
+        assertThat(mine.list(third)).singleElement().satisfies(b -> assertThat(b.waitlistPosition()).isEqualTo(1));
     }
 }
