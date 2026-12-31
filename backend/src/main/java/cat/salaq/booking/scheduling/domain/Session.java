@@ -92,6 +92,27 @@ public record Session(
         return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED);
     }
 
+    /**
+     * The same session with another capacity (R11). Never above what the room holds, and
+     * only while the session is still ahead.
+     */
+    public Session withCapacity(int newCapacity, Room room, Instant now) {
+        if (status == SessionStatus.CANCELLED) {
+            throw new RuleViolationException("The session is cancelled");
+        }
+        if (!startsAt.isAfter(now)) {
+            throw new RuleViolationException("A session that has already started cannot be changed");
+        }
+        if (newCapacity < 1) {
+            throw new RuleViolationException("Capacity must be at least 1");
+        }
+        if (newCapacity > room.maxCapacity()) {
+            throw new RuleViolationException(
+                    "Capacity %d exceeds the room maximum of %d".formatted(newCapacity, room.maxCapacity()));
+        }
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, newCapacity, status);
+    }
+
     public Instant endsAt() {
         return startsAt.plus(duration);
     }

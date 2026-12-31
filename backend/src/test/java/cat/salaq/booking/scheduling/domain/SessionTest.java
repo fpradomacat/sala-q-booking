@@ -120,4 +120,22 @@ class SessionTest {
 
         assertThatThrownBy(() -> session.cancel(TOMORROW)).isInstanceOf(RuleViolationException.class);
     }
+
+    @Test
+    void capacityCanChangeUpToTheRoomMaximumWhileTheSessionIsAhead() {
+        var session = Session.schedule(yoga, room, INSTRUCTOR, TOMORROW, NOW);
+
+        assertThat(session.withCapacity(8, room, NOW).capacity()).isEqualTo(8);
+        assertThat(session.withCapacity(1, room, NOW).capacity()).isEqualTo(1);
+        assertThatThrownBy(() -> session.withCapacity(9, room, NOW)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> session.withCapacity(0, room, NOW)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void capacityCannotChangeOnceTheSessionStartedOrWasCancelled() {
+        var session = Session.schedule(yoga, room, INSTRUCTOR, TOMORROW, NOW);
+
+        assertThatThrownBy(() -> session.withCapacity(4, room, TOMORROW)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> session.cancel(NOW).withCapacity(4, room, NOW)).isInstanceOf(RuleViolationException.class);
+    }
 }

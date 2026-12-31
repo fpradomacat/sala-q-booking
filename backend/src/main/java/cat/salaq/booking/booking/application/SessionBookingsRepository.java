@@ -16,6 +16,9 @@ public interface SessionBookingsRepository {
 
     Optional<SessionBookings> findBySessionId(UUID sessionId);
 
+    /** Like {@link #findBySessionId} but only to look: it takes no part in concurrency control. */
+    Optional<SessionBookings> inspect(UUID sessionId);
+
     Optional<SessionBookings> findByBookingId(BookingId bookingId);
 
     void save(SessionBookings session);

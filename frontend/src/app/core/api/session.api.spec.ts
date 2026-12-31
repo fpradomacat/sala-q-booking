@@ -48,6 +48,7 @@ describe('SessionApi', () => {
       {
         id: 's1',
         activityName: 'Vinyasa Yoga',
+        instructorId: 'i1',
         startsAt: new Date('2027-01-11T18:00:00Z'),
         endsAt: new Date('2027-01-11T19:15:00Z'),
         capacity: 6,

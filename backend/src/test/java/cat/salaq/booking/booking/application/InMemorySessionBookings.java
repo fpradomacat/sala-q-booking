@@ -23,6 +23,11 @@ class InMemorySessionBookings implements SessionBookingsRepository {
     }
 
     @Override
+    public Optional<SessionBookings> inspect(UUID sessionId) {
+        return findBySessionId(sessionId);
+    }
+
+    @Override
     public Optional<SessionBookings> findByBookingId(BookingId bookingId) {
         return stored.values().stream()
                 .filter(s -> s.bookings().stream().anyMatch(b -> b.id().equals(bookingId)))
@@ -60,6 +65,7 @@ class InMemorySessionBookings implements SessionBookingsRepository {
     /** Like a database, loading gives a separate copy so unsaved changes are not visible. */
     private static SessionBookings copy(SessionBookings s) {
         List<Booking> bookings = s.bookings();
-        return SessionBookings.restore(s.sessionId(), s.startsAt(), s.capacity(), s.isCancelled(), bookings);
+        return SessionBookings.restore(
+                s.sessionId(), s.instructorId(), s.startsAt(), s.capacity(), s.roomMaxCapacity(), s.isCancelled(), bookings);
     }
 }

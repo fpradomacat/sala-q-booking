@@ -1,6 +1,20 @@
 package cat.salaq.booking.scheduling.infrastructure.web;
 
+import cat.salaq.booking.scheduling.application.ChangeSessionCapacityService;
+import cat.salaq.booking.scheduling.application.GetSessionService;
 import cat.salaq.booking.scheduling.application.ListSessionsService;
+import cat.salaq.booking.scheduling.application.Requester;
+import cat.salaq.booking.scheduling.domain.SessionId;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +28,36 @@ import org.springframework.web.bind.annotation.RestController;
 class SessionController {
 
     private final ListSessionsService listSessions;
+    private final GetSessionService getSession;
+    private final ChangeSessionCapacityService changeCapacity;
 
-    SessionController(ListSessionsService listSessions) {
+    SessionController(
+            ListSessionsService listSessions, GetSessionService getSession, ChangeSessionCapacityService changeCapacity) {
         this.listSessions = listSessions;
+        this.getSession = getSession;
+        this.changeCapacity = changeCapacity;
+    }
+
+    /** One session; public like the calendar. */
+    @GetMapping("/{id}")
+    SessionResponse get(@PathVariable UUID id) {
+        return SessionResponse.from(getSession.get(new SessionId(id)));
+    }
+
+    record ChangeCapacityRequest(@Min(1) int capacity) {}
+
+    /** Admins and the session's own instructor (R11); anybody else gets 403. */
+    @PutMapping("/{id}/capacity")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeCapacity(
+            @PathVariable UUID id, @Valid @RequestBody ChangeCapacityRequest request, @AuthenticationPrincipal Jwt jwt) {
+        changeCapacity.change(
+                new SessionId(id),
+                request.capacity(),
+                new Requester(
+                        UUID.fromString(jwt.getSubject()),
+                        "ADMIN".equals(jwt.getClaimAsString("role")),
+                        "INSTRUCTOR".equals(jwt.getClaimAsString("role"))));
     }
 
     /**

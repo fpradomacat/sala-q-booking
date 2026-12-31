@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/auth/admin.guard';
 import { authGuard } from './core/auth/auth.guard';
+import { staffGuard } from './core/auth/staff.guard';
 
 export const routes: Routes = [
   {
@@ -25,6 +26,12 @@ export const routes: Routes = [
     path: 'admin',
     canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
+  },
+  {
+    path: 'sessions/:id',
+    canActivate: [staffGuard],
+    loadComponent: () =>
+      import('./features/session-management/session-management').then((m) => m.SessionManagement),
   },
   { path: '**', redirectTo: '' },
 ];

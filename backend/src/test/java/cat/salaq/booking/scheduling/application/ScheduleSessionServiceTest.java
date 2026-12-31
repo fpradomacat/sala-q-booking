@@ -3,6 +3,8 @@ package cat.salaq.booking.scheduling.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import cat.salaq.booking.identity.UserDirectory;
+import cat.salaq.booking.identity.UserSummary;
 import cat.salaq.booking.scheduling.SessionScheduled;
 import cat.salaq.booking.scheduling.domain.Activity;
 import cat.salaq.booking.scheduling.domain.ActivityId;
@@ -50,7 +52,17 @@ class ScheduleSessionServiceTest {
                         activities,
                         rooms,
                         publishedEvents::add,
-                        instructors::contains,
+                        new UserDirectory() {
+                            @Override
+                            public boolean canLeadSessions(UUID userId) {
+                                return instructors.contains(userId);
+                            }
+
+                            @Override
+                            public java.util.List<UserSummary> summaries(java.util.Collection<UUID> userIds) {
+                                return java.util.List.of();
+                            }
+                        },
                         Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -80,7 +92,7 @@ class ScheduleSessionServiceTest {
                         new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, TOMORROW, null));
 
         assertThat(publishedEvents)
-                .containsExactly(new SessionScheduled(id.value(), TOMORROW, 6));
+                .containsExactly(new SessionScheduled(id.value(), INSTRUCTOR, TOMORROW, 6, 8));
     }
 
     @Test

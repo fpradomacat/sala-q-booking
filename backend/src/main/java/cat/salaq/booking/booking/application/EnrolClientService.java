@@ -1,0 +1,41 @@
+package cat.salaq.booking.booking.application;
+
+import cat.salaq.booking.booking.domain.Booking;
+import cat.salaq.booking.identity.UserDirectory;
+import java.time.Clock;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+
+/** Use case: an administrator puts a person in a session, even if it is full (R9). */
+@Service
+public class EnrolClientService {
+
+    private final SessionBookingsRepository sessions;
+    private final UserDirectory users;
+    private final TransactionalRetry retry;
+    private final Clock clock;
+
+    public EnrolClientService(
+            SessionBookingsRepository sessions, UserDirectory users, TransactionalRetry retry, Clock clock) {
+        this.sessions = sessions;
+        this.users = users;
+        this.retry = retry;
+        this.clock = clock;
+    }
+
+    public Booking enrol(UUID sessionId, UUID clientId) {
+        if (users.summaries(List.of(clientId)).isEmpty()) {
+            throw new NotFoundException("Person not found");
+        }
+        return retry.run(
+                () -> {
+                    var session =
+                            sessions.findBySessionId(sessionId)
+                                    .orElseThrow(() -> new NotFoundException("Session not found"));
+                    var booking = session.enrol(clientId, clock.instant());
+                    sessions.save(session);
+                    return booking;
+                });
+    }
+}

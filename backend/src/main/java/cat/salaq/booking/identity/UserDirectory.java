@@ -1,5 +1,7 @@
 package cat.salaq.booking.identity;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -10,4 +12,7 @@ public interface UserDirectory {
 
     /** True when the user exists and may lead sessions (an instructor or an admin). */
     boolean canLeadSessions(UUID userId);
+
+    /** The people with these ids; unknown ids are left out. */
+    List<UserSummary> summaries(Collection<UUID> userIds);
 }

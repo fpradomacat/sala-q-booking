@@ -1,5 +1,7 @@
 package cat.salaq.booking.scheduling.infrastructure.web;
 
+import cat.salaq.booking.scheduling.CapacityChangeRejected;
+import cat.salaq.booking.scheduling.application.ForbiddenException;
 import cat.salaq.booking.scheduling.application.NotFoundException;
 import cat.salaq.booking.scheduling.domain.RuleViolationException;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,20 @@ class SchedulingExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail onRuleViolation(RuleViolationException e) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
         problem.setTitle("Business rule violated");
+        return problem;
+    }
+
+    @ExceptionHandler(CapacityChangeRejected.class)
+    ProblemDetail onCapacityRejected(CapacityChangeRejected e) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
+        problem.setTitle("Business rule violated");
+        return problem;
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    ProblemDetail onForbidden(ForbiddenException e) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+        problem.setTitle("Forbidden");
         return problem;
     }
 

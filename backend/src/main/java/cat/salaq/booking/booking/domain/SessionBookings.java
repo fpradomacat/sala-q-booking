@@ -15,31 +15,52 @@ import java.util.UUID;
 public final class SessionBookings {
 
     private final UUID sessionId;
+    private final UUID instructorId;
     private final Instant startsAt;
-    private final int capacity;
+    private final int roomMaxCapacity;
+    private int capacity;
     private boolean cancelled;
     private final List<Booking> bookings;
 
-    private SessionBookings(UUID sessionId, Instant startsAt, int capacity, boolean cancelled, List<Booking> bookings) {
+    private SessionBookings(
+            UUID sessionId,
+            UUID instructorId,
+            Instant startsAt,
+            int capacity,
+            int roomMaxCapacity,
+            boolean cancelled,
+            List<Booking> bookings) {
         this.sessionId = sessionId;
+        this.instructorId = instructorId;
         this.startsAt = startsAt;
         this.capacity = capacity;
+        this.roomMaxCapacity = roomMaxCapacity;
         this.cancelled = cancelled;
         this.bookings = new ArrayList<>(bookings);
     }
 
     /** A session that has just been scheduled: nobody has booked yet. */
-    public static SessionBookings open(UUID sessionId, Instant startsAt, int capacity) {
+    public static SessionBookings open(
+            UUID sessionId, UUID instructorId, Instant startsAt, int capacity, int roomMaxCapacity) {
         if (capacity < 1) {
             throw new RuleViolationException("Capacity must be at least 1");
         }
-        return new SessionBookings(sessionId, startsAt, capacity, false, List.of());
+        if (capacity > roomMaxCapacity) {
+            throw new RuleViolationException("Capacity cannot exceed what the room holds");
+        }
+        return new SessionBookings(sessionId, instructorId, startsAt, capacity, roomMaxCapacity, false, List.of());
     }
 
     /** Rebuilds a stored aggregate. Meant for persistence adapters. */
     public static SessionBookings restore(
-            UUID sessionId, Instant startsAt, int capacity, boolean cancelled, List<Booking> bookings) {
-        return new SessionBookings(sessionId, startsAt, capacity, cancelled, bookings);
+            UUID sessionId,
+            UUID instructorId,
+            Instant startsAt,
+            int capacity,
+            int roomMaxCapacity,
+            boolean cancelled,
+            List<Booking> bookings) {
+        return new SessionBookings(sessionId, instructorId, startsAt, capacity, roomMaxCapacity, cancelled, bookings);
     }
 
     // --- commands --------------------------------------------------------------------
@@ -53,21 +74,55 @@ public final class SessionBookings {
      * is no longer promoted (R6) and a free spot would otherwise stay empty.
      */
     public Booking book(UUID clientId, Instant now, BookingPolicy policy) {
-        if (cancelled) {
-            throw new RuleViolationException("The session has been cancelled");
-        }
-        if (!startsAt.isAfter(now)) {
-            throw new RuleViolationException("The session has already started");
-        }
-        if (bookings.stream().anyMatch(b -> b.status().isActive() && b.clientId().equals(clientId))) {
-            throw new AlreadyBookedException();
-        }
+        requireBookable(now);
+        requireNotBooked(clientId);
         boolean spotFree = confirmedCount() < capacity;
         boolean queueHonoured = hasWaiting() && promotionOpen(now, policy);
         var status = spotFree && !queueHonoured ? BookingStatus.CONFIRMED : BookingStatus.WAITLISTED;
         var booking = new Booking(BookingId.newId(), clientId, status, nextPosition(), now);
         bookings.add(booking);
         return booking;
+    }
+
+    /**
+     * An administrator puts someone in the session (R9). Unlike a client booking, it goes
+     * above the session's capacity when needed, up to what the room holds, and does not wait
+     * behind the queue. The session must still be ahead and not cancelled (R3).
+     */
+    public Booking enrol(UUID clientId, Instant now) {
+        requireBookable(now);
+        requireNotBooked(clientId);
+        if (confirmedCount() >= roomMaxCapacity) {
+            throw new RuleViolationException("The room is full: it holds at most " + roomMaxCapacity);
+        }
+        var booking = new Booking(BookingId.newId(), clientId, BookingStatus.CONFIRMED, nextPosition(), now);
+        bookings.add(booking);
+        return booking;
+    }
+
+    /**
+     * Changes how many people the session takes (R8, R11). It cannot go below the people already
+     * confirmed, nor above what the room holds. A larger capacity gives the new spots to the
+     * waiting list in order (R5, R6).
+     *
+     * @return the bookings that were promoted to confirmed
+     */
+    public List<Booking> changeCapacity(int newCapacity, Instant now, BookingPolicy policy) {
+        if (cancelled) {
+            throw new RuleViolationException("The session has been cancelled");
+        }
+        if (newCapacity < 1) {
+            throw new RuleViolationException("Capacity must be at least 1");
+        }
+        if (newCapacity > roomMaxCapacity) {
+            throw new RuleViolationException("Capacity cannot exceed what the room holds (" + roomMaxCapacity + ")");
+        }
+        if (newCapacity < confirmedCount()) {
+            throw new RuleViolationException(
+                    "Capacity cannot be lower than the %d people already confirmed".formatted(confirmedCount()));
+        }
+        capacity = newCapacity;
+        return promoteWaiting(now, policy);
     }
 
     /**
@@ -107,6 +162,14 @@ public final class SessionBookings {
         return startsAt;
     }
 
+    public UUID instructorId() {
+        return instructorId;
+    }
+
+    public int roomMaxCapacity() {
+        return roomMaxCapacity;
+    }
+
     public int capacity() {
         return capacity;
     }
@@ -136,6 +199,21 @@ public final class SessionBookings {
     }
 
     // --- internals -------------------------------------------------------------------
+
+    private void requireBookable(Instant now) {
+        if (cancelled) {
+            throw new RuleViolationException("The session has been cancelled");
+        }
+        if (!startsAt.isAfter(now)) {
+            throw new RuleViolationException("The session has already started");
+        }
+    }
+
+    private void requireNotBooked(UUID clientId) {
+        if (bookings.stream().anyMatch(b -> b.status().isActive() && b.clientId().equals(clientId))) {
+            throw new AlreadyBookedException();
+        }
+    }
 
     private List<Booking> promoteWaiting(Instant now, BookingPolicy policy) {
         var promoted = new ArrayList<Booking>();

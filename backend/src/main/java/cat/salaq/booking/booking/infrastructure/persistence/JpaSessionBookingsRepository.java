@@ -35,6 +35,11 @@ class JpaSessionBookingsRepository implements SessionBookingsRepository {
     }
 
     @Override
+    public Optional<SessionBookings> inspect(UUID sessionId) {
+        return jpa.findById(sessionId).map(JpaSessionBookingsRepository::toDomain);
+    }
+
+    @Override
     public Optional<SessionBookings> findByBookingId(BookingId bookingId) {
         return jpa.findForUpdateByBookingId(bookingId.value()).map(JpaSessionBookingsRepository::toDomain);
     }
@@ -46,8 +51,14 @@ class JpaSessionBookingsRepository implements SessionBookingsRepository {
                         .orElseGet(
                                 () ->
                                         new SessionBookingsEntity(
-                                                session.sessionId(), session.startsAt(), session.capacity(), session.isCancelled()));
+                                                session.sessionId(),
+                                                session.instructorId(),
+                                                session.startsAt(),
+                                                session.capacity(),
+                                                session.roomMaxCapacity(),
+                                                session.isCancelled()));
         entity.setCancelled(session.isCancelled());
+        entity.setCapacity(session.capacity());
 
         var existing = new HashMap<UUID, BookingEntity>();
         entity.getBookings().forEach(b -> existing.put(b.getId(), b));
@@ -92,6 +103,13 @@ class JpaSessionBookingsRepository implements SessionBookingsRepository {
                 entity.getBookings().stream()
                         .map(b -> new Booking(new BookingId(b.getId()), b.getClientId(), b.getStatus(), b.getPosition(), b.getRequestedAt()))
                         .toList();
-        return SessionBookings.restore(entity.getSessionId(), entity.getStartsAt(), entity.getCapacity(), entity.isCancelled(), bookings);
+        return SessionBookings.restore(
+                entity.getSessionId(),
+                entity.getInstructorId(),
+                entity.getStartsAt(),
+                entity.getCapacity(),
+                entity.getRoomMaxCapacity(),
+                entity.isCancelled(),
+                bookings);
     }
 }

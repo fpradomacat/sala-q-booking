@@ -19,7 +19,11 @@ class SessionBookingsTest {
     }
 
     private static SessionBookings session(int capacity) {
-        return SessionBookings.open(UUID.randomUUID(), STARTS, capacity);
+        return sessionIn(capacity, 8);
+    }
+
+    private static SessionBookings sessionIn(int capacity, int roomMax) {
+        return SessionBookings.open(UUID.randomUUID(), UUID.randomUUID(), STARTS, capacity, roomMax);
     }
 
     /** Fills every spot and returns the bookings. */
@@ -264,7 +268,118 @@ class SessionBookingsTest {
 
     @Test
     void aSessionNeedsAtLeastOneSpot() {
-        assertThatThrownBy(() -> SessionBookings.open(UUID.randomUUID(), STARTS, 0))
+        assertThatThrownBy(() -> SessionBookings.open(UUID.randomUUID(), UUID.randomUUID(), STARTS, 0, 8))
                 .isInstanceOf(RuleViolationException.class);
+    }
+
+    // --- an administrator puts someone in (R9) --------------------------------------
+
+    @Test
+    void anAdminCanEnrolSomeoneAboveTheSessionCapacityUpToTheRoomMaximum() {
+        var session = sessionIn(2, 3);
+        fill(session);
+
+        var extra = session.enrol(client(), NOW);
+
+        assertThat(extra.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(session.confirmedCount()).isEqualTo(3); // above the capacity of 2
+    }
+
+    @Test
+    void theRoomMaximumIsAHardLimitEvenForAdmins() {
+        var session = sessionIn(2, 3);
+        fill(session);
+        session.enrol(client(), NOW);
+
+        assertThatThrownBy(() -> session.enrol(client(), NOW))
+                .isInstanceOf(RuleViolationException.class)
+                .hasMessageContaining("room is full");
+        assertThat(session.confirmedCount()).isEqualTo(3);
+    }
+
+    @Test
+    void enrolmentDoesNotWaitBehindTheQueue() {
+        var session = sessionIn(1, 3);
+        session.book(client(), NOW, POLICY);
+        session.book(client(), NOW, POLICY); // waiting
+
+        var enrolled = session.enrol(client(), NOW);
+
+        assertThat(enrolled.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(session.waitingList()).hasSize(1);
+    }
+
+    @Test
+    void enrolmentStillRespectsDuplicatesAndClosedSessions() {
+        var session = session(5);
+        var ana = client();
+        session.book(ana, NOW, POLICY);
+        assertThatThrownBy(() -> session.enrol(ana, NOW)).isInstanceOf(AlreadyBookedException.class);
+        assertThatThrownBy(() -> session.enrol(client(), STARTS)).isInstanceOf(RuleViolationException.class);
+
+        session.cancelSession();
+        assertThatThrownBy(() -> session.enrol(client(), NOW)).isInstanceOf(RuleViolationException.class);
+    }
+
+    // --- changing the capacity (R8, R11) ----------------------------------------------
+
+    @Test
+    void capacityCannotGoBelowTheConfirmedPeople() {
+        var session = session(5);
+        for (int i = 0; i < 4; i++) {
+            session.book(client(), NOW, POLICY);
+        }
+
+        assertThatThrownBy(() -> session.changeCapacity(3, NOW, POLICY))
+                .isInstanceOf(RuleViolationException.class)
+                .hasMessageContaining("4 people already confirmed");
+        assertThat(session.capacity()).isEqualTo(5);
+
+        session.changeCapacity(4, NOW, POLICY); // exactly the confirmed number is fine
+        assertThat(session.capacity()).isEqualTo(4);
+    }
+
+    @Test
+    void capacityCannotExceedTheRoomOrBeZero() {
+        var session = sessionIn(2, 8);
+
+        assertThatThrownBy(() -> session.changeCapacity(9, NOW, POLICY)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> session.changeCapacity(0, NOW, POLICY)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void aLargerCapacityGivesTheNewSpotsToTheQueueInOrder() {
+        var session = session(1);
+        session.book(client(), NOW, POLICY);
+        var first = session.book(client(), NOW, POLICY);
+        var second = session.book(client(), NOW, POLICY);
+        var third = session.book(client(), NOW, POLICY);
+
+        var promoted = session.changeCapacity(3, NOW, POLICY);
+
+        assertThat(promoted).extracting(Booking::id).containsExactly(first.id(), second.id());
+        assertThat(session.waitingList()).extracting(Booking::id).containsExactly(third.id());
+        assertThat(session.confirmedCount()).isEqualTo(3);
+    }
+
+    @Test
+    void aLargerCapacityCloseToTheStartDoesNotPromoteAutomatically() {
+        var session = session(1);
+        session.book(client(), NOW, POLICY);
+        session.book(client(), NOW, POLICY);
+        var lastHours = STARTS.minus(POLICY.promotionCutoff()).plusSeconds(1);
+
+        var promoted = session.changeCapacity(2, lastHours, POLICY);
+
+        assertThat(promoted).isEmpty();
+        assertThat(session.waitingList()).hasSize(1);
+    }
+
+    @Test
+    void aCancelledSessionCannotChangeCapacity() {
+        var session = session(2);
+        session.cancelSession();
+
+        assertThatThrownBy(() -> session.changeCapacity(3, NOW, POLICY)).isInstanceOf(RuleViolationException.class);
     }
 }

@@ -39,6 +39,7 @@
                 [booking]="bookings.mine().get(session.id)"
                 [authenticated]="auth.isAuthenticated()"
                 [isAdmin]="auth.isAdmin()"
+                [canManage]="canManage(session)"
                 [busy]="busyId() === session.id"
                 [error]="errors()[session.id] ?? null"
                 (reserve)="reserve(session)"

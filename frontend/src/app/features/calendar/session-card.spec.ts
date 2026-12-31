@@ -7,6 +7,7 @@ import { SessionCard } from './session-card';
 const FUTURE = new Date(Date.now() + 5 * 24 * 3600 * 1000);
 
 const session: CalendarSession = {
+  instructorId: 'i1',
   id: 's1',
   activityName: 'Vinyasa Yoga',
   startsAt: FUTURE,
@@ -30,6 +31,7 @@ describe('SessionCard', () => {
     booking?: MyBooking;
     authenticated?: boolean;
     isAdmin?: boolean;
+    canManage?: boolean;
     busy?: boolean;
     error?: 'errorTooLate' | null;
   }): HTMLElement {
@@ -38,6 +40,7 @@ describe('SessionCard', () => {
     fixture.componentRef.setInput('booking', inputs.booking);
     fixture.componentRef.setInput('authenticated', inputs.authenticated ?? true);
     fixture.componentRef.setInput('isAdmin', inputs.isAdmin ?? false);
+    fixture.componentRef.setInput('canManage', inputs.canManage ?? false);
     fixture.componentRef.setInput('busy', inputs.busy ?? false);
     fixture.componentRef.setInput('error', inputs.error ?? null);
     fixture.detectChanges();
@@ -171,5 +174,13 @@ describe('SessionCard', () => {
     named('Sí, cancel·la la sessió').click();
 
     expect(cancelled).toHaveBeenCalledOnce();
+  });
+
+  it('links to the management page only for people who run the session', () => {
+    expect(render({ availability: counts(1) }).querySelector('a[href="/sessions/s1"]')).toBeNull();
+
+    const root = render({ canManage: true, availability: counts(1) });
+
+    expect(root.querySelector('a[href="/sessions/s1"]')!.textContent).toContain('Gestiona');
   });
 });

@@ -1,6 +1,7 @@
 package cat.salaq.booking.booking.infrastructure.web;
 
 import cat.salaq.booking.booking.application.ConcurrentBookingUpdateException;
+import cat.salaq.booking.booking.application.ForbiddenException;
 import cat.salaq.booking.booking.application.NotFoundException;
 import cat.salaq.booking.booking.domain.AlreadyBookedException;
 import cat.salaq.booking.booking.domain.RuleViolationException;
@@ -21,6 +22,11 @@ class BookingExceptionHandler {
     @ExceptionHandler(RuleViolationException.class)
     ProblemDetail onRuleViolation(RuleViolationException e) {
         return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Business rule violated", e.getMessage());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    ProblemDetail onForbidden(ForbiddenException e) {
+        return problem(HttpStatus.FORBIDDEN, "Forbidden", e.getMessage());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
