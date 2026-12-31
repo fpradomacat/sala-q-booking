@@ -1,0 +1,58 @@
+<section class="calendar" aria-labelledby="calendar-title">
+  <header class="calendar__header">
+    <div>
+      <h1 id="calendar-title">{{ i18n.t('calendarTitle') }}</h1>
+      <p class="calendar__range">{{ rangeLabel() }}</p>
+    </div>
+    <div class="calendar__nav">
+      <button type="button" (click)="previousWeek()" [attr.aria-label]="i18n.t('previousWeek')">
+        ‹
+      </button>
+      <button type="button" (click)="goToToday()">{{ i18n.t('today') }}</button>
+      <button type="button" (click)="nextWeek()" [attr.aria-label]="i18n.t('nextWeek')">›</button>
+    </div>
+  </header>
+
+  <div role="status" aria-live="polite">
+    @if (sessions.isLoading()) {
+      <p class="calendar__message">{{ i18n.t('loading') }}</p>
+    } @else if (sessions.error()) {
+      <p class="calendar__message calendar__message--error">
+        {{ i18n.t('loadError') }}
+        <button type="button" (click)="sessions.reload()">{{ i18n.t('retry') }}</button>
+      </p>
+    } @else if (isEmpty()) {
+      <p class="calendar__message">{{ i18n.t('noSessions') }}</p>
+    }
+  </div>
+
+  <ol class="calendar__days">
+    @for (day of days(); track day.key) {
+      <li class="day" [class.day--today]="day.isToday">
+        <h2 class="day__heading">{{ day.heading }}</h2>
+        <ul class="day__sessions">
+          @for (session of day.sessions; track session.id) {
+            <li class="session" [class.session--cancelled]="session.cancelled">
+              <p class="session__time">
+                <time [attr.datetime]="session.startsAt.toISOString()">{{
+                  time(session.startsAt)
+                }}</time>
+                –
+                <time [attr.datetime]="session.endsAt.toISOString()">{{
+                  time(session.endsAt)
+                }}</time>
+              </p>
+              <p class="session__name">{{ session.activityName }}</p>
+              <p class="session__meta">
+                {{ i18n.t('capacity', { count: session.capacity }) }}
+                @if (session.cancelled) {
+                  <span class="session__badge">{{ i18n.t('cancelled') }}</span>
+                }
+              </p>
+            </li>
+          }
+        </ul>
+      </li>
+    }
+  </ol>
+</section>
