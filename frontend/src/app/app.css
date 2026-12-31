@@ -71,3 +71,13 @@
   margin: 0 auto;
   padding: 1.5rem;
 }
+
+.app-footer {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.app-footer a {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}

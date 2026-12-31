@@ -120,6 +120,25 @@ const ca = {
   agendaHint: 'Les properes dues setmanes i com d’omplertes estan les sessions.',
   agendaEmpty: 'No hi ha cap sessió en els pròxims 14 dies.',
   confirmedOf: '{confirmed} de {capacity}',
+  privacyLink: 'Política de privacitat',
+  privacyTitle: 'Política de privacitat',
+  privacyDraft:
+    'Esborrany: el centre ha de revisar i completar aquest text (responsable, adreça, contacte) abans de fer-lo servir amb clients reals.',
+  privacyControllerTitle: 'Responsable',
+  privacyControllerBody:
+    'El responsable del tractament és el centre Acqua (Sala Q). Per exercir els teus drets, escriu a l’adreça de contacte que el centre indiqui aquí.',
+  privacyDataTitle: 'Quines dades tractem',
+  privacyDataBody:
+    'El teu nom, correu electrònic, telèfon (si el facilites), la contrasenya (només en forma xifrada irreversible) i l’historial de les teves reserves.',
+  privacyPurposeTitle: 'Per a què les fem servir',
+  privacyPurposeBody:
+    'Només per gestionar el teu compte i les teves reserves a les sessions, i per enviar-te avisos relacionats amb elles (per exemple, que has passat de la llista d’espera a confirmat). No es cedeixen a tercers ni s’usen amb finalitats comercials.',
+  privacyStorageTitle: 'Quant de temps les conservem',
+  privacyStorageBody:
+    'Mentre tinguis el compte actiu. Si en vols la baixa, les esborrarem, tret de les que calgui conservar per obligació legal.',
+  privacyRightsTitle: 'Els teus drets',
+  privacyRightsBody:
+    'Pots accedir a les teves dades, rectificar-les, suprimir-les, oposar-te al tractament, limitar-lo i demanar-ne la portabilitat. També pots reclamar davant l’Agència Espanyola de Protecció de Dades.',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -248,6 +267,25 @@ const es: Record<TranslationKey, string> = {
   agendaHint: 'Las próximas dos semanas y cómo de llenas están las sesiones.',
   agendaEmpty: 'No hay ninguna sesión en los próximos 14 días.',
   confirmedOf: '{confirmed} de {capacity}',
+  privacyLink: 'Política de privacidad',
+  privacyTitle: 'Política de privacidad',
+  privacyDraft:
+    'Borrador: el centro debe revisar y completar este texto (responsable, dirección, contacto) antes de usarlo con clientes reales.',
+  privacyControllerTitle: 'Responsable',
+  privacyControllerBody:
+    'El responsable del tratamiento es el centro Acqua (Sala Q). Para ejercer tus derechos, escribe a la dirección de contacto que el centro indique aquí.',
+  privacyDataTitle: 'Qué datos tratamos',
+  privacyDataBody:
+    'Tu nombre, correo electrónico, teléfono (si lo facilitas), la contraseña (solo en forma cifrada irreversible) y el historial de tus reservas.',
+  privacyPurposeTitle: 'Para qué los usamos',
+  privacyPurposeBody:
+    'Solo para gestionar tu cuenta y tus reservas en las sesiones, y para enviarte avisos relacionados con ellas (por ejemplo, que has pasado de la lista de espera a confirmado). No se ceden a terceros ni se usan con fines comerciales.',
+  privacyStorageTitle: 'Cuánto tiempo los conservamos',
+  privacyStorageBody:
+    'Mientras tengas la cuenta activa. Si quieres darte de baja, los borraremos, salvo los que haya que conservar por obligación legal.',
+  privacyRightsTitle: 'Tus derechos',
+  privacyRightsBody:
+    'Puedes acceder a tus datos, rectificarlos, suprimirlos, oponerte al tratamiento, limitarlo y pedir su portabilidad. También puedes reclamar ante la Agencia Española de Protección de Datos.',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

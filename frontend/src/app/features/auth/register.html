@@ -75,7 +75,11 @@
 
     <div class="auth__field auth__field--check">
       <input id="reg-consent" type="checkbox" formControlName="acceptsPrivacyPolicy" />
-      <label for="reg-consent">{{ i18n.t('acceptPrivacy') }}</label>
+      <label for="reg-consent">
+        {{ i18n.t('acceptPrivacy') }}
+        (<a routerLink="/privacy" target="_blank">{{ i18n.t('privacyLink') }}</a
+        >)
+      </label>
     </div>
     @if (form.controls.acceptsPrivacyPolicy.touched && form.controls.acceptsPrivacyPolicy.invalid) {
       <p class="auth__error" role="alert">{{ i18n.t('errorConsent') }}</p>

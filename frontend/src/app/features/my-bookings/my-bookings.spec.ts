@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { MyBookings } from './my-bookings';
 
 const booking = (id: string, over: Record<string, unknown> = {}) => ({
@@ -24,6 +25,7 @@ describe('MyBookings', () => {
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(I18nService).setLocale('ca'); // the texts asserted below are Catalan, whatever the browser says
     TestBed.inject(AuthService).user.set({
       id: 'u1',
       email: 'a@b.cc',
