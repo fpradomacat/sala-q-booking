@@ -1,0 +1,25 @@
+# Render blueprint for the backend (Docker). The database lives on Neon and the frontend on
+# Netlify: see docs/deployment.md. Secrets are never stored here: Render asks for them.
+services:
+  - type: web
+    name: sala-q-backend
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_URL
+        sync: false # jdbc:postgresql://HOST/DB?sslmode=require
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true # 32+ random characters
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: MAIL_ENABLED
+        value: "false" # set to true once SMTP is configured (see the guide)

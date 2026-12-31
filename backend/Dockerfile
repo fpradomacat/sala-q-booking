@@ -15,4 +15,6 @@ WORKDIR /app
 COPY --from=build /build/target/booking-*.jar app.jar
 USER salaq
 EXPOSE 8080
+# Small default heap so it fits free hosting tiers (512 MB); override with JAVA_TOOL_OPTIONS.
+ENV JAVA_TOOL_OPTIONS="-Xmx320m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m"
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
