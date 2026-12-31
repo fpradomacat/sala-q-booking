@@ -1,0 +1,36 @@
+<h1>{{ i18n.t('agenda') }}</h1>
+<p class="muted">{{ i18n.t('agendaHint') }}</p>
+
+@if (data.error()) {
+  <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>
+} @else if (!data.hasValue()) {
+  <p>{{ i18n.t('loading') }}</p>
+} @else {
+  @for (day of days(); track day.key) {
+    <section [attr.aria-label]="day.heading">
+      <h2>{{ day.heading }}</h2>
+      <ul class="rows">
+        @for (item of day.items; track item.session.id) {
+          <li class="row">
+            <span class="time">{{ time(item.session.startsAt) }}</span>
+            <strong class="name">{{ item.session.activityName }}</strong>
+            <span class="count" [class.count--full]="isFull(item)">
+              {{
+                i18n.t('confirmedOf', {
+                  confirmed: item.confirmed,
+                  capacity: item.session.capacity,
+                })
+              }}
+            </span>
+            @if (item.waiting > 0) {
+              <span class="waiting">{{ i18n.t('waitingCount', { count: item.waiting }) }}</span>
+            }
+            <a [routerLink]="['/sessions', item.session.id]">{{ i18n.t('manage') }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="empty">{{ i18n.t('agendaEmpty') }}</p>
+  }
+}
