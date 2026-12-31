@@ -32,23 +32,17 @@
         <h2 class="day__heading">{{ day.heading }}</h2>
         <ul class="day__sessions">
           @for (session of day.sessions; track session.id) {
-            <li class="session" [class.session--cancelled]="session.cancelled">
-              <p class="session__time">
-                <time [attr.datetime]="session.startsAt.toISOString()">{{
-                  time(session.startsAt)
-                }}</time>
-                –
-                <time [attr.datetime]="session.endsAt.toISOString()">{{
-                  time(session.endsAt)
-                }}</time>
-              </p>
-              <p class="session__name">{{ session.activityName }}</p>
-              <p class="session__meta">
-                {{ i18n.t('capacity', { count: session.capacity }) }}
-                @if (session.cancelled) {
-                  <span class="session__badge">{{ i18n.t('cancelled') }}</span>
-                }
-              </p>
+            <li>
+              <app-session-card
+                [session]="session"
+                [availability]="availabilityOf(session.id)"
+                [booking]="bookings.mine().get(session.id)"
+                [authenticated]="auth.isAuthenticated()"
+                [busy]="busyId() === session.id"
+                [error]="errors()[session.id] ?? null"
+                (reserve)="reserve(session)"
+                (cancelBooking)="cancel(session)"
+              />
             </li>
           }
         </ul>

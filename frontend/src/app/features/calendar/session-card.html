@@ -1,0 +1,69 @@
+<article class="session" [class.session--cancelled]="session().cancelled">
+  <p class="session__time">
+    <time [attr.datetime]="session().startsAt.toISOString()">{{ time(session().startsAt) }}</time>
+    –
+    <time [attr.datetime]="session().endsAt.toISOString()">{{ time(session().endsAt) }}</time>
+  </p>
+  <p class="session__name">{{ session().activityName }}</p>
+
+  <p class="session__meta">
+    @if (spotsLeft() === null) {
+      {{ i18n.t('capacity', { count: session().capacity }) }}
+    } @else if (full()) {
+      {{ i18n.t('full') }}
+      @if (availability(); as a) {
+        @if (a.waiting > 0) {
+          · {{ i18n.t('waitingCount', { count: a.waiting }) }}
+        }
+      }
+    } @else {
+      {{ i18n.t('spotsLeft', { count: spotsLeft() ?? 0 }) }}
+    }
+    @if (session().cancelled) {
+      <span class="session__badge">{{ i18n.t('cancelled') }}</span>
+    }
+  </p>
+
+  @if (open()) {
+    <div class="session__actions">
+      @if (!authenticated()) {
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/' }">{{ i18n.t('loginToBook') }}</a>
+      } @else if (booking(); as mine) {
+        <p class="session__status">
+          {{ i18n.t(mine.status === 'CONFIRMED' ? 'bookingConfirmed' : 'onWaitlist') }}
+        </p>
+        @if (confirmingCancel()) {
+          <p>{{ i18n.t('confirmCancelQuestion') }}</p>
+          <button
+            type="button"
+            class="session__danger"
+            [disabled]="busy()"
+            (click)="confirmCancel()"
+          >
+            {{ i18n.t('confirmCancelYes') }}
+          </button>
+          <button type="button" (click)="confirmingCancel.set(false)">
+            {{ i18n.t('confirmCancelNo') }}
+          </button>
+        } @else {
+          <button type="button" [disabled]="busy()" (click)="confirmingCancel.set(true)">
+            {{ i18n.t(mine.status === 'CONFIRMED' ? 'cancelBooking' : 'leaveWaitlist') }}
+          </button>
+        }
+      } @else {
+        <button
+          type="button"
+          class="session__primary"
+          [disabled]="busy()"
+          [attr.aria-busy]="busy()"
+          (click)="reserve.emit()"
+        >
+          {{ i18n.t(full() ? 'joinWaitlist' : 'reserve') }}
+        </button>
+      }
+      @if (error(); as key) {
+        <p class="session__error" role="alert">{{ i18n.t(key) }}</p>
+      }
+    </div>
+  }
+</article>
