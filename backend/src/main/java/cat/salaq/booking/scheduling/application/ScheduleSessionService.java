@@ -1,8 +1,10 @@
 package cat.salaq.booking.scheduling.application;
 
+import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.scheduling.SessionScheduled;
 import cat.salaq.booking.scheduling.domain.Activity;
 import cat.salaq.booking.scheduling.domain.Room;
+import cat.salaq.booking.scheduling.domain.RuleViolationException;
 import cat.salaq.booking.scheduling.domain.Session;
 import cat.salaq.booking.scheduling.domain.SessionId;
 import java.time.Clock;
@@ -18,6 +20,7 @@ public class ScheduleSessionService {
     private final ActivityRepository activities;
     private final RoomRepository rooms;
     private final ApplicationEventPublisher events;
+    private final UserDirectory userDirectory;
     private final Clock clock;
 
     public ScheduleSessionService(
@@ -25,11 +28,13 @@ public class ScheduleSessionService {
             ActivityRepository activities,
             RoomRepository rooms,
             ApplicationEventPublisher events,
+            UserDirectory userDirectory,
             Clock clock) {
         this.sessions = sessions;
         this.activities = activities;
         this.rooms = rooms;
         this.events = events;
+        this.userDirectory = userDirectory;
         this.clock = clock;
     }
 
@@ -42,6 +47,9 @@ public class ScheduleSessionService {
         Room room =
                 rooms.findById(command.roomId())
                         .orElseThrow(() -> new NotFoundException("Room not found"));
+        if (!userDirectory.canLeadSessions(command.instructorId())) {
+            throw new RuleViolationException("The instructor does not exist or cannot lead sessions");
+        }
         var now = clock.instant();
 
         Session session =

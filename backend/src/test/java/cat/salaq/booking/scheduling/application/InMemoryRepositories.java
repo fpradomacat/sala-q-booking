@@ -28,6 +28,11 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public Optional<Session> findById(SessionId id) {
+            return Optional.ofNullable(stored.get(id));
+        }
+
+        @Override
         public List<Session> findStartingBetween(Instant from, Instant to) {
             return stored.values().stream()
                     .filter(s -> !s.startsAt().isBefore(from) && s.startsAt().isBefore(to))
@@ -50,6 +55,11 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public List<Activity> findAll() {
+            return stored.values().stream().sorted(Comparator.comparing(Activity::name)).toList();
+        }
+
+        @Override
         public List<Activity> findAllById(Collection<ActivityId> ids) {
             return ids.stream().map(stored::get).filter(java.util.Objects::nonNull).toList();
         }
@@ -61,6 +71,11 @@ final class InMemoryRepositories {
         @Override
         public Optional<Room> findById(RoomId id) {
             return Optional.ofNullable(stored.get(id));
+        }
+
+        @Override
+        public List<Room> findAll() {
+            return List.copyOf(stored.values());
         }
     }
 }

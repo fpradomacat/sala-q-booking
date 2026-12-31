@@ -14,4 +14,7 @@ public interface ActivityRepository {
     Optional<Activity> findById(ActivityId id);
 
     List<Activity> findAllById(Collection<ActivityId> ids);
+
+    /** All activities ordered by name. */
+    List<Activity> findAll();
 }

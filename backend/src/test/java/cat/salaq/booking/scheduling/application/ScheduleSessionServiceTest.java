@@ -14,6 +14,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +36,8 @@ class ScheduleSessionServiceTest {
     private final Activity yoga =
             new Activity(ActivityId.newId(), "Vinyasa Yoga", "", 6, Duration.ofMinutes(75));
 
+    private final Set<UUID> instructors = new HashSet<>(Set.of(INSTRUCTOR));
+
     private ScheduleSessionService service;
 
     @BeforeEach
@@ -46,6 +50,7 @@ class ScheduleSessionServiceTest {
                         activities,
                         rooms,
                         publishedEvents::add,
+                        instructors::contains,
                         Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -76,6 +81,17 @@ class ScheduleSessionServiceTest {
 
         assertThat(publishedEvents)
                 .containsExactly(new SessionScheduled(id.value(), TOMORROW, 6));
+    }
+
+    @Test
+    void rejectsAnInstructorWhoDoesNotExistOrCannotLeadSessions() {
+        var command =
+                new ScheduleSessionCommand(yoga.id(), room.id(), UUID.randomUUID(), TOMORROW, null);
+
+        assertThatThrownBy(() -> service.schedule(command))
+                .isInstanceOf(RuleViolationException.class)
+                .hasMessageContaining("instructor");
+        assertThat(sessions.stored).isEmpty();
     }
 
     @Test

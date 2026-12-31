@@ -4,6 +4,7 @@ import cat.salaq.booking.identity.domain.Email;
 import cat.salaq.booking.identity.domain.Role;
 import cat.salaq.booking.identity.domain.User;
 import cat.salaq.booking.identity.domain.UserId;
+import java.util.List;
 import java.util.Optional;
 
 /** Port: how the application stores and finds users. */
@@ -19,4 +20,7 @@ public interface UserRepository {
     boolean existsByEmail(Email email);
 
     boolean existsByRole(Role role);
+
+    /** All users ordered by e-mail. */
+    List<User> findAll();
 }

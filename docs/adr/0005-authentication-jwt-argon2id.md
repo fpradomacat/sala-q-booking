@@ -40,6 +40,12 @@ whose instances sleep and restart, and it stores personal data (GDPR).
 - Argon2id needs BouncyCastle (`bcprov-jdk18on`), which the Boot BOM does not
   manage, so its version is pinned in `pom.xml`.
 
+- The role travels inside the token, so a promotion or demotion applies at the
+  user's next login (at most 30 minutes). The `/api/admin/**` routes are limited to
+  `ADMIN` in `SecurityConfig`; the use cases do not repeat the check.
+- Other modules ask identity about people only through `identity.UserDirectory`
+  (for example "can this person lead sessions?"), never through its internals.
+
 ## Not done yet (tracked as risks)
 
 - No rate limiting or lockout on login: required before a public launch.

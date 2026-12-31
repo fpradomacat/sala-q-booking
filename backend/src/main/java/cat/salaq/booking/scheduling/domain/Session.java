@@ -78,6 +78,20 @@ public record Session(
                 SessionStatus.SCHEDULED);
     }
 
+    /**
+     * Cancels the session. Only sessions that have not started can be cancelled, and
+     * only once.
+     */
+    public Session cancel(Instant now) {
+        if (status == SessionStatus.CANCELLED) {
+            throw new RuleViolationException("The session is already cancelled");
+        }
+        if (!startsAt.isAfter(now)) {
+            throw new RuleViolationException("A session that has already started cannot be cancelled");
+        }
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED);
+    }
+
     public Instant endsAt() {
         return startsAt.plus(duration);
     }

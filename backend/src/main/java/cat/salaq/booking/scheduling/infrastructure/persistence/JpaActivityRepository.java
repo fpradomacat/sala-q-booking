@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 /** Adapter: implements the {@link ActivityRepository} port with JPA. */
@@ -40,6 +41,11 @@ class JpaActivityRepository implements ActivityRepository {
         return jpa.findAllById(ids.stream().map(ActivityId::value).toList()).stream()
                 .map(JpaActivityRepository::toDomain)
                 .toList();
+    }
+
+    @Override
+    public List<Activity> findAll() {
+        return jpa.findAll(Sort.by("name")).stream().map(JpaActivityRepository::toDomain).toList();
     }
 
     private static Activity toDomain(ActivityEntity e) {
