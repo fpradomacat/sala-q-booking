@@ -1,0 +1,246 @@
+package cat.salaq.booking.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import cat.salaq.booking.TestcontainersConfiguration;
+import cat.salaq.booking.identity.application.EmailAlreadyRegisteredException;
+import cat.salaq.booking.identity.application.RegisterUserCommand;
+import cat.salaq.booking.identity.application.RegisterUserService;
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import javax.crypto.spec.SecretKeySpec;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/**
+ * Registration, login and access control, end to end over HTTP against a real
+ * PostgreSQL. Each test uses its own e-mail, so tests do not interfere.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
+class AuthApiTests {
+
+    private static final String PASSWORD = "a-long-enough-password";
+    /** Same value as config/application.properties in the test resources. */
+    private static final String TEST_SECRET = "test-only-secret-not-used-anywhere-else-0123456789";
+
+    @Autowired MockMvc mockMvc;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired RegisterUserService registerUser;
+
+    private static String uniqueEmail() {
+        return "user-" + UUID.randomUUID() + "@example.com";
+    }
+
+    private ResultActions register(String email, String password, boolean consent) throws Exception {
+        var json =
+                """
+                {"email":"%s","displayName":"Ana García","phone":"600123123","password":"%s","acceptsPrivacyPolicy":%s}
+                """
+                        .formatted(email, password, consent);
+        return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions login(String email, String password) throws Exception {
+        var json = """
+                {"email":"%s","password":"%s"}
+                """.formatted(email, password);
+        return mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private String loginToken(String email) throws Exception {
+        var body = login(email, PASSWORD).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return body.replaceAll(".*\"accessToken\":\"([^\"]+)\".*", "$1");
+    }
+
+    private static String forgedToken(String secret, Instant expiresAt) {
+        var encoder =
+                new NimbusJwtEncoder(
+                        new ImmutableSecret<>(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256")));
+        var claims =
+                JwtClaimsSet.builder()
+                        .issuer("sala-q")
+                        .subject(UUID.randomUUID().toString())
+                        .issuedAt(expiresAt.minusSeconds(7200))
+                        .expiresAt(expiresAt)
+                        .claim("role", "ADMIN")
+                        .build();
+        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
+                .getTokenValue();
+    }
+
+    // --- registration -------------------------------------------------------------
+
+    @Test
+    void registersAClientAndStoresAnArgon2idHash() throws Exception {
+        var email = uniqueEmail();
+
+        register(email, PASSWORD, true).andExpect(status().isCreated()).andExpect(jsonPath("$.id").exists());
+
+        var hash = jdbc.queryForObject("select password_hash from app_user where email = ?", String.class, email);
+        assertThat(hash).startsWith("{argon2id}$argon2id$").doesNotContain(PASSWORD);
+    }
+
+    @Test
+    void rejectsADuplicateEmailRegardlessOfCase() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+
+        register(email.toUpperCase(), PASSWORD, true)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.title").value("E-mail already registered"));
+    }
+
+    @Test
+    void rejectsAWeakPasswordWith422() throws Exception {
+        register(uniqueEmail(), "short", true).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void rejectsRegistrationWithoutConsentWith422() throws Exception {
+        register(uniqueEmail(), PASSWORD, false).andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void rejectsAMalformedBodyWith400() throws Exception {
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void onlyOneOfManySimultaneousRegistrationsOfTheSameEmailSucceeds() throws Exception {
+        var email = uniqueEmail();
+        int attempts = 8;
+        var ready = new CountDownLatch(attempts);
+        var go = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(attempts);
+        try {
+            var results = new ArrayList<Future<Boolean>>();
+            for (int i = 0; i < attempts; i++) {
+                results.add(
+                        pool.submit(
+                                () -> {
+                                    ready.countDown();
+                                    go.await();
+                                    try {
+                                        registerUser.register(
+                                                new RegisterUserCommand(email, "Ana", null, PASSWORD, true));
+                                        return true;
+                                    } catch (EmailAlreadyRegisteredException duplicate) {
+                                        return false;
+                                    }
+                                }));
+            }
+            ready.await();
+            go.countDown();
+
+            long successes = 0;
+            for (var result : results) {
+                if (result.get()) {
+                    successes++;
+                }
+            }
+            assertThat(successes).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    // --- login and profile --------------------------------------------------------
+
+    @Test
+    void loginReturnsABearerTokenThatOpensTheProfile() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+
+        login(email, PASSWORD)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresInSeconds").value(org.hamcrest.Matchers.greaterThan(1700)));
+
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + loginToken(email)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.role").value("CLIENT"))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void wrongPasswordAndUnknownEmailGetTheSameAnswer() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+
+        var wrongPassword = login(email, "this-is-not-the-password").andExpect(status().isUnauthorized()).andReturn();
+        var unknownEmail = login(uniqueEmail(), PASSWORD).andExpect(status().isUnauthorized()).andReturn();
+
+        assertThat(wrongPassword.getResponse().getContentAsString())
+                .isEqualTo(unknownEmail.getResponse().getContentAsString());
+    }
+
+    // --- access control -----------------------------------------------------------
+
+    @Test
+    void theProfileNeedsAToken() throws Exception {
+        mockMvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void garbageTokensAreRejected() throws Exception {
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokensSignedWithAnotherKeyAreRejected() throws Exception {
+        var forged = forgedToken("another-secret-that-is-long-enough-to-sign", Instant.now().plusSeconds(600));
+
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + forged))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void expiredTokensAreRejected() throws Exception {
+        var expired = forgedToken(TEST_SECRET, Instant.now().minusSeconds(3600));
+
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + expired))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theCalendarStaysPublic() throws Exception {
+        mockMvc.perform(get("/api/sessions")
+                        .param("from", "2027-01-10T23:00:00Z")
+                        .param("to", "2027-01-17T23:00:00Z"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void healthIsPublicButOtherActuatorEndpointsAreNot() throws Exception {
+        mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+    }
+}

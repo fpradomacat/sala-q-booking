@@ -1,0 +1,42 @@
+package cat.salaq.booking.identity.infrastructure.web;
+
+import cat.salaq.booking.identity.application.EmailAlreadyRegisteredException;
+import cat.salaq.booking.identity.application.InvalidCredentialsException;
+import cat.salaq.booking.identity.application.NotFoundException;
+import cat.salaq.booking.identity.domain.RuleViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/** Translates identity errors to RFC 9457 problem details. */
+@RestControllerAdvice(basePackages = "cat.salaq.booking.identity")
+class IdentityExceptionHandler extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(RuleViolationException.class)
+    ProblemDetail onRuleViolation(RuleViolationException e) {
+        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Business rule violated", e.getMessage());
+    }
+
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    ProblemDetail onDuplicateEmail(EmailAlreadyRegisteredException e) {
+        return problem(HttpStatus.CONFLICT, "E-mail already registered", e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ProblemDetail onInvalidCredentials(InvalidCredentialsException e) {
+        return problem(HttpStatus.UNAUTHORIZED, "Invalid credentials", e.getMessage());
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    ProblemDetail onNotFound(NotFoundException e) {
+        return problem(HttpStatus.NOT_FOUND, "Not found", e.getMessage());
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String title, String detail) {
+        var problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setTitle(title);
+        return problem;
+    }
+}
