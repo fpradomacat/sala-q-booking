@@ -6,7 +6,10 @@ h1 {
 h2 {
   margin: 1.5rem 0 0.5rem;
   font-size: 1.05rem;
-  text-transform: capitalize;
+}
+
+h2::first-letter {
+  text-transform: uppercase;
 }
 
 .rows {
