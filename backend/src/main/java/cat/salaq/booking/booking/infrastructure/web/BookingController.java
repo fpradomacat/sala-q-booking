@@ -2,12 +2,16 @@ package cat.salaq.booking.booking.infrastructure.web;
 
 import cat.salaq.booking.booking.application.BookSessionService;
 import cat.salaq.booking.booking.application.CancelBookingService;
+import cat.salaq.booking.booking.application.EnrolClientService;
+import cat.salaq.booking.booking.application.GetRosterService;
 import cat.salaq.booking.booking.application.ListAvailabilityService;
 import cat.salaq.booking.booking.application.ListMyBookingsService;
 import cat.salaq.booking.booking.application.MyBooking;
 import cat.salaq.booking.booking.application.Requester;
 import cat.salaq.booking.booking.domain.BookingId;
 import cat.salaq.booking.booking.domain.BookingStatus;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,22 +39,36 @@ class BookingController {
         }
     }
 
+    record EnrolRequest(@NotNull UUID clientId) {}
+
+    record RosterResponse(
+            UUID sessionId, Instant startsAt, int capacity, int roomMaxCapacity, boolean cancelled, List<RosterEntryResponse> entries) {}
+
+    record RosterEntryResponse(
+            UUID bookingId, UUID clientId, String displayName, String email, BookingStatus status, int position) {}
+
     record AvailabilityResponse(UUID sessionId, int confirmed, int waiting) {}
 
     private final BookSessionService bookSession;
     private final CancelBookingService cancelBooking;
     private final ListMyBookingsService listMyBookings;
     private final ListAvailabilityService listAvailability;
+    private final GetRosterService getRoster;
+    private final EnrolClientService enrolClient;
 
     BookingController(
             BookSessionService bookSession,
             CancelBookingService cancelBooking,
             ListMyBookingsService listMyBookings,
-            ListAvailabilityService listAvailability) {
+            ListAvailabilityService listAvailability,
+            GetRosterService getRoster,
+            EnrolClientService enrolClient) {
         this.bookSession = bookSession;
         this.cancelBooking = cancelBooking;
         this.listMyBookings = listMyBookings;
         this.listAvailability = listAvailability;
+        this.getRoster = getRoster;
+        this.enrolClient = enrolClient;
     }
 
     /** Public, like the calendar: shows how full the sessions are, never who is booked. */
@@ -58,6 +77,29 @@ class BookingController {
         return listAvailability.list(from, to).stream()
                 .map(a -> new AvailabilityResponse(a.sessionId(), a.confirmed(), a.waiting()))
                 .toList();
+    }
+
+    /** Who is in a session: administrators and the session's instructor (403 for anybody else). */
+    @GetMapping("/api/sessions/{sessionId}/roster")
+    RosterResponse roster(@PathVariable UUID sessionId, @AuthenticationPrincipal Jwt jwt) {
+        var roster = getRoster.get(sessionId, new Requester(userId(jwt), isAdmin(jwt)));
+        return new RosterResponse(
+                roster.sessionId(),
+                roster.startsAt(),
+                roster.capacity(),
+                roster.roomMaxCapacity(),
+                roster.cancelled(),
+                roster.entries().stream()
+                        .map(e -> new RosterEntryResponse(e.bookingId(), e.clientId(), e.displayName(), e.email(), e.status(), e.position()))
+                        .toList());
+    }
+
+    /** Administrators only (see SecurityConfig): put someone in, even above the session's capacity. */
+    @PostMapping("/api/admin/sessions/{sessionId}/bookings")
+    @ResponseStatus(HttpStatus.CREATED)
+    BookingResponse enrol(@PathVariable UUID sessionId, @Valid @RequestBody EnrolRequest request) {
+        var booking = enrolClient.enrol(sessionId, request.clientId());
+        return new BookingResponse(booking.id().value(), booking.status());
     }
 
     @PostMapping("/api/sessions/{sessionId}/bookings")

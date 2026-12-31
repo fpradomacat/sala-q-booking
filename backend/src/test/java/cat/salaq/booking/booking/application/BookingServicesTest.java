@@ -28,15 +28,16 @@ class BookingServicesTest {
     private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock);
     private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock);
     private final ListMyBookingsService mine = new ListMyBookingsService(repo);
-    private final SessionViewUpdater updater = new SessionViewUpdater(repo);
+    private final SessionViewUpdater updater = new SessionViewUpdater(repo, BookingPolicy.defaults(), clock);
 
     private final UUID sessionId = UUID.randomUUID();
+    private final UUID instructor = UUID.randomUUID();
     private final UUID ana = UUID.randomUUID();
     private final UUID ben = UUID.randomUUID();
 
     @BeforeEach
     void aSessionWithOneSpot() {
-        updater.on(new SessionScheduled(sessionId, STARTS, 1));
+        updater.on(new SessionScheduled(sessionId, instructor, STARTS, 1, 3));
     }
 
     // --- the session view follows scheduling's events --------------------------------
@@ -50,7 +51,7 @@ class BookingServicesTest {
     void hearingTheSameScheduledEventTwiceKeepsTheBookings() {
         book.book(sessionId, ana);
 
-        updater.on(new SessionScheduled(sessionId, STARTS, 1));
+        updater.on(new SessionScheduled(sessionId, instructor, STARTS, 1, 3));
 
         assertThat(repo.stored.get(sessionId).confirmedCount()).isEqualTo(1);
     }

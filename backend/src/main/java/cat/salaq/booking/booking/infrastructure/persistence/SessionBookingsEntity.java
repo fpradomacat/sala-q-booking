@@ -21,8 +21,14 @@ class SessionBookingsEntity {
     @Column(name = "session_id")
     private UUID sessionId;
 
+    @Column(name = "instructor_id", nullable = false)
+    private UUID instructorId;
+
     @Column(name = "starts_at", nullable = false)
     private Instant startsAt;
+
+    @Column(name = "room_max_capacity", nullable = false)
+    private int roomMaxCapacity;
 
     @Column(nullable = false)
     private int capacity;
@@ -38,9 +44,12 @@ class SessionBookingsEntity {
 
     protected SessionBookingsEntity() {}
 
-    SessionBookingsEntity(UUID sessionId, Instant startsAt, int capacity, boolean cancelled) {
+    SessionBookingsEntity(
+            UUID sessionId, UUID instructorId, Instant startsAt, int capacity, int roomMaxCapacity, boolean cancelled) {
         this.sessionId = sessionId;
+        this.instructorId = instructorId;
         this.startsAt = startsAt;
+        this.roomMaxCapacity = roomMaxCapacity;
         this.capacity = capacity;
         this.cancelled = cancelled;
     }
@@ -55,6 +64,18 @@ class SessionBookingsEntity {
 
     int getCapacity() {
         return capacity;
+    }
+
+    void setCapacity(int capacity) {
+        this.capacity = capacity;
+    }
+
+    UUID getInstructorId() {
+        return instructorId;
+    }
+
+    int getRoomMaxCapacity() {
+        return roomMaxCapacity;
     }
 
     boolean isCancelled() {

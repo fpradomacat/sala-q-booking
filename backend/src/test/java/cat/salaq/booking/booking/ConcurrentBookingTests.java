@@ -6,10 +6,12 @@ import cat.salaq.booking.TestcontainersConfiguration;
 import cat.salaq.booking.booking.application.BookSessionService;
 import cat.salaq.booking.booking.application.CancelBookingService;
 import cat.salaq.booking.booking.application.Requester;
+import cat.salaq.booking.booking.application.TransactionalRetry;
 import cat.salaq.booking.booking.application.SessionBookingsRepository;
 import cat.salaq.booking.booking.domain.Booking;
 import cat.salaq.booking.booking.domain.BookingStatus;
 import cat.salaq.booking.booking.domain.SessionBookings;
+import cat.salaq.booking.booking.domain.BookingPolicy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,12 +40,13 @@ class ConcurrentBookingTests {
     @Autowired BookSessionService book;
     @Autowired CancelBookingService cancel;
     @Autowired SessionBookingsRepository sessions;
+    @Autowired TransactionalRetry retry;
     @Autowired TransactionOperations tx;
 
     private UUID newSession() {
         var id = UUID.randomUUID();
         tx.executeWithoutResult(
-                s -> sessions.save(SessionBookings.open(id, Instant.now().plus(Duration.ofDays(7)), CAPACITY)));
+                s -> sessions.save(SessionBookings.open(id, UUID.randomUUID(), Instant.now().plus(Duration.ofDays(7)), CAPACITY, 8)));
         return id;
     }
 
@@ -144,5 +147,69 @@ class ConcurrentBookingTests {
         var promotedIds = stored.bookings().stream().filter(b -> b.status() == BookingStatus.CONFIRMED).map(Booking::id).toList();
         assertThat(promotedIds).containsAll(waiting.subList(0, 3).stream().map(Booking::id).toList());
         assertThat(stored.waitingList()).extracting(Booking::id).containsExactly(waiting.get(3).id(), waiting.get(4).id());
+    }
+
+    /**
+     * Clients booking and an admin enrolling at once, in a session of 2 spots in a room of 8:
+     * the room maximum (R9) must hold whoever gets there first.
+     */
+    @RepeatedTest(5)
+    void adminEnrolmentsAndClientBookingsTogetherNeverExceedTheRoom() throws Exception {
+        var sessionId = UUID.randomUUID();
+        tx.executeWithoutResult(
+                s -> sessions.save(SessionBookings.open(sessionId, UUID.randomUUID(), Instant.now().plus(Duration.ofDays(7)), 2, 8)));
+        var tasks = new ArrayList<Callable<Boolean>>();
+        for (int i = 0; i < 8; i++) {
+            tasks.add(() -> book.book(sessionId, UUID.randomUUID()) != null);
+            tasks.add(
+                    () -> {
+                        try {
+                            retry.run(
+                                    () -> {
+                                        var session = sessions.findBySessionId(sessionId).orElseThrow();
+                                        session.enrol(UUID.randomUUID(), Instant.now());
+                                        sessions.save(session);
+                                        return true;
+                                    });
+                            return true;
+                        } catch (RuntimeException roomFull) {
+                            return false;
+                        }
+                    });
+        }
+
+        inParallel(tasks);
+
+        var stored = load(sessionId);
+        assertThat(stored.confirmedCount()).isLessThanOrEqualTo(8).isGreaterThanOrEqualTo(2);
+        assertThat(stored.bookings()).extracting(Booking::position).doesNotHaveDuplicates();
+    }
+
+    /** Raising the capacity while people queue: nobody is promoted twice, nobody skipped. */
+    @RepeatedTest(3)
+    void raisingTheCapacityWhileClientsBookKeepsTheQueueConsistent() throws Exception {
+        var sessionId = UUID.randomUUID();
+        tx.executeWithoutResult(
+                s -> sessions.save(SessionBookings.open(sessionId, UUID.randomUUID(), Instant.now().plus(Duration.ofDays(7)), 2, 8)));
+        var tasks = new ArrayList<Callable<Object>>();
+        for (int i = 0; i < 12; i++) {
+            tasks.add(() -> book.book(sessionId, UUID.randomUUID()));
+        }
+        tasks.add(
+                () ->
+                        retry.run(
+                                () -> {
+                                    var session = sessions.findBySessionId(sessionId).orElseThrow();
+                                    session.changeCapacity(8, Instant.now(), BookingPolicy.defaults());
+                                    sessions.save(session);
+                                    return null;
+                                }));
+
+        inParallel(tasks);
+
+        var stored = load(sessionId);
+        assertThat(stored.confirmedCount()).isEqualTo(8);
+        assertThat(stored.waitingList()).hasSize(4);
+        assertThat(stored.bookings()).extracting(Booking::position).doesNotHaveDuplicates();
     }
 }
