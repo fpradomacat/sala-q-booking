@@ -61,6 +61,11 @@
           {{ i18n.t(full() ? 'joinWaitlist' : 'reserve') }}
         </button>
       }
+      @if (canManage()) {
+        <a class="session__manage" [routerLink]="['/sessions', session().id]">
+          {{ i18n.t('manage') }}
+        </a>
+      }
       @if (isAdmin()) {
         @if (confirmingSessionCancel()) {
           <p>{{ i18n.t('confirmCancelSession') }}</p>

@@ -1,0 +1,143 @@
+<a class="back" routerLink="/">{{ i18n.t('backToCalendar') }}</a>
+
+@if (failed()) {
+  <p class="alert" role="alert">{{ i18n.t('errorNoPermission') }}</p>
+} @else if (!roster.hasValue()) {
+  <p>{{ i18n.t('loading') }}</p>
+} @else {
+  <h1>{{ session.hasValue() ? session.value().activityName : '' }}</h1>
+  <p class="muted">{{ when() }}</p>
+  @if (!editable()) {
+    <p class="notice">{{ i18n.t('sessionNotEditable') }}</p>
+  }
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="roster-title">
+      <h2 id="roster-title">{{ i18n.t('rosterTitle') }}</h2>
+
+      @if (removeError(); as key) {
+        <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+      }
+      <h3>{{ i18n.t('confirmedPeople', { count: confirmed().length }) }}</h3>
+      <ul class="people" data-testid="confirmed">
+        @for (entry of confirmed(); track entry.bookingId) {
+          <li>
+            <span>{{ entry.displayName }}</span>
+            @if (entry.email) {
+              <span class="muted">{{ entry.email }}</span>
+            }
+            @if (auth.isAdmin()) {
+              @if (removing() === entry.bookingId) {
+                <button type="button" class="danger" (click)="remove(entry.bookingId)">
+                  {{ i18n.t('confirmRemoveYes') }}
+                </button>
+                <button type="button" (click)="removing.set(null)">
+                  {{ i18n.t('confirmCancelNo') }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  [attr.aria-label]="i18n.t('removePerson') + ': ' + entry.displayName"
+                  (click)="removing.set(entry.bookingId)"
+                >
+                  {{ i18n.t('removePerson') }}
+                </button>
+              }
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ i18n.t('nobodyYet') }}</li>
+        }
+      </ul>
+
+      <h3>{{ i18n.t('waitingPeople', { count: waiting().length }) }}</h3>
+      <ol class="people" data-testid="waiting">
+        @for (entry of waiting(); track entry.bookingId) {
+          <li>
+            <span>{{ entry.displayName }}</span>
+            @if (entry.email) {
+              <span class="muted">{{ entry.email }}</span>
+            }
+            @if (auth.isAdmin()) {
+              @if (removing() === entry.bookingId) {
+                <button type="button" class="danger" (click)="remove(entry.bookingId)">
+                  {{ i18n.t('confirmRemoveYes') }}
+                </button>
+                <button type="button" (click)="removing.set(null)">
+                  {{ i18n.t('confirmCancelNo') }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  [attr.aria-label]="i18n.t('removePerson') + ': ' + entry.displayName"
+                  (click)="removing.set(entry.bookingId)"
+                >
+                  {{ i18n.t('removePerson') }}
+                </button>
+              }
+            }
+          </li>
+        } @empty {
+          <li class="muted">{{ i18n.t('nobodyYet') }}</li>
+        }
+      </ol>
+    </section>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="capacity-title">
+        <h2 id="capacity-title">{{ i18n.t('capacityTitle') }}</h2>
+        <p class="muted">
+          {{ i18n.t('capacityHint', { max: roster.value().roomMaxCapacity }) }}
+        </p>
+        @if (capacityError(); as key) {
+          <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+        }
+        @if (capacitySaved()) {
+          <p class="success" role="status">{{ i18n.t('capacitySaved') }}</p>
+        }
+        <form (submit)="$event.preventDefault(); saveCapacity()" novalidate>
+          <div class="field">
+            <label for="capacity">{{ i18n.t('capacityLabel') }}</label>
+            <input
+              id="capacity"
+              type="number"
+              min="1"
+              [attr.max]="roster.value().roomMaxCapacity"
+              [formControl]="capacityControl"
+            />
+          </div>
+          <button class="primary" type="submit" [disabled]="!editable() || savingCapacity()">
+            {{ savingCapacity() ? i18n.t('sending') : i18n.t('saveCapacity') }}
+          </button>
+        </form>
+      </section>
+
+      @if (auth.isAdmin()) {
+        <section class="panel" aria-labelledby="enrol-title">
+          <h2 id="enrol-title">{{ i18n.t('enrolTitle') }}</h2>
+          <p class="muted">{{ i18n.t('enrolHint') }}</p>
+          @if (enrolError(); as key) {
+            <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+          }
+          @if (enrolled()) {
+            <p class="success" role="status">{{ i18n.t('personEnrolled') }}</p>
+          }
+          <form (submit)="$event.preventDefault(); enrol()" novalidate>
+            <div class="field">
+              <label for="person">{{ i18n.t('person') }}</label>
+              <select id="person" [formControl]="personControl">
+                <option value="">{{ i18n.t('choose') }}</option>
+                @for (person of candidates(); track person.id) {
+                  <option [value]="person.id">{{ person.displayName }} ({{ person.email }})</option>
+                }
+              </select>
+            </div>
+            <button class="primary" type="submit" [disabled]="!editable() || enrolling()">
+              {{ enrolling() ? i18n.t('sending') : i18n.t('enrolIt') }}
+            </button>
+          </form>
+        </section>
+      }
+    </div>
+  </div>
+}

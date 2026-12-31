@@ -275,6 +275,30 @@ describe('WeekCalendar', () => {
       expect(text()).toContain('Reserva confirmada'); // still booked
     });
 
+    it.each([
+      ['the instructor who leads the session', 'INSTRUCTOR', 'i1', true],
+      ['another instructor', 'INSTRUCTOR', 'someone-else', false],
+      ['a client', 'CLIENT', 'i1', false],
+    ] as const)('shows the manage link for %s: %s', async (_who, role, userId, shown) => {
+      TestBed.inject(AuthService).user.set({
+        id: userId,
+        email: 'x@example.com',
+        displayName: 'X',
+        phone: null,
+        role,
+      });
+      fixture.detectChanges();
+      TestBed.tick();
+      http.expectOne((r) => r.url === '/api/me/bookings').flush([]);
+      http.expectOne((r) => r.url === '/api/sessions').flush([open]);
+      http.expectOne((r) => r.url === '/api/sessions/availability').flush([]);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/sessions/s9"]');
+      expect(link !== null).toBe(shown);
+    });
+
     it('lets an administrator cancel a session and reloads the week afterwards', async () => {
       TestBed.inject(AuthService).user.set({
         id: 'u0',

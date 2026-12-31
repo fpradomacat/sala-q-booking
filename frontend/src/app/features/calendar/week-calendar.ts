@@ -149,6 +149,12 @@ export class WeekCalendar {
   }
 
   /** Administrators only (the server checks): cancels the session and all its bookings. */
+  /** Administrators manage any session; an instructor only the ones they lead. */
+  protected canManage(session: CalendarSession): boolean {
+    const user = this.auth.user();
+    return this.auth.isAdmin() || (user?.role === 'INSTRUCTOR' && user.id === session.instructorId);
+  }
+
   protected cancelSession(session: CalendarSession): void {
     this.run(
       session,
