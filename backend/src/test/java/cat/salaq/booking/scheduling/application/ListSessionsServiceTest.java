@@ -1,0 +1,93 @@
+package cat.salaq.booking.scheduling.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import cat.salaq.booking.scheduling.domain.Activity;
+import cat.salaq.booking.scheduling.domain.ActivityId;
+import cat.salaq.booking.scheduling.domain.RoomId;
+import cat.salaq.booking.scheduling.domain.RuleViolationException;
+import cat.salaq.booking.scheduling.domain.Session;
+import cat.salaq.booking.scheduling.domain.SessionId;
+import cat.salaq.booking.scheduling.domain.SessionStatus;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ListSessionsServiceTest {
+
+    private static final Instant MONDAY = Instant.parse("2027-01-11T00:00:00Z");
+
+    private final InMemoryRepositories.Sessions sessions = new InMemoryRepositories.Sessions();
+    private final InMemoryRepositories.Activities activities = new InMemoryRepositories.Activities();
+    private final Activity yoga =
+            new Activity(ActivityId.newId(), "Vinyasa Yoga", "", 6, Duration.ofHours(1));
+    private final Activity breathwork =
+            new Activity(ActivityId.newId(), "Breathwork", "", 8, Duration.ofHours(1));
+
+    private ListSessionsService service;
+
+    @BeforeEach
+    void setUp() {
+        activities.save(yoga);
+        activities.save(breathwork);
+        service = new ListSessionsService(sessions, activities);
+    }
+
+    @Test
+    void returnsSessionsInTheRangeOrderedByStartWithTheirActivityName() {
+        sessions.save(sessionOf(breathwork, MONDAY.plus(Duration.ofHours(20))));
+        sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofHours(9))));
+
+        var result = service.list(MONDAY, MONDAY.plus(Duration.ofDays(7)));
+
+        assertThat(result)
+                .extracting(SessionSummary::activityName)
+                .containsExactly("Vinyasa Yoga", "Breathwork");
+    }
+
+    @Test
+    void includesTheStartOfTheRangeAndExcludesTheEnd() {
+        var end = MONDAY.plus(Duration.ofDays(1));
+        sessions.save(sessionOf(yoga, MONDAY));
+        sessions.save(sessionOf(yoga, end));
+
+        var result = service.list(MONDAY, end);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.getFirst().startsAt()).isEqualTo(MONDAY);
+    }
+
+    @Test
+    void returnsAnEmptyListWhenNothingIsScheduled() {
+        assertThat(service.list(MONDAY, MONDAY.plus(Duration.ofDays(7)))).isEmpty();
+    }
+
+    @Test
+    void rejectsARangeWhereFromIsNotBeforeTo() {
+        assertThatThrownBy(() -> service.list(MONDAY, MONDAY))
+                .isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void rejectsARangeLongerThanTheMaximum() {
+        var tooFar = MONDAY.plus(ListSessionsService.MAX_RANGE).plusSeconds(1);
+
+        assertThatThrownBy(() -> service.list(MONDAY, tooFar))
+                .isInstanceOf(RuleViolationException.class);
+    }
+
+    private static Session sessionOf(Activity activity, Instant startsAt) {
+        return new Session(
+                SessionId.newId(),
+                activity.id(),
+                new RoomId(UUID.randomUUID()),
+                UUID.randomUUID(),
+                startsAt,
+                activity.duration(),
+                activity.defaultCapacity(),
+                SessionStatus.SCHEDULED);
+    }
+}

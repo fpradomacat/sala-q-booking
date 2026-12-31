@@ -1,0 +1,66 @@
+package cat.salaq.booking.scheduling.application;
+
+import cat.salaq.booking.scheduling.domain.Activity;
+import cat.salaq.booking.scheduling.domain.ActivityId;
+import cat.salaq.booking.scheduling.domain.Room;
+import cat.salaq.booking.scheduling.domain.RoomId;
+import cat.salaq.booking.scheduling.domain.Session;
+import cat.salaq.booking.scheduling.domain.SessionId;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** In-memory fakes of the ports, so use cases are tested without Spring or a database. */
+final class InMemoryRepositories {
+
+    private InMemoryRepositories() {}
+
+    static class Sessions implements SessionRepository {
+        final Map<SessionId, Session> stored = new HashMap<>();
+
+        @Override
+        public void save(Session session) {
+            stored.put(session.id(), session);
+        }
+
+        @Override
+        public List<Session> findStartingBetween(Instant from, Instant to) {
+            return stored.values().stream()
+                    .filter(s -> !s.startsAt().isBefore(from) && s.startsAt().isBefore(to))
+                    .sorted(Comparator.comparing(Session::startsAt))
+                    .toList();
+        }
+    }
+
+    static class Activities implements ActivityRepository {
+        final Map<ActivityId, Activity> stored = new HashMap<>();
+
+        @Override
+        public void save(Activity activity) {
+            stored.put(activity.id(), activity);
+        }
+
+        @Override
+        public Optional<Activity> findById(ActivityId id) {
+            return Optional.ofNullable(stored.get(id));
+        }
+
+        @Override
+        public List<Activity> findAllById(Collection<ActivityId> ids) {
+            return ids.stream().map(stored::get).filter(java.util.Objects::nonNull).toList();
+        }
+    }
+
+    static class Rooms implements RoomRepository {
+        final Map<RoomId, Room> stored = new HashMap<>();
+
+        @Override
+        public Optional<Room> findById(RoomId id) {
+            return Optional.ofNullable(stored.get(id));
+        }
+    }
+}

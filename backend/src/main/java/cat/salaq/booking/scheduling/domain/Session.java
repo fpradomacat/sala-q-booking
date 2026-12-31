@@ -1,0 +1,84 @@
+package cat.salaq.booking.scheduling.domain;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * One concrete occurrence of an {@link Activity}.
+ *
+ * <p>The constructor only checks structural invariants, so past sessions can
+ * still be loaded from storage. Rules about <em>creating</em> a session live in
+ * the {@code schedule} factories.
+ *
+ * <p>{@code instructorId} references a user owned by the identity module; it is
+ * deliberately a plain id, not an object, to keep the modules decoupled.
+ */
+public record Session(
+        SessionId id,
+        ActivityId activityId,
+        RoomId roomId,
+        UUID instructorId,
+        Instant startsAt,
+        Duration duration,
+        int capacity,
+        SessionStatus status) {
+
+    public Session {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(activityId, "activityId");
+        Objects.requireNonNull(roomId, "roomId");
+        Objects.requireNonNull(instructorId, "instructorId");
+        Objects.requireNonNull(startsAt, "startsAt");
+        Objects.requireNonNull(duration, "duration");
+        Objects.requireNonNull(status, "status");
+        if (duration.isNegative() || duration.isZero()) {
+            throw new RuleViolationException("Session duration must be positive");
+        }
+        if (capacity <= 0) {
+            throw new RuleViolationException("Session capacity must be positive");
+        }
+    }
+
+    /** Schedules a session using the activity's default capacity. */
+    public static Session schedule(
+            Activity activity, Room room, UUID instructorId, Instant startsAt, Instant now) {
+        return schedule(activity, room, instructorId, startsAt, activity.defaultCapacity(), now);
+    }
+
+    /** Schedules a session with an explicit capacity (R1, R11). */
+    public static Session schedule(
+            Activity activity,
+            Room room,
+            UUID instructorId,
+            Instant startsAt,
+            int capacity,
+            Instant now) {
+        Objects.requireNonNull(activity, "activity");
+        Objects.requireNonNull(room, "room");
+        Objects.requireNonNull(startsAt, "startsAt");
+        Objects.requireNonNull(now, "now");
+        if (!startsAt.isAfter(now)) {
+            throw new RuleViolationException("A session must start in the future");
+        }
+        if (capacity > room.maxCapacity()) {
+            throw new RuleViolationException(
+                    "Capacity %d exceeds the room maximum of %d"
+                            .formatted(capacity, room.maxCapacity()));
+        }
+        return new Session(
+                SessionId.newId(),
+                activity.id(),
+                room.id(),
+                instructorId,
+                startsAt,
+                activity.duration(),
+                capacity,
+                SessionStatus.SCHEDULED);
+    }
+
+    public Instant endsAt() {
+        return startsAt.plus(duration);
+    }
+}
