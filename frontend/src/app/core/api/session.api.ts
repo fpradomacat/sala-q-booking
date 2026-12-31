@@ -1,0 +1,17 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { CalendarSession, SessionDto, toCalendarSession } from './session.model';
+
+@Injectable({ providedIn: 'root' })
+export class SessionApi {
+  private readonly http = inject(HttpClient);
+
+  /** Sessions starting in `[from, to)`, ordered by start time. */
+  list(from: Date, to: Date): Observable<CalendarSession[]> {
+    const params = new HttpParams().set('from', from.toISOString()).set('to', to.toISOString());
+    return this.http
+      .get<SessionDto[]>('/api/sessions', { params })
+      .pipe(map((sessions) => sessions.map(toCalendarSession)));
+  }
+}
