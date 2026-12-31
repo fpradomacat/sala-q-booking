@@ -1,0 +1,148 @@
+package cat.salaq.booking.booking.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import cat.salaq.booking.booking.domain.BookingPolicy;
+import cat.salaq.booking.booking.domain.BookingStatus;
+import cat.salaq.booking.booking.domain.RuleViolationException;
+import cat.salaq.booking.scheduling.SessionCancelled;
+import cat.salaq.booking.scheduling.SessionScheduled;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
+
+class BookingServicesTest {
+
+    private static final Instant NOW = Instant.parse("2027-01-10T10:00:00Z");
+    private static final Instant STARTS = NOW.plus(Duration.ofDays(3));
+
+    private final InMemorySessionBookings repo = new InMemorySessionBookings();
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private final TransactionalRetry retry = new TransactionalRetry(TransactionOperations.withoutTransaction());
+    private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock);
+    private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock);
+    private final ListMyBookingsService mine = new ListMyBookingsService(repo);
+    private final SessionViewUpdater updater = new SessionViewUpdater(repo);
+
+    private final UUID sessionId = UUID.randomUUID();
+    private final UUID ana = UUID.randomUUID();
+    private final UUID ben = UUID.randomUUID();
+
+    @BeforeEach
+    void aSessionWithOneSpot() {
+        updater.on(new SessionScheduled(sessionId, STARTS, 1));
+    }
+
+    // --- the session view follows scheduling's events --------------------------------
+
+    @Test
+    void scheduledSessionsBecomeBookable() {
+        assertThat(repo.stored.get(sessionId).capacity()).isEqualTo(1);
+    }
+
+    @Test
+    void hearingTheSameScheduledEventTwiceKeepsTheBookings() {
+        book.book(sessionId, ana);
+
+        updater.on(new SessionScheduled(sessionId, STARTS, 1));
+
+        assertThat(repo.stored.get(sessionId).confirmedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void aCancelledSessionCancelsItsBookingsByTheStudio() {
+        book.book(sessionId, ana);
+        book.book(sessionId, ben);
+
+        updater.on(new SessionCancelled(sessionId));
+
+        assertThat(mine.list(ana)).extracting(MyBooking::status).containsExactly(BookingStatus.CANCELLED_BY_STUDIO);
+        assertThat(mine.list(ben)).extracting(MyBooking::status).containsExactly(BookingStatus.CANCELLED_BY_STUDIO);
+        assertThatThrownBy(() -> book.book(sessionId, UUID.randomUUID())).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void cancellingAnUnknownSessionIsIgnored() {
+        updater.on(new SessionCancelled(UUID.randomUUID())); // no exception
+    }
+
+    // --- booking ------------------------------------------------------------------------
+
+    @Test
+    void bookingAnUnknownSessionFails() {
+        assertThatThrownBy(() -> book.book(UUID.randomUUID(), ana)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void theSecondClientWaitsAndIsListedAsWaiting() {
+        assertThat(book.book(sessionId, ana).status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(book.book(sessionId, ben).status()).isEqualTo(BookingStatus.WAITLISTED);
+
+        assertThat(mine.list(ben)).extracting(MyBooking::status).containsExactly(BookingStatus.WAITLISTED);
+    }
+
+    // --- cancelling ---------------------------------------------------------------------
+
+    @Test
+    void cancellingPromotesTheNextClient() {
+        var anas = book.book(sessionId, ana);
+        var bens = book.book(sessionId, ben);
+
+        var promoted = cancel.cancel(anas.id(), new Requester(ana, false));
+
+        assertThat(promoted).hasValueSatisfying(b -> assertThat(b.id()).isEqualTo(bens.id()));
+        assertThat(mine.list(ben)).extracting(MyBooking::status).containsExactly(BookingStatus.CONFIRMED);
+        assertThat(mine.list(ana)).extracting(MyBooking::status).containsExactly(BookingStatus.CANCELLED);
+    }
+
+    @Test
+    void aClientCannotCancelSomeoneElsesBookingAndCannotTellItExists() {
+        var anas = book.book(sessionId, ana);
+
+        assertThatThrownBy(() -> cancel.cancel(anas.id(), new Requester(ben, false)))
+                .isInstanceOf(NotFoundException.class);
+        assertThat(mine.list(ana)).extracting(MyBooking::status).containsExactly(BookingStatus.CONFIRMED);
+    }
+
+    @Test
+    void anAdminCanCancelAnyBooking() {
+        var anas = book.book(sessionId, ana);
+
+        cancel.cancel(anas.id(), new Requester(UUID.randomUUID(), true));
+
+        assertThat(mine.list(ana)).extracting(MyBooking::status).containsExactly(BookingStatus.CANCELLED);
+    }
+
+    @Test
+    void cancellingAnUnknownBookingFails() {
+        assertThatThrownBy(() -> cancel.cancel(cat.salaq.booking.booking.domain.BookingId.newId(), new Requester(ana, false)))
+                .isInstanceOf(NotFoundException.class);
+    }
+
+    // --- concurrent changes -------------------------------------------------------------
+
+    @Test
+    void aConflictIsRetriedOnFreshDataUntilItSucceeds() {
+        repo.conflictsToThrow = 3;
+
+        var booking = book.book(sessionId, ana);
+
+        assertThat(booking.status()).isEqualTo(BookingStatus.CONFIRMED);
+        assertThat(repo.saveCalls).isEqualTo(1 /* scheduled */ + 4);
+        assertThat(repo.stored.get(sessionId).confirmedCount()).isEqualTo(1);
+    }
+
+    @Test
+    void persistentConflictsEventuallyGiveUp() {
+        repo.conflictsToThrow = Integer.MAX_VALUE;
+
+        assertThatThrownBy(() -> book.book(sessionId, ana)).isInstanceOf(ConcurrentBookingUpdateException.class);
+        assertThat(repo.stored.get(sessionId).bookings()).isEmpty();
+    }
+}

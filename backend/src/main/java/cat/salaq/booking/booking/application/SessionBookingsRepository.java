@@ -1,0 +1,24 @@
+package cat.salaq.booking.booking.application;
+
+import cat.salaq.booking.booking.domain.BookingId;
+import cat.salaq.booking.booking.domain.SessionBookings;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Port for the aggregate. Loading and saving must happen in the same transaction;
+ * {@link #save} throws {@link ConcurrentBookingUpdateException} when another transaction
+ * changed the same session in between.
+ */
+public interface SessionBookingsRepository {
+
+    Optional<SessionBookings> findBySessionId(UUID sessionId);
+
+    Optional<SessionBookings> findByBookingId(BookingId bookingId);
+
+    void save(SessionBookings session);
+
+    /** The client's bookings, most recent session first. */
+    List<MyBooking> findByClient(UUID clientId);
+}
