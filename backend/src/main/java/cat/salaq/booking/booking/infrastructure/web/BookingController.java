@@ -2,6 +2,7 @@ package cat.salaq.booking.booking.infrastructure.web;
 
 import cat.salaq.booking.booking.application.BookSessionService;
 import cat.salaq.booking.booking.application.CancelBookingService;
+import cat.salaq.booking.booking.application.ListAvailabilityService;
 import cat.salaq.booking.booking.application.ListMyBookingsService;
 import cat.salaq.booking.booking.application.MyBooking;
 import cat.salaq.booking.booking.application.Requester;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,14 +34,30 @@ class BookingController {
         }
     }
 
+    record AvailabilityResponse(UUID sessionId, int confirmed, int waiting) {}
+
     private final BookSessionService bookSession;
     private final CancelBookingService cancelBooking;
     private final ListMyBookingsService listMyBookings;
+    private final ListAvailabilityService listAvailability;
 
-    BookingController(BookSessionService bookSession, CancelBookingService cancelBooking, ListMyBookingsService listMyBookings) {
+    BookingController(
+            BookSessionService bookSession,
+            CancelBookingService cancelBooking,
+            ListMyBookingsService listMyBookings,
+            ListAvailabilityService listAvailability) {
         this.bookSession = bookSession;
         this.cancelBooking = cancelBooking;
         this.listMyBookings = listMyBookings;
+        this.listAvailability = listAvailability;
+    }
+
+    /** Public, like the calendar: shows how full the sessions are, never who is booked. */
+    @GetMapping("/api/sessions/availability")
+    List<AvailabilityResponse> availability(@RequestParam Instant from, @RequestParam Instant to) {
+        return listAvailability.list(from, to).stream()
+                .map(a -> new AvailabilityResponse(a.sessionId(), a.confirmed(), a.waiting()))
+                .toList();
     }
 
     @PostMapping("/api/sessions/{sessionId}/bookings")

@@ -87,6 +87,18 @@ class BookingServicesTest {
         assertThat(mine.list(ben)).extracting(MyBooking::status).containsExactly(BookingStatus.WAITLISTED);
     }
 
+    @Test
+    void availabilityCountsConfirmedAndWaitingWithinTheRange() {
+        book.book(sessionId, ana);
+        book.book(sessionId, ben);
+        var availability = new ListAvailabilityService(repo);
+
+        assertThat(availability.list(STARTS.minusSeconds(60), STARTS.plusSeconds(60)))
+                .containsExactly(new SessionAvailability(sessionId, 1, 1));
+        assertThat(availability.list(STARTS.plusSeconds(60), STARTS.plusSeconds(120))).isEmpty();
+        assertThatThrownBy(() -> availability.list(STARTS, STARTS)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     // --- cancelling ---------------------------------------------------------------------
 
     @Test

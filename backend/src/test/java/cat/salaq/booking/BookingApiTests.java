@@ -138,6 +138,29 @@ class BookingApiTests {
     }
 
     @Test
+    void availabilityIsPublicAndShowsOnlyCounts() throws Exception {
+        var start = inDays(6);
+        var sessionId = scheduleSession(start, 1);
+        book(sessionId, newClient(), "CONFIRMED");
+        book(sessionId, newClient(), "WAITLISTED");
+
+        var body =
+                call(HttpMethod.GET, "/api/sessions/availability?from=" + start.minusSeconds(60) + "&to=" + start.plusSeconds(60), null, null)
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$[?(@.sessionId=='" + sessionId + "')].confirmed").value(hasItem(1)))
+                        .andExpect(jsonPath("$[?(@.sessionId=='" + sessionId + "')].waiting").value(hasItem(1)))
+                        .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("clientId");
+    }
+
+    @Test
+    void availabilityNeedsAValidRange() throws Exception {
+        var now = Instant.now();
+        call(HttpMethod.GET, "/api/sessions/availability?from=" + now + "&to=" + now, null, null).andExpect(status().isBadRequest());
+        call(HttpMethod.GET, "/api/sessions/availability", null, null).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void aNewlyScheduledSessionIsBookableRightAway() throws Exception {
         var sessionId = scheduleSession(inDays(5), 8);
         var ana = newClient();
