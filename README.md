@@ -16,6 +16,22 @@ wellness centre: yoga, workshops, breathwork and movement sessions.
 
 Java 21, Spring Boot 4, PostgreSQL, Angular, Docker Compose, GitHub Actions.
 
+## Run it locally
+
+Needs Docker. From the repository root:
+
+```
+docker compose up --build
+```
+
+Then open <http://localhost:8081>. The `demo` profile fills an empty database with
+example activities and four weeks of sessions. Stop with `docker compose down`
+(add `-v` to also delete the database).
+
+To work on the code, run only the database with `docker compose up db`, start the
+backend from `backend/` (`./mvnw spring-boot:run`) and the frontend from
+`frontend/` (`npm start`, http://localhost:4200).
+
 ## Documentation
 
 - [Vision and scope](docs/vision.md)
