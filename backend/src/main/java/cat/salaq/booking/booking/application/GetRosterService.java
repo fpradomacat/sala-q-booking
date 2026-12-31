@@ -28,7 +28,7 @@ public class GetRosterService {
 
     public Roster get(UUID sessionId, Requester requester) {
         var session = sessions.inspect(sessionId).orElseThrow(() -> new NotFoundException("Session not found"));
-        if (!requester.admin() && !session.instructorId().equals(requester.userId())) {
+        if (!requester.mayRun(session.instructorId())) {
             throw new ForbiddenException("Only an admin or the session's instructor can see who is in it");
         }
         var active =

@@ -249,4 +249,18 @@ class SessionManagementApiTests {
         call(HttpMethod.PUT, path, adminToken, "{\"capacity\":9}").andExpect(status().isUnprocessableEntity());
         call(HttpMethod.PUT, path, adminToken, "{\"capacity\":0}").andExpect(status().isBadRequest());
     }
+
+    @Test
+    void aPersonNoLongerAnInstructorLosesTheirRightsOverTheirOldSessions() throws Exception {
+        var instructor = newPerson("INSTRUCTOR");
+        var sessionId = schedule(instructor, 3);
+        call(HttpMethod.GET, "/api/sessions/" + sessionId + "/roster", instructor.token(), null).andExpect(status().isOk());
+
+        call(HttpMethod.PUT, "/api/admin/users/" + instructor.id() + "/role", adminToken, "{\"role\":\"CLIENT\"}")
+                .andExpect(status().isNoContent());
+        var demoted = login(instructor.email(), PASSWORD); // a fresh token carries the new role
+
+        call(HttpMethod.GET, "/api/sessions/" + sessionId + "/roster", demoted, null).andExpect(status().isForbidden());
+        call(HttpMethod.PUT, "/api/sessions/" + sessionId + "/capacity", demoted, "{\"capacity\":4}").andExpect(status().isForbidden());
+    }
 }

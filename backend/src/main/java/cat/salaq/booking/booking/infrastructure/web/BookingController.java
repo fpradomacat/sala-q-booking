@@ -82,7 +82,9 @@ class BookingController {
     /** Who is in a session: administrators and the session's instructor (403 for anybody else). */
     @GetMapping("/api/sessions/{sessionId}/roster")
     RosterResponse roster(@PathVariable UUID sessionId, @AuthenticationPrincipal Jwt jwt) {
-        var roster = getRoster.get(sessionId, new Requester(userId(jwt), isAdmin(jwt)));
+        var roster = getRoster.get(
+                        sessionId,
+                        new Requester(userId(jwt), isAdmin(jwt), "INSTRUCTOR".equals(jwt.getClaimAsString("role"))));
         return new RosterResponse(
                 roster.sessionId(),
                 roster.startsAt(),

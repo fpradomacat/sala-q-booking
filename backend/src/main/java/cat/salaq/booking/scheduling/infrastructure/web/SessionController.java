@@ -54,7 +54,10 @@ class SessionController {
         changeCapacity.change(
                 new SessionId(id),
                 request.capacity(),
-                new Requester(UUID.fromString(jwt.getSubject()), "ADMIN".equals(jwt.getClaimAsString("role"))));
+                new Requester(
+                        UUID.fromString(jwt.getSubject()),
+                        "ADMIN".equals(jwt.getClaimAsString("role")),
+                        "INSTRUCTOR".equals(jwt.getClaimAsString("role"))));
     }
 
     /**

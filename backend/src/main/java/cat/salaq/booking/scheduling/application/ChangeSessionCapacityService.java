@@ -31,7 +31,7 @@ public class ChangeSessionCapacityService {
     @Transactional
     public void change(SessionId id, int newCapacity, Requester requester) {
         var session = sessions.findById(id).orElseThrow(() -> new NotFoundException("Session not found"));
-        if (!requester.admin() && !session.instructorId().equals(requester.userId())) {
+        if (!requester.mayRun(session.instructorId())) {
             throw new ForbiddenException("Only an admin or the session's instructor can change its capacity");
         }
         var room = rooms.findById(session.roomId()).orElseThrow(() -> new NotFoundException("Room not found"));
