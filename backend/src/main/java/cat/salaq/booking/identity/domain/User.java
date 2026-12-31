@@ -58,6 +58,11 @@ public record User(
                 UserId.newId(), email, displayName, phone, passwordHash, Role.CLIENT, consent, now);
     }
 
+    /** The same person with a different role. */
+    public User withRole(Role newRole) {
+        return new User(id, email, displayName, phone, passwordHash, newRole, consent, createdAt);
+    }
+
     /** An administrator created by the system (bootstrap), without self-service consent. */
     public static User admin(Email email, String displayName, String passwordHash, Instant now) {
         return new User(UserId.newId(), email, displayName, null, passwordHash, Role.ADMIN, null, now);

@@ -7,8 +7,10 @@ import cat.salaq.booking.identity.domain.Email;
 import cat.salaq.booking.identity.domain.Role;
 import cat.salaq.booking.identity.domain.User;
 import cat.salaq.booking.identity.domain.UserId;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 /** Adapter: implements the {@link UserRepository} port with JPA. */
@@ -49,6 +51,11 @@ class JpaUserRepository implements UserRepository {
     @Override
     public boolean existsByRole(Role role) {
         return jpa.existsByRole(role);
+    }
+
+    @Override
+    public List<User> findAll() {
+        return jpa.findAll(Sort.by("email")).stream().map(JpaUserRepository::toDomain).toList();
     }
 
     private static UserEntity toEntity(User user) {

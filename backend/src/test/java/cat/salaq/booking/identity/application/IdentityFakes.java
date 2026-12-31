@@ -19,7 +19,9 @@ final class IdentityFakes {
 
         @Override
         public void save(User user) {
-            if (existsByEmail(user.email())) {
+            // Like the unique constraint: the e-mail may only belong to the user being saved.
+            var owner = findByEmail(user.email());
+            if (owner.isPresent() && !owner.get().id().equals(user.id())) {
                 throw new EmailAlreadyRegisteredException();
             }
             stored.put(user.id(), user);
@@ -38,6 +40,11 @@ final class IdentityFakes {
         @Override
         public boolean existsByEmail(Email email) {
             return findByEmail(email).isPresent();
+        }
+
+        @Override
+        public java.util.List<User> findAll() {
+            return stored.values().stream().sorted(java.util.Comparator.comparing(u -> u.email().value())).toList();
         }
 
         @Override
