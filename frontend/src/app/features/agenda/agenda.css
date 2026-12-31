@@ -27,7 +27,7 @@ h2::first-letter {
   gap: 0.25rem 0.75rem;
   padding: 0.75rem 1rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: var(--color-surface);
 }
 
@@ -46,8 +46,8 @@ h2::first-letter {
 }
 
 .count--full {
-  background: #fde8e8;
-  color: #7a1414;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
 
 .waiting,
@@ -63,15 +63,17 @@ h2::first-letter {
   justify-content: center;
   min-height: 2.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   color: var(--color-accent-strong);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-decoration: none;
 }
 
 .row a:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-brand-deep);
   outline-offset: 2px;
 }
 
@@ -89,13 +91,13 @@ h2::first-letter {
 .empty {
   padding: 1.25rem;
   border: 1px dashed var(--color-border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   text-align: center;
 }
 
 .alert {
   padding: 0.625rem 0.75rem;
-  border-radius: 0.5rem;
-  background: #fde8e8;
-  color: #7a1414;
+  border-radius: var(--radius);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
