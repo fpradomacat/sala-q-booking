@@ -44,4 +44,18 @@ Backend (run from `backend/`, needs JDK 21 and `JAVA_HOME`; use the Maven wrappe
 ./mvnw verify                        # full build; integration tests need Docker (Testcontainers)
 ```
 
-Frontend commands: added when `frontend/` is created.
+Frontend (run from `frontend/`, Node 22+):
+
+```
+npm ci
+npm start                    # dev server; proxies /api to localhost:8080
+npm test -- --watch=false    # unit tests (Vitest)
+npm run build
+```
+
+## Frontend rules
+
+- Standalone components, signals, `OnPush`, new control flow (`@if`, `@for`); no NgModules.
+- All UI text goes through `I18nService.t(key)`; add the key to Catalan and Spanish.
+- Show dates in the venue time zone via `core/time/sala-time.ts`, never the browser's.
+- Strict TypeScript; format with `npx prettier --write "src/**/*.{ts,html,css}"`.
