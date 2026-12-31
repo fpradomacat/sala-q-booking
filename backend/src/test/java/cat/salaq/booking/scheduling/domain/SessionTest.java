@@ -95,4 +95,29 @@ class SessionTest {
 
         assertThat(past.startsAt()).isBefore(NOW);
     }
+
+    @Test
+    void cancellingKeepsEverythingButTheStatus() {
+        var session = Session.schedule(yoga, room, INSTRUCTOR, TOMORROW, NOW);
+
+        var cancelled = session.cancel(NOW);
+
+        assertThat(cancelled.status()).isEqualTo(SessionStatus.CANCELLED);
+        assertThat(cancelled).usingRecursiveComparison().ignoringFields("status").isEqualTo(session);
+        assertThat(session.status()).isEqualTo(SessionStatus.SCHEDULED); // immutable
+    }
+
+    @Test
+    void cannotCancelTwice() {
+        var cancelled = Session.schedule(yoga, room, INSTRUCTOR, TOMORROW, NOW).cancel(NOW);
+
+        assertThatThrownBy(() -> cancelled.cancel(NOW)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void cannotCancelOnceItHasStarted() {
+        var session = Session.schedule(yoga, room, INSTRUCTOR, TOMORROW, NOW);
+
+        assertThatThrownBy(() -> session.cancel(TOMORROW)).isInstanceOf(RuleViolationException.class);
+    }
 }

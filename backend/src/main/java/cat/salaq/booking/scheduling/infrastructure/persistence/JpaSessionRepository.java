@@ -8,6 +8,7 @@ import cat.salaq.booking.scheduling.domain.SessionId;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 /** Adapter: implements the {@link SessionRepository} port with JPA. */
@@ -32,6 +33,11 @@ class JpaSessionRepository implements SessionRepository {
                         (int) session.duration().toMinutes(),
                         session.capacity(),
                         session.status()));
+    }
+
+    @Override
+    public Optional<Session> findById(SessionId id) {
+        return jpa.findById(id.value()).map(JpaSessionRepository::toDomain);
     }
 
     @Override

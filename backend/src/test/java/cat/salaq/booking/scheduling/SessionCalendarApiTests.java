@@ -4,7 +4,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
 import cat.salaq.booking.TestcontainersConfiguration;
+import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.scheduling.application.ActivityRepository;
 import cat.salaq.booking.scheduling.application.ScheduleSessionCommand;
 import cat.salaq.booking.scheduling.application.ScheduleSessionService;
@@ -15,11 +19,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,9 +42,16 @@ class SessionCalendarApiTests {
     /** The room seeded by migration V2. */
     private static final RoomId SALA_Q = new RoomId(UUID.fromString("00000000-0000-0000-0000-00000000a001"));
 
+    @MockitoBean UserDirectory userDirectory;
+
     @Autowired MockMvc mockMvc;
     @Autowired ActivityRepository activities;
     @Autowired ScheduleSessionService scheduleSession;
+
+    @BeforeEach
+    void anyoneCanLeadSessions() {
+        when(userDirectory.canLeadSessions(any())).thenReturn(true);
+    }
 
     private final Instant start =
             Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofDays(3));
