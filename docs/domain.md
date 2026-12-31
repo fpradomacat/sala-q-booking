@@ -68,10 +68,10 @@ daylight-saving changes.
 | R5 | The waiting list is FIFO; a freed spot confirms the first entry automatically and notifies them. | |
 | R6 | No automatic promotion close to the start time. | last 2 h |
 | R7 | Cancelling a session cancels all its bookings and waitlist entries and notifies the people involved. | |
-| R8 | Capacity cannot be lowered below the number of confirmed bookings. | |
-| R9 | Admins may enrol or remove anyone, bypassing R4 and exceeding session capacity up to the room maximum. | |
+| R8 | Capacity cannot be lowered below the number of confirmed bookings. | ADR-0007 |
+| R9 | Admins may enrol or remove anyone, bypassing R4 and exceeding session capacity up to the room maximum. | ADR-0007 |
 | R10 | Sessions are generated for a rolling horizon. | 8 weeks |
-| R11 | Admins and the session's own instructor may change its capacity (never above the room maximum). | |
+| R11 | Admins and the session's own instructor may change its capacity (never above the room maximum). | ADR-0007 |
 
 Configurable values (R4, R6, R10) live in one central configuration object.
 
