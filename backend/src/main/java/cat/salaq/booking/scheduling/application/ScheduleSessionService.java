@@ -67,7 +67,11 @@ public class ScheduleSessionService {
         sessions.save(session);
         events.publishEvent(
                 new SessionScheduled(
-                        session.id().value(), session.startsAt(), session.capacity()));
+                        session.id().value(),
+                        session.instructorId(),
+                        session.startsAt(),
+                        session.capacity(),
+                        room.maxCapacity()));
         return session.id();
     }
 }
