@@ -14,7 +14,7 @@ wellness centre: yoga, workshops, breathwork and movement sessions.
 
 ## Stack
 
-Java 21, Spring Boot 3, PostgreSQL, Angular, Docker Compose, GitHub Actions.
+Java 21, Spring Boot 4, PostgreSQL, Angular, Docker Compose, GitHub Actions.
 
 ## Documentation
 

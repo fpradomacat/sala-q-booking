@@ -37,4 +37,11 @@ docs/       vision, domain, ADRs
 
 ## Commands
 
-Filled in as the backend and frontend are created.
+Backend (run from `backend/`, needs JDK 21 and `JAVA_HOME`; use the Maven wrapper, not a global Maven):
+
+```
+./mvnw test -Dtest=ModularityTests   # module boundaries, no Docker needed
+./mvnw verify                        # full build; integration tests need Docker (Testcontainers)
+```
+
+Frontend commands: added when `frontend/` is created.
