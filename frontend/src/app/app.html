@@ -1,5 +1,13 @@
 <header class="app-header">
   <a class="app-header__brand" href="/">{{ i18n.t('appTitle') }}</a>
+  <nav class="app-header__nav" [attr.aria-label]="i18n.t('account')">
+    @if (auth.user(); as user) {
+      <a routerLink="/account">{{ user.displayName }}</a>
+    } @else {
+      <a routerLink="/login">{{ i18n.t('login') }}</a>
+      <a routerLink="/register">{{ i18n.t('register') }}</a>
+    }
+  </nav>
   <div role="group" [attr.aria-label]="i18n.t('language')" class="app-header__languages">
     @for (locale of locales; track locale) {
       <button

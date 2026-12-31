@@ -1,0 +1,24 @@
+@if (auth.user(); as user) {
+  <section class="auth">
+    <h1>{{ i18n.t('account') }}</h1>
+    <dl>
+      <dt>{{ i18n.t('displayName') }}</dt>
+      <dd>{{ user.displayName }}</dd>
+      <dt>{{ i18n.t('email') }}</dt>
+      <dd>{{ user.email }}</dd>
+      <dt>{{ i18n.t('roleLabel') }}</dt>
+      <dd>
+        {{
+          i18n.t(
+            user.role === 'ADMIN'
+              ? 'roleADMIN'
+              : user.role === 'INSTRUCTOR'
+                ? 'roleINSTRUCTOR'
+                : 'roleCLIENT'
+          )
+        }}
+      </dd>
+    </dl>
+    <button class="auth__submit" type="button" (click)="logout()">{{ i18n.t('logout') }}</button>
+  </section>
+}
