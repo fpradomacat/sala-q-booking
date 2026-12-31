@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, SessionManagementApiTests.RecordingMail.class})
 @TestPropertySource(
         properties = {
             "salaq.bootstrap.admin-email=admin-manage@example.com",
@@ -40,6 +40,19 @@ class SessionManagementApiTests {
     private static final String PASSWORD = "a-long-enough-password";
     private static final Pattern ID = Pattern.compile("\"id\":\"([^\"]+)\"");
     private static final Pattern TOKEN = Pattern.compile("\"accessToken\":\"([^\"]+)\"");
+
+    /** Stands in for the mail server: remembers what would have been sent. */
+    @org.springframework.boot.test.context.TestConfiguration
+    static class RecordingMail {
+        static final java.util.List<cat.salaq.booking.notifications.application.Email> SENT =
+                new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        @org.springframework.context.annotation.Bean
+        @org.springframework.context.annotation.Primary
+        cat.salaq.booking.notifications.application.EmailGateway recordingGateway() {
+            return SENT::add;
+        }
+    }
 
     @Autowired MockMvc mockMvc;
 
@@ -262,5 +275,36 @@ class SessionManagementApiTests {
 
         call(HttpMethod.GET, "/api/sessions/" + sessionId + "/roster", demoted, null).andExpect(status().isForbidden());
         call(HttpMethod.PUT, "/api/sessions/" + sessionId + "/capacity", demoted, "{\"capacity\":4}").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void enrolledAndRemovedPeopleReceiveAnEmailAfterTheChangeCommitted() throws Exception {
+        var sessionId = schedule(newPerson("INSTRUCTOR"), 3);
+        var person = newPerson("CLIENT");
+
+        var body =
+                call(HttpMethod.POST, "/api/admin/sessions/" + sessionId + "/bookings", adminToken, "{\"clientId\":\"" + person.id() + "\"}")
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(RecordingMail.SENT).anyMatch(m -> m.to().equals(person.email()) && m.subject().contains("apuntat")));
+
+        call(HttpMethod.DELETE, "/api/bookings/" + find(ID, body), adminToken, null).andExpect(status().isNoContent());
+        org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(RecordingMail.SENT).anyMatch(m -> m.to().equals(person.email()) && m.subject().contains("cancel")));
+    }
+
+    @Test
+    void aRefusedChangeSendsNothing() throws Exception {
+        var sessionId = schedule(newPerson("INSTRUCTOR"), 8);
+        var person = newPerson("CLIENT");
+        book(sessionId, person);
+        var before = RecordingMail.SENT.size();
+
+        // Book again: refused (already booked), so nobody is notified of anything.
+        call(HttpMethod.POST, "/api/sessions/" + sessionId + "/bookings", person.token(), null).andExpect(status().isConflict());
+        Thread.sleep(500);
+
+        assertThat(RecordingMail.SENT).hasSize(before);
     }
 }
