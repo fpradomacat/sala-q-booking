@@ -3,6 +3,7 @@ package cat.salaq.booking.booking.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import cat.salaq.booking.booking.BookingNotice;
 import cat.salaq.booking.booking.domain.BookingPolicy;
 import cat.salaq.booking.booking.domain.BookingStatus;
 import cat.salaq.booking.booking.domain.RuleViolationException;
@@ -23,12 +24,13 @@ class BookingServicesTest {
     private static final Instant STARTS = NOW.plus(Duration.ofDays(3));
 
     private final InMemorySessionBookings repo = new InMemorySessionBookings();
+    private final java.util.List<Object> events = new java.util.ArrayList<>();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final TransactionalRetry retry = new TransactionalRetry(TransactionOperations.withoutTransaction());
     private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock);
-    private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock);
+    private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock, events::add);
     private final ListMyBookingsService mine = new ListMyBookingsService(repo);
-    private final SessionViewUpdater updater = new SessionViewUpdater(repo, BookingPolicy.defaults(), clock);
+    private final SessionViewUpdater updater = new SessionViewUpdater(repo, BookingPolicy.defaults(), clock, events::add);
 
     private final UUID sessionId = UUID.randomUUID();
     private final UUID instructor = UUID.randomUUID();
@@ -157,5 +159,62 @@ class BookingServicesTest {
 
         assertThatThrownBy(() -> book.book(sessionId, ana)).isInstanceOf(ConcurrentBookingUpdateException.class);
         assertThat(repo.stored.get(sessionId).bookings()).isEmpty();
+    }
+
+    // --- what people are told ----------------------------------------------------------
+
+    private static BookingNotice notice(BookingNotice.Kind kind, UUID session, UUID client) {
+        return new BookingNotice(kind, session, client);
+    }
+
+    @Test
+    void thePersonWhoMovesUpFromTheWaitingListIsToldAndNobodyElse() {
+        var anas = book.book(sessionId, ana);
+        book.book(sessionId, ben);
+
+        cancel.cancel(anas.id(), new Requester(ana, false));
+
+        assertThat(events).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
+    }
+
+    @Test
+    void aPersonWhoCancelsThemselvesIsNotToldAboutIt() {
+        var anas = book.book(sessionId, ana);
+
+        cancel.cancel(anas.id(), new Requester(ana, false));
+
+        assertThat(events).isEmpty();
+    }
+
+    @Test
+    void aPersonRemovedByAnAdminIsTold() {
+        var anas = book.book(sessionId, ana);
+
+        cancel.cancel(anas.id(), new Requester(UUID.randomUUID(), true));
+
+        assertThat(events).containsExactly(notice(BookingNotice.Kind.REMOVED_BY_STUDIO, sessionId, ana));
+    }
+
+    @Test
+    void everyoneWithAPlaceIsToldWhenTheSessionIsCancelled() {
+        book.book(sessionId, ana);
+        book.book(sessionId, ben); // waiting
+
+        updater.on(new SessionCancelled(sessionId));
+
+        assertThat(events)
+                .containsExactlyInAnyOrder(
+                        notice(BookingNotice.Kind.SESSION_CANCELLED, sessionId, ana),
+                        notice(BookingNotice.Kind.SESSION_CANCELLED, sessionId, ben));
+    }
+
+    @Test
+    void peopleMovedUpByALargerCapacityAreTold() {
+        book.book(sessionId, ana);
+        book.book(sessionId, ben); // waiting: capacity is 1
+
+        updater.on(new cat.salaq.booking.scheduling.SessionCapacityChanged(sessionId, 2));
+
+        assertThat(events).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
     }
 }

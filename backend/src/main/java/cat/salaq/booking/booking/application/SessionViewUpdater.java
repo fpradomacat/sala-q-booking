@@ -1,11 +1,14 @@
 package cat.salaq.booking.booking.application;
 
+import cat.salaq.booking.booking.BookingNotice;
+import cat.salaq.booking.booking.BookingNotice.Kind;
 import cat.salaq.booking.booking.domain.BookingPolicy;
 import cat.salaq.booking.booking.domain.RuleViolationException;
 import cat.salaq.booking.booking.domain.SessionBookings;
 import cat.salaq.booking.scheduling.CapacityChangeRejected;
 import cat.salaq.booking.scheduling.SessionCapacityChanged;
 import java.time.Clock;
+import org.springframework.context.ApplicationEventPublisher;
 import cat.salaq.booking.scheduling.SessionCancelled;
 import cat.salaq.booking.scheduling.SessionScheduled;
 import org.springframework.context.event.EventListener;
@@ -22,8 +25,11 @@ class SessionViewUpdater {
     private final SessionBookingsRepository sessions;
     private final BookingPolicy policy;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    SessionViewUpdater(SessionBookingsRepository sessions, BookingPolicy policy, Clock clock) {
+    SessionViewUpdater(
+            SessionBookingsRepository sessions, BookingPolicy policy, Clock clock, ApplicationEventPublisher events) {
+        this.events = events;
         this.sessions = sessions;
         this.policy = policy;
         this.clock = clock;
@@ -52,7 +58,11 @@ class SessionViewUpdater {
                 .ifPresent(
                         session -> {
                             try {
-                                session.changeCapacity(event.capacity(), clock.instant(), policy);
+                                var promoted = session.changeCapacity(event.capacity(), clock.instant(), policy);
+                                promoted.forEach(
+                                        b ->
+                                                events.publishEvent(
+                                                        new BookingNotice(Kind.PROMOTED_FROM_WAITLIST, session.sessionId(), b.clientId())));
                             } catch (RuleViolationException refused) {
                                 throw new CapacityChangeRejected(refused.getMessage());
                             }
@@ -65,6 +75,12 @@ class SessionViewUpdater {
         sessions.findBySessionId(event.sessionId())
                 .ifPresent(
                         session -> {
+                            session.bookings().stream()
+                                    .filter(b -> b.status().isActive())
+                                    .forEach(
+                                            b ->
+                                                    events.publishEvent(
+                                                            new BookingNotice(Kind.SESSION_CANCELLED, session.sessionId(), b.clientId())));
                             session.cancelSession();
                             sessions.save(session);
                         });

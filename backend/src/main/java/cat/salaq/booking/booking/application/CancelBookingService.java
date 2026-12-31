@@ -1,10 +1,13 @@
 package cat.salaq.booking.booking.application;
 
+import cat.salaq.booking.booking.BookingNotice;
+import cat.salaq.booking.booking.BookingNotice.Kind;
 import cat.salaq.booking.booking.domain.Booking;
 import cat.salaq.booking.booking.domain.BookingId;
 import cat.salaq.booking.booking.domain.BookingPolicy;
 import java.time.Clock;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 /** Use case: cancel a booking or leave the waiting list; a freed spot is passed on. */
@@ -15,9 +18,15 @@ public class CancelBookingService {
     private final TransactionalRetry retry;
     private final BookingPolicy policy;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public CancelBookingService(
-            SessionBookingsRepository sessions, TransactionalRetry retry, BookingPolicy policy, Clock clock) {
+            SessionBookingsRepository sessions,
+            TransactionalRetry retry,
+            BookingPolicy policy,
+            Clock clock,
+            ApplicationEventPublisher events) {
+        this.events = events;
         this.sessions = sessions;
         this.retry = retry;
         this.policy = policy;
@@ -45,6 +54,13 @@ public class CancelBookingService {
                     }
                     var promoted = session.cancel(bookingId, requester.admin(), clock.instant(), policy);
                     sessions.save(session);
+                    // Published inside the transaction: listeners only run if it commits (a retry
+                    // after a conflict therefore never notifies twice).
+                    promoted.ifPresent(
+                            p -> events.publishEvent(new BookingNotice(Kind.PROMOTED_FROM_WAITLIST, session.sessionId(), p.clientId())));
+                    if (requester.admin() && !booking.clientId().equals(requester.userId())) {
+                        events.publishEvent(new BookingNotice(Kind.REMOVED_BY_STUDIO, session.sessionId(), booking.clientId()));
+                    }
                     return promoted;
                 });
     }
