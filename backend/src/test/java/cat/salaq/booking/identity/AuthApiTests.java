@@ -58,7 +58,7 @@ class AuthApiTests {
     private ResultActions register(String email, String password, boolean consent) throws Exception {
         var json =
                 """
-                {"email":"%s","displayName":"Ana García","phone":"600123123","password":"%s","acceptsPrivacyPolicy":%s}
+                {"email":"%s","firstName":"Ana","lastName":"García","phone":"600123123","password":"%s","acceptsPrivacyPolicy":%s}
                 """
                         .formatted(email, password, consent);
         return mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(json));
@@ -147,7 +147,7 @@ class AuthApiTests {
                                     go.await();
                                     try {
                                         registerUser.register(
-                                                new RegisterUserCommand(email, "Ana", null, PASSWORD, true));
+                                                new RegisterUserCommand(email, "Ana", "Test", null, PASSWORD, true));
                                         return true;
                                     } catch (EmailAlreadyRegisteredException duplicate) {
                                         return false;

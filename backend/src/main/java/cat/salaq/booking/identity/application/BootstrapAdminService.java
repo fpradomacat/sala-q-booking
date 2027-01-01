@@ -30,6 +30,6 @@ public class BootstrapAdminService {
         }
         var email = new Email(rawEmail);
         PasswordPolicy.check(rawPassword);
-        users.save(User.admin(email, "Administrator", hasher.hash(rawPassword), clock.instant()));
+        users.save(User.admin(email, "Administrator", "Sala Q", hasher.hash(rawPassword), clock.instant()));
     }
 }

@@ -29,6 +29,8 @@ describe('MyBookings', () => {
     TestBed.inject(AuthService).user.set({
       id: 'u1',
       email: 'a@b.cc',
+      firstName: 'A',
+      lastName: 'Test',
       displayName: 'A',
       phone: null,
       emailVerified: true,

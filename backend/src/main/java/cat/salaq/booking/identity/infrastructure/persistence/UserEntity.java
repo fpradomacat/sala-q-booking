@@ -19,8 +19,11 @@ class UserEntity {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "display_name", nullable = false)
-    private String displayName;
+    @Column(name = "first_name", nullable = false)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false)
+    private String lastName;
 
     private String phone;
 
@@ -48,7 +51,8 @@ class UserEntity {
     UserEntity(
             UUID id,
             String email,
-            String displayName,
+            String firstName,
+            String lastName,
             String phone,
             String passwordHash,
             Role role,
@@ -58,7 +62,8 @@ class UserEntity {
             boolean emailVerified) {
         this.id = id;
         this.email = email;
-        this.displayName = displayName;
+        this.firstName = firstName;
+        this.lastName = lastName;
         this.phone = phone;
         this.passwordHash = passwordHash;
         this.role = role;
@@ -76,8 +81,12 @@ class UserEntity {
         return email;
     }
 
-    String getDisplayName() {
-        return displayName;
+    String getFirstName() {
+        return firstName;
+    }
+
+    String getLastName() {
+        return lastName;
     }
 
     String getPhone() {

@@ -32,7 +32,8 @@ export interface NewSession {
 /** An account an administrator creates: verified from the start. */
 export interface NewUser {
   readonly email: string;
-  readonly displayName: string;
+  readonly firstName: string;
+  readonly lastName: string;
   readonly phone?: string;
   /** The initial password; the administrator hands it to the person. */
   readonly password: string;

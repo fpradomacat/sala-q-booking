@@ -6,6 +6,8 @@ import java.util.Objects;
 /**
  * A person who can sign in. Only the minimum personal data is kept (GDPR).
  *
+ * @param lastName required for new accounts; may be empty only for people registered before
+ *     first and last names were kept apart
  * @param phone optional; may be {@code null}
  * @param passwordHash already hashed, never the raw password
  * @param consent null for staff accounts created by the system or an admin
@@ -15,7 +17,8 @@ import java.util.Objects;
 public record User(
         UserId id,
         Email email,
-        String displayName,
+        String firstName,
+        String lastName,
         String phone,
         String passwordHash,
         Role role,
@@ -29,14 +32,16 @@ public record User(
     public User {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(email, "email");
-        Objects.requireNonNull(displayName, "displayName");
+        Objects.requireNonNull(firstName, "firstName");
+        Objects.requireNonNull(lastName, "lastName");
         Objects.requireNonNull(passwordHash, "passwordHash");
         Objects.requireNonNull(role, "role");
         Objects.requireNonNull(createdAt, "createdAt");
-        displayName = displayName.strip();
-        if (displayName.isEmpty() || displayName.length() > MAX_NAME_LENGTH) {
+        firstName = firstName.strip();
+        lastName = lastName.strip();
+        if (firstName.isEmpty() || firstName.length() > MAX_NAME_LENGTH || lastName.length() > MAX_NAME_LENGTH) {
             throw new RuleViolationException(
-                    "The name must have between 1 and %d characters".formatted(MAX_NAME_LENGTH));
+                    "The first name must have between 1 and %d characters".formatted(MAX_NAME_LENGTH));
         }
         if (phone != null) {
             phone = phone.strip();
@@ -48,42 +53,56 @@ public record User(
         }
     }
 
+    /** How the person is shown to others: first name, then last name. */
+    public String displayName() {
+        return lastName.isEmpty() ? firstName : firstName + " " + lastName;
+    }
+
+    private static void requireLastName(String lastName) {
+        if (lastName == null || lastName.isBlank()) {
+            throw new RuleViolationException("The last name is required");
+        }
+    }
+
     /** A person signing up on their own: always a client, and consent is mandatory. */
     public static User register(
             Email email,
-            String displayName,
+            String firstName,
+            String lastName,
             String phone,
             String passwordHash,
             Consent consent,
             Instant now) {
         Objects.requireNonNull(consent, "consent");
+        requireLastName(lastName);
         return new User(
-                UserId.newId(), email, displayName, phone, passwordHash, Role.CLIENT, consent, now, false);
+                UserId.newId(), email, firstName, lastName, phone, passwordHash, Role.CLIENT, consent, now, false);
     }
 
     /** The same person with a different role. */
     public User withRole(Role newRole) {
-        return new User(id, email, displayName, phone, passwordHash, newRole, consent, createdAt, emailVerified);
+        return new User(id, email, firstName, lastName, phone, passwordHash, newRole, consent, createdAt, emailVerified);
     }
 
     /** An administrator created by the system (bootstrap), without self-service consent. */
-    public static User admin(Email email, String displayName, String passwordHash, Instant now) {
-        return new User(UserId.newId(), email, displayName, null, passwordHash, Role.ADMIN, null, now, true);
+    public static User admin(Email email, String firstName, String lastName, String passwordHash, Instant now) {
+        return new User(UserId.newId(), email, firstName, lastName, null, passwordHash, Role.ADMIN, null, now, true);
     }
 
     /** The same person with a new (already hashed) password. */
     public User withPasswordHash(String newHash) {
-        return new User(id, email, displayName, phone, newHash, role, consent, createdAt, emailVerified);
+        return new User(id, email, firstName, lastName, phone, newHash, role, consent, createdAt, emailVerified);
     }
 
     /** The same person once they have proved they own the address. */
     public User verified() {
-        return new User(id, email, displayName, phone, passwordHash, role, consent, createdAt, true);
+        return new User(id, email, firstName, lastName, phone, passwordHash, role, consent, createdAt, true);
     }
 
     /** An account an administrator creates for somebody: trusted, so no e-mail check is needed. */
     public static User createdByAdmin(
-            Email email, String displayName, String phone, String passwordHash, Role role, Instant now) {
-        return new User(UserId.newId(), email, displayName, phone, passwordHash, role, null, now, true);
+            Email email, String firstName, String lastName, String phone, String passwordHash, Role role, Instant now) {
+        requireLastName(lastName);
+        return new User(UserId.newId(), email, firstName, lastName, phone, passwordHash, role, null, now, true);
     }
 }

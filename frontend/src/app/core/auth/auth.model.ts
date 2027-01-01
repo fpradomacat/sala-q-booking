@@ -4,6 +4,9 @@ export type Role = 'CLIENT' | 'INSTRUCTOR' | 'ADMIN';
 export interface UserProfile {
   readonly id: string;
   readonly email: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  /** First and last name together, for showing the person. */
   readonly displayName: string;
   readonly phone: string | null;
   readonly role: Role;
@@ -19,7 +22,8 @@ export interface TokenResponse {
 
 export interface RegisterRequest {
   readonly email: string;
-  readonly displayName: string;
+  readonly firstName: string;
+  readonly lastName: string;
   readonly phone?: string;
   readonly password: string;
   readonly acceptsPrivacyPolicy: boolean;

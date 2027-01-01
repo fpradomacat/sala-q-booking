@@ -32,6 +32,8 @@ describe('Agenda', () => {
     TestBed.inject(AuthService).user.set({
       id: 'me',
       email: 'a@b.cc',
+      firstName: 'Me',
+      lastName: 'Test',
       displayName: 'Me',
       phone: null,
       emailVerified: true,

@@ -19,6 +19,8 @@ describe('VerifyBanner', () => {
       TestBed.inject(AuthService).user.set({
         id: 'u1',
         email: 'ana@example.com',
+        firstName: 'Ana',
+        lastName: 'Test',
         displayName: 'Ana',
         phone: null,
         role: 'CLIENT',

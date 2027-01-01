@@ -27,6 +27,8 @@ describe('ActivitiesPage', () => {
     TestBed.inject(AuthService).user.set({
       id: 'u0',
       email: 'boss@example.com',
+      firstName: 'Boss',
+      lastName: 'Test',
       displayName: 'Boss',
       phone: null,
       emailVerified: true,

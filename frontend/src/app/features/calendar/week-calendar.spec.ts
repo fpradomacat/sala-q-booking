@@ -207,6 +207,8 @@ describe('WeekCalendar', () => {
       TestBed.inject(AuthService).user.set({
         id: 'u1',
         email: 'ana@example.com',
+        firstName: 'Ana',
+        lastName: 'Test',
         displayName: 'Ana',
         phone: null,
         emailVerified: true,
@@ -318,6 +320,8 @@ describe('WeekCalendar', () => {
       TestBed.inject(AuthService).user.set({
         id: userId,
         email: 'x@example.com',
+        firstName: 'X',
+        lastName: 'Test',
         displayName: 'X',
         phone: null,
         emailVerified: true,
@@ -339,6 +343,8 @@ describe('WeekCalendar', () => {
       TestBed.inject(AuthService).user.set({
         id: 'u0',
         email: 'boss@example.com',
+        firstName: 'Boss',
+        lastName: 'Test',
         displayName: 'Boss',
         phone: null,
         emailVerified: true,

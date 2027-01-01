@@ -42,6 +42,8 @@ describe('BookingService', () => {
     auth.user.set({
       id: 'u',
       email: 'a@b.cc',
+      firstName: 'A',
+      lastName: 'Test',
       displayName: 'A',
       phone: null,
       role: 'CLIENT',

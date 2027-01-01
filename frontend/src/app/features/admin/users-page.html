@@ -17,9 +17,16 @@
       }
       <div class="row">
         <div class="field">
-          <label for="new-name">{{ i18n.t('displayName') }}</label>
-          <input id="new-name" type="text" formControlName="displayName" />
-          @if (newForm.controls.displayName.touched && newForm.controls.displayName.invalid) {
+          <label for="new-first">{{ i18n.t('firstName') }}</label>
+          <input id="new-first" type="text" formControlName="firstName" />
+          @if (newForm.controls.firstName.touched && newForm.controls.firstName.invalid) {
+            <span class="error">{{ i18n.t('errorRequired') }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="new-last">{{ i18n.t('lastName') }}</label>
+          <input id="new-last" type="text" formControlName="lastName" />
+          @if (newForm.controls.lastName.touched && newForm.controls.lastName.invalid) {
             <span class="error">{{ i18n.t('errorRequired') }}</span>
           }
         </div>

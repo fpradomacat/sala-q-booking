@@ -20,7 +20,7 @@ interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
     @Query(
             """
             select u from UserEntity u
-            where lower(u.email) like concat('%', :text, '%') or lower(u.displayName) like concat('%', :text, '%')
+            where lower(u.email) like concat('%', :text, '%') or lower(concat(u.firstName, ' ', u.lastName)) like concat('%', :text, '%')
             order by u.email
             """)
     List<UserEntity> search(@Param("text") String text, Pageable page);
@@ -29,7 +29,7 @@ interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
             """
             select u from UserEntity u
             where u.role = :role
-              and (lower(u.email) like concat('%', :text, '%') or lower(u.displayName) like concat('%', :text, '%'))
+              and (lower(u.email) like concat('%', :text, '%') or lower(concat(u.firstName, ' ', u.lastName)) like concat('%', :text, '%'))
             order by u.email
             """)
     List<UserEntity> searchByRole(@Param("text") String text, @Param("role") Role role, Pageable page);

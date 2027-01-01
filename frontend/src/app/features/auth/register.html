@@ -7,21 +7,30 @@
 
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="auth__field">
-      <label for="reg-name">{{ i18n.t('displayName') }}</label>
+      <label for="reg-first">{{ i18n.t('firstName') }}</label>
       <input
-        id="reg-name"
+        id="reg-first"
         type="text"
-        formControlName="displayName"
-        autocomplete="name"
-        [attr.aria-invalid]="form.controls.displayName.touched && form.controls.displayName.invalid"
-        [attr.aria-describedby]="
-          form.controls.displayName.touched && form.controls.displayName.invalid
-            ? 'reg-name-error'
-            : null
-        "
+        formControlName="firstName"
+        autocomplete="given-name"
+        [attr.aria-invalid]="form.controls.firstName.touched && form.controls.firstName.invalid"
       />
-      @if (form.controls.displayName.touched && form.controls.displayName.invalid) {
-        <span class="auth__error" id="reg-name-error">{{ i18n.t('errorRequired') }}</span>
+      @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+        <span class="auth__error">{{ i18n.t('errorRequired') }}</span>
+      }
+    </div>
+
+    <div class="auth__field">
+      <label for="reg-last">{{ i18n.t('lastName') }}</label>
+      <input
+        id="reg-last"
+        type="text"
+        formControlName="lastName"
+        autocomplete="family-name"
+        [attr.aria-invalid]="form.controls.lastName.touched && form.controls.lastName.invalid"
+      />
+      @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
+        <span class="auth__error">{{ i18n.t('errorRequired') }}</span>
       }
     </div>
 

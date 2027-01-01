@@ -89,7 +89,7 @@ class BookingApiTests {
         var email = "client-" + UUID.randomUUID() + "@example.com";
         var body =
                 mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"email\":\"%s\",\"displayName\":\"T\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
+                                .content("{\"email\":\"%s\",\"firstName\":\"T\",\"lastName\":\"Test\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         // Self-registered clients must confirm their e-mail before booking; do it as the link would.
         jdbc.update("update app_user set email_verified = true where email = ?", email);
@@ -142,7 +142,7 @@ class BookingApiTests {
         var email = "fresh-" + UUID.randomUUID() + "@example.com";
         var registered =
                 mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"email\":\"%s\",\"displayName\":\"Fresh\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
+                                .content("{\"email\":\"%s\",\"firstName\":\"Fresh\",\"lastName\":\"Test\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         var token = login(email, PASSWORD);
 
@@ -166,7 +166,7 @@ class BookingApiTests {
         var sessionId = scheduleSession(inDays(5), 8);
         var email = "made-" + UUID.randomUUID() + "@example.com";
         call(HttpMethod.POST, "/api/admin/users", adminToken,
-                        "{\"email\":\"%s\",\"displayName\":\"Made\",\"password\":\"%s\",\"role\":\"CLIENT\"}".formatted(email, PASSWORD))
+                        "{\"email\":\"%s\",\"firstName\":\"Made\",\"lastName\":\"Test\",\"password\":\"%s\",\"role\":\"CLIENT\"}".formatted(email, PASSWORD))
                 .andExpect(status().isCreated());
         var token = login(email, PASSWORD);
 

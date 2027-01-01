@@ -9,6 +9,8 @@ import { VerifyEmail } from './verify-email';
 const ANA = {
   id: 'u1',
   email: 'ana@example.com',
+  firstName: 'Ana',
+  lastName: 'Test',
   displayName: 'Ana',
   phone: null,
   role: 'CLIENT' as const,

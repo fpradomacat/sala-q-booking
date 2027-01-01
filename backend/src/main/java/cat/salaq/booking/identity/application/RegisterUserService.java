@@ -44,7 +44,8 @@ public class RegisterUserService {
         var user =
                 User.register(
                         email,
-                        command.displayName(),
+                        command.firstName(),
+                        command.lastName(),
                         command.phone(),
                         hasher.hash(command.password()),
                         new Consent(CURRENT_POLICY_VERSION, now),

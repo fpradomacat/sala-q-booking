@@ -7,6 +7,8 @@ import { UserProfile } from './auth.model';
 const ANA: UserProfile = {
   id: 'u1',
   email: 'ana@example.com',
+  firstName: 'Ana',
+  lastName: 'Test',
   displayName: 'Ana',
   phone: null,
   emailVerified: true,
@@ -98,7 +100,8 @@ describe('AuthService', () => {
     auth
       .register({
         email: 'ana@example.com',
-        displayName: 'Ana',
+        firstName: 'Ana',
+        lastName: 'Test',
         password: 'a-long-enough-pw',
         acceptsPrivacyPolicy: true,
       })

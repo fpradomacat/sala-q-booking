@@ -86,7 +86,7 @@ class AdminApiTests {
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
                                                 json(
-                                                        "{\"email\":\"%s\",\"displayName\":\"Test\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}",
+                                                        "{\"email\":\"%s\",\"firstName\":\"Test\",\"lastName\":\"Test\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}",
                                                         email, PASSWORD)))
                         .andExpect(status().isCreated())
                         .andReturn()
@@ -155,7 +155,7 @@ class AdminApiTests {
             {"POST", "/api/admin/sessions", "{}"},
             {"POST", "/api/admin/sessions/" + anyId + "/cancel", null},
             {"GET", "/api/admin/users", null},
-            {"POST", "/api/admin/users", "{\"email\":\"x@example.com\",\"displayName\":\"X\",\"password\":\"a-long-enough-password\",\"role\":\"CLIENT\"}"},
+            {"POST", "/api/admin/users", "{\"email\":\"x@example.com\",\"firstName\":\"X\",\"lastName\":\"Test\",\"password\":\"a-long-enough-password\",\"role\":\"CLIENT\"}"},
             {"PUT", "/api/admin/users/" + anyId + "/role", "{\"role\":\"INSTRUCTOR\"}"},
         };
     }
