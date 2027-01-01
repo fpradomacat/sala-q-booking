@@ -45,7 +45,7 @@ class BookingServicesTest {
                     return java.util.List.of();
                 }
             };
-    private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock, directory);
+    private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock, directory, events::add);
     private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock, events::add);
     private final ListMyBookingsService mine = new ListMyBookingsService(
             repo, id -> java.util.Optional.of(new cat.salaq.booking.scheduling.SessionLookup.SessionInfo("Yoga", STARTS)));
@@ -107,6 +107,23 @@ class BookingServicesTest {
     @Test
     void bookingAnUnknownSessionFails() {
         assertThatThrownBy(() -> book.book(UUID.randomUUID(), ana)).isInstanceOf(NotFoundException.class);
+    }
+
+    /** What people were told about changes to their place, leaving out the confirmation of booking itself. */
+    private java.util.List<Object> told() {
+        return events.stream()
+                .filter(e -> !(e instanceof BookingNotice n && n.kind() == BookingNotice.Kind.BOOKED))
+                .toList();
+    }
+
+    @Test
+    void aConfirmedBookingAnnouncesItselfButAWaitingListEntryDoesNot() {
+        book.book(sessionId, ana);
+        book.book(sessionId, ben);
+
+        assertThat(events).filteredOn(e -> e instanceof cat.salaq.booking.booking.BookingNotice)
+                .extracting(e -> ((cat.salaq.booking.booking.BookingNotice) e).kind())
+                .containsExactly(cat.salaq.booking.booking.BookingNotice.Kind.BOOKED);
     }
 
     @Test
@@ -201,7 +218,7 @@ class BookingServicesTest {
 
         cancel.cancel(anas.id(), new Requester(ana, false));
 
-        assertThat(events).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
+        assertThat(told()).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
     }
 
     @Test
@@ -210,7 +227,7 @@ class BookingServicesTest {
 
         cancel.cancel(anas.id(), new Requester(ana, false));
 
-        assertThat(events).isEmpty();
+        assertThat(told()).isEmpty();
     }
 
     @Test
@@ -219,7 +236,7 @@ class BookingServicesTest {
 
         cancel.cancel(anas.id(), new Requester(UUID.randomUUID(), true));
 
-        assertThat(events).containsExactly(notice(BookingNotice.Kind.REMOVED_BY_STUDIO, sessionId, ana));
+        assertThat(told()).containsExactly(notice(BookingNotice.Kind.REMOVED_BY_STUDIO, sessionId, ana));
     }
 
     @Test
@@ -229,7 +246,7 @@ class BookingServicesTest {
 
         updater.on(new SessionCancelled(sessionId));
 
-        assertThat(events)
+        assertThat(told())
                 .containsExactlyInAnyOrder(
                         notice(BookingNotice.Kind.SESSION_CANCELLED, sessionId, ana),
                         notice(BookingNotice.Kind.SESSION_CANCELLED, sessionId, ben));
@@ -242,7 +259,7 @@ class BookingServicesTest {
 
         updater.on(new cat.salaq.booking.scheduling.SessionCapacityChanged(sessionId, 2));
 
-        assertThat(events).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
+        assertThat(told()).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
     }
 
     @Test

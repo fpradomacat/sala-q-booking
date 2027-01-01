@@ -301,6 +301,7 @@ class SessionManagementApiTests {
         var sessionId = schedule(newPerson("INSTRUCTOR"), 8);
         var person = newPerson("CLIENT");
         book(sessionId, person);
+        Thread.sleep(500); // the booking's own confirmation e-mail goes out on another thread
         var before = RecordingMail.SENT.size();
 
         // Book again: refused (already booked), so nobody is notified of anything.

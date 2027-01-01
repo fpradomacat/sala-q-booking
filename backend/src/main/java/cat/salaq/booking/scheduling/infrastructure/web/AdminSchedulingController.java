@@ -49,7 +49,8 @@ class AdminSchedulingController {
             @NotNull UUID roomId,
             @NotNull UUID instructorId,
             @NotNull Instant startsAt,
-            @Min(1) Integer capacity) {}
+            @Min(1) Integer capacity,
+            @Size(max = 2000) String instructions) {}
 
     record IdResponse(UUID id) {}
 
@@ -132,7 +133,8 @@ class AdminSchedulingController {
                                 new RoomId(request.roomId()),
                                 request.instructorId(),
                                 request.startsAt(),
-                                request.capacity()));
+                                request.capacity(),
+                                request.instructions()));
         return new IdResponse(id.value());
     }
 

@@ -9,6 +9,18 @@ import java.util.UUID;
  * Input of the "schedule a session" use case.
  *
  * @param capacity optional; the activity's default capacity is used when null
+ * @param instructions optional special indications, sent to each person who books
  */
 public record ScheduleSessionCommand(
-        ActivityId activityId, RoomId roomId, UUID instructorId, Instant startsAt, Integer capacity) {}
+        ActivityId activityId,
+        RoomId roomId,
+        UUID instructorId,
+        Instant startsAt,
+        Integer capacity,
+        String instructions) {
+
+    public ScheduleSessionCommand(
+            ActivityId activityId, RoomId roomId, UUID instructorId, Instant startsAt, Integer capacity) {
+        this(activityId, roomId, instructorId, startsAt, capacity, null);
+    }
+}

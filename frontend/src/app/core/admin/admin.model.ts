@@ -27,6 +27,8 @@ export interface NewSession {
   readonly startsAt: string;
   /** Leave out to use the activity's default. */
   readonly capacity?: number;
+  /** Special indications, e-mailed to each person whose place is confirmed. */
+  readonly instructions?: string;
 }
 
 /** An account an administrator creates: verified from the start. */

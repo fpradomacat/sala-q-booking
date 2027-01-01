@@ -68,6 +68,22 @@ class BookingNoticeListenerTest {
     }
 
     @Test
+    void aBookingConfirmationCarriesTheInstructorsIndicationsWhenThereAreAny() {
+        var withNotes =
+                new BookingNoticeListener(
+                        users,
+                        id -> Optional.of(new SessionLookup.SessionInfo("Breathwork", STARTS, "Fill in the health form before you come.")),
+                        sent::add);
+
+        withNotes.handle(new BookingNotice(Kind.BOOKED, SESSION, ANA));
+        listener.handle(new BookingNotice(Kind.BOOKED, SESSION, ANA));
+
+        assertThat(sent).hasSize(2);
+        assertThat(sent.get(0).body()).contains("Breathwork").contains("Fill in the health form before you come.");
+        assertThat(sent.get(1).body()).doesNotContain("Indicacions");
+    }
+
+    @Test
     void sendsNothingWhenThePersonOrTheSessionNoLongerExists() {
         listener.handle(new BookingNotice(Kind.SESSION_CANCELLED, SESSION, UUID.randomUUID()));
         listener.handle(new BookingNotice(Kind.SESSION_CANCELLED, UUID.randomUUID(), ANA));

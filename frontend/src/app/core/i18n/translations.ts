@@ -202,6 +202,13 @@ const ca = {
   myDetails: 'Les meves dades',
   saveChanges: 'Desa els canvis',
   profileSaved: 'Dades desades.',
+  instructionsLabel: 'Indicacions per a qui reserva (opcional)',
+  instructionsHint: "S'envien per correu a cada persona quan la seva plaça queda confirmada.",
+  hasInstructionsNote:
+    "Aquesta sessió té indicacions especials de l'instructor. Les rebràs per correu quan la teva reserva quedi confirmada.",
+  sessionNotFound: "No s'ha trobat aquesta sessió.",
+  sessionPast: 'Aquesta sessió ja no admet reserves.',
+  viewDetails: 'Detalls',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -411,6 +418,13 @@ const es: Record<TranslationKey, string> = {
   myDetails: 'Mis datos',
   saveChanges: 'Guardar cambios',
   profileSaved: 'Datos guardados.',
+  instructionsLabel: 'Indicaciones para quien reserva (opcional)',
+  instructionsHint: 'Se envían por correo a cada persona cuando su plaza queda confirmada.',
+  hasInstructionsNote:
+    'Esta sesión tiene indicaciones especiales del instructor. Las recibirás por correo cuando tu reserva quede confirmada.',
+  sessionNotFound: 'No se ha encontrado esta sesión.',
+  sessionPast: 'Esta sesión ya no admite reservas.',
+  viewDetails: 'Detalles',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

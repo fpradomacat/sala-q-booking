@@ -15,4 +15,7 @@ public record SessionSummary(
         Instant startsAt,
         Instant endsAt,
         int capacity,
-        SessionStatus status) {}
+        SessionStatus status,
+        String activityDescription,
+        String instructorName,
+        boolean hasInstructions) {}

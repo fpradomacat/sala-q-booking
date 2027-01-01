@@ -13,7 +13,10 @@ record SessionResponse(
         Instant startsAt,
         Instant endsAt,
         int capacity,
-        String status) {
+        String status,
+        String activityDescription,
+        String instructorName,
+        boolean hasInstructions) {
 
     static SessionResponse from(SessionSummary summary) {
         return new SessionResponse(
@@ -24,6 +27,9 @@ record SessionResponse(
                 summary.startsAt(),
                 summary.endsAt(),
                 summary.capacity(),
-                summary.status().name());
+                summary.status().name(),
+                summary.activityDescription(),
+                summary.instructorName(),
+                summary.hasInstructions());
     }
 }

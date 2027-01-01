@@ -4,7 +4,14 @@
     –
     <time [attr.datetime]="session().endsAt.toISOString()">{{ time(session().endsAt) }}</time>
   </p>
-  <p class="session__name">{{ session().activityName }}</p>
+  <p class="session__name">
+    <a class="session__link" [routerLink]="['/class', session().id]">{{
+      session().activityName
+    }}</a>
+  </p>
+  @if (session().instructorName) {
+    <p class="session__instructor">{{ session().instructorName }}</p>
+  }
 
   <p class="session__meta">
     @if (spotsLeft() === null) {

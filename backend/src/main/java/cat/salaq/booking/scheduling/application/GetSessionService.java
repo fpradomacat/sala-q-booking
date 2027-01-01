@@ -1,6 +1,8 @@
 package cat.salaq.booking.scheduling.application;
 
 import cat.salaq.booking.scheduling.domain.SessionId;
+import cat.salaq.booking.identity.UserDirectory;
+import cat.salaq.booking.identity.UserSummary;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +14,12 @@ public class GetSessionService {
 
     private final SessionRepository sessions;
     private final ActivityRepository activities;
+    private final UserDirectory users;
 
-    public GetSessionService(SessionRepository sessions, ActivityRepository activities) {
+    public GetSessionService(SessionRepository sessions, ActivityRepository activities, UserDirectory users) {
         this.sessions = sessions;
         this.activities = activities;
+        this.users = users;
     }
 
     public SessionSummary get(SessionId id) {
@@ -32,6 +36,12 @@ public class GetSessionService {
                 session.startsAt(),
                 session.endsAt(),
                 session.capacity(),
-                session.status());
+                session.status(),
+                activity.description(),
+                users.summaries(List.of(session.instructorId())).stream()
+                        .findFirst()
+                        .map(UserSummary::displayName)
+                        .orElse(null),
+                session.instructions() != null);
     }
 }

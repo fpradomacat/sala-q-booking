@@ -23,7 +23,23 @@ public record Session(
         Instant startsAt,
         Duration duration,
         int capacity,
-        SessionStatus status) {
+        SessionStatus status,
+        String instructions) {
+
+    private static final int MAX_INSTRUCTIONS_LENGTH = 2000;
+
+    /** A session without special indications. */
+    public Session(
+            SessionId id,
+            ActivityId activityId,
+            RoomId roomId,
+            UUID instructorId,
+            Instant startsAt,
+            Duration duration,
+            int capacity,
+            SessionStatus status) {
+        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, null);
+    }
 
     public Session {
         Objects.requireNonNull(id, "id");
@@ -38,6 +54,14 @@ public record Session(
         }
         if (capacity <= 0) {
             throw new RuleViolationException("Session capacity must be positive");
+        }
+        if (instructions != null) {
+            instructions = instructions.strip();
+            if (instructions.isEmpty()) {
+                instructions = null;
+            } else if (instructions.length() > MAX_INSTRUCTIONS_LENGTH) {
+                throw new RuleViolationException("The indications are too long");
+            }
         }
     }
 
@@ -54,6 +78,18 @@ public record Session(
             UUID instructorId,
             Instant startsAt,
             int capacity,
+            Instant now) {
+        return schedule(activity, room, instructorId, startsAt, capacity, null, now);
+    }
+
+    /** Schedules a session with an explicit capacity and special indications for the people who book. */
+    public static Session schedule(
+            Activity activity,
+            Room room,
+            UUID instructorId,
+            Instant startsAt,
+            int capacity,
+            String instructions,
             Instant now) {
         Objects.requireNonNull(activity, "activity");
         Objects.requireNonNull(room, "room");
@@ -75,7 +111,8 @@ public record Session(
                 startsAt,
                 activity.duration(),
                 capacity,
-                SessionStatus.SCHEDULED);
+                SessionStatus.SCHEDULED,
+                instructions);
     }
 
     /**
@@ -89,7 +126,7 @@ public record Session(
         if (!startsAt.isAfter(now)) {
             throw new RuleViolationException("A session that has already started cannot be cancelled");
         }
-        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED);
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED, instructions);
     }
 
     /**
@@ -110,7 +147,7 @@ public record Session(
             throw new RuleViolationException(
                     "Capacity %d exceeds the room maximum of %d".formatted(newCapacity, room.maxCapacity()));
         }
-        return new Session(id, activityId, roomId, instructorId, startsAt, duration, newCapacity, status);
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, newCapacity, status, instructions);
     }
 
     public Instant endsAt() {

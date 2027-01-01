@@ -53,6 +53,7 @@ class BookingNoticeListener {
                         person.get().email(),
                         person.get().displayName(),
                         session.get().activityName(),
-                        session.get().startsAt()));
+                        session.get().startsAt(),
+                        session.get().instructions()));
     }
 }

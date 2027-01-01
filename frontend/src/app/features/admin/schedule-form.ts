@@ -36,6 +36,7 @@ export class ScheduleForm {
     date: ['', Validators.required],
     time: ['', Validators.required],
     capacity: [null as number | null, [Validators.min(1)]],
+    instructions: ['', [Validators.maxLength(2000)]],
   });
   protected readonly submitting = signal(false);
   protected readonly error = signal<TranslationKey | null>(null);
@@ -61,7 +62,8 @@ export class ScheduleForm {
       this.form.markAllAsTouched();
       return;
     }
-    const { activityId, roomId, instructorId, date, time, capacity } = this.form.getRawValue();
+    const { activityId, roomId, instructorId, date, time, capacity, instructions } =
+      this.form.getRawValue();
     const [hours, minutes] = time.split(':').map(Number);
     this.submitting.set(true);
     this.error.set(null);
@@ -73,6 +75,7 @@ export class ScheduleForm {
         // What is typed is the wall clock of the room, whatever the browser's time zone is.
         startsAt: instantAt(date, hours * 60 + minutes).toISOString(),
         ...(capacity === null ? {} : { capacity }),
+        ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
       })
       .subscribe({
         next: () => {

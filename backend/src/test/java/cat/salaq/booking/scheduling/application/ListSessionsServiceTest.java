@@ -29,11 +29,32 @@ class ListSessionsServiceTest {
 
     private ListSessionsService service;
 
+    private final cat.salaq.booking.identity.UserDirectory coaches =
+            new cat.salaq.booking.identity.UserDirectory() {
+                @Override
+                public boolean canLeadSessions(UUID userId) {
+                    return true;
+                }
+
+                @Override
+                public boolean isEmailVerified(UUID userId) {
+                    return true;
+                }
+
+                @Override
+                public java.util.List<cat.salaq.booking.identity.UserSummary> summaries(
+                        java.util.Collection<UUID> userIds) {
+                    return userIds.stream()
+                            .map(id -> new cat.salaq.booking.identity.UserSummary(id, "Coach Clara", "c@example.com"))
+                            .toList();
+                }
+            };
+
     @BeforeEach
     void setUp() {
         activities.save(yoga);
         activities.save(breathwork);
-        service = new ListSessionsService(sessions, activities);
+        service = new ListSessionsService(sessions, activities, coaches);
     }
 
     @Test
@@ -46,6 +67,22 @@ class ListSessionsServiceTest {
         assertThat(result)
                 .extracting(SessionSummary::activityName)
                 .containsExactly("Vinyasa Yoga", "Breathwork");
+    }
+
+    @Test
+    void carriesWhatTheDetailPageNeedsButNeverTheIndicationsThemselves() {
+        var withNotes =
+                new Session(
+                        SessionId.newId(), yoga.id(), new cat.salaq.booking.scheduling.domain.RoomId(UUID.randomUUID()), UUID.randomUUID(),
+                        MONDAY, Duration.ofHours(1), 8, SessionStatus.SCHEDULED, "  Bring a mat and fill in the health form.  ");
+        sessions.save(withNotes);
+
+        var summary = service.list(MONDAY, MONDAY.plus(Duration.ofDays(1))).getFirst();
+
+        assertThat(summary.instructorName()).isEqualTo("Coach Clara");
+        assertThat(summary.activityDescription()).isEqualTo(yoga.description());
+        assertThat(summary.hasInstructions()).isTrue();
+        assertThat(summary.toString()).doesNotContain("health form");
     }
 
     @Test

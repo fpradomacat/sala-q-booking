@@ -10,6 +10,8 @@ import java.util.UUID;
 public record BookingNotice(Kind kind, UUID sessionId, UUID clientId) {
 
     public enum Kind {
+        /** The person booked and has a confirmed place. */
+        BOOKED,
         /** A place opened up and the person moved from the waiting list to confirmed. */
         PROMOTED_FROM_WAITLIST,
         /** The studio put the person in the session. */

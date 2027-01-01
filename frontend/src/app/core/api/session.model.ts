@@ -8,6 +8,10 @@ export interface SessionDto {
   readonly endsAt: string;
   readonly capacity: number;
   readonly status: 'SCHEDULED' | 'CANCELLED';
+  readonly activityDescription: string;
+  readonly instructorName: string | null;
+  /** The instructor wrote special indications; they are e-mailed when a place is confirmed. */
+  readonly hasInstructions: boolean;
 }
 
 /** A session ready for the UI, with real dates instead of strings. */
@@ -19,6 +23,9 @@ export interface CalendarSession {
   readonly endsAt: Date;
   readonly capacity: number;
   readonly cancelled: boolean;
+  readonly activityDescription: string;
+  readonly instructorName: string | null;
+  readonly hasInstructions: boolean;
 }
 
 export function toCalendarSession(dto: SessionDto): CalendarSession {
@@ -30,5 +37,8 @@ export function toCalendarSession(dto: SessionDto): CalendarSession {
     endsAt: new Date(dto.endsAt),
     capacity: dto.capacity,
     cancelled: dto.status === 'CANCELLED',
+    activityDescription: dto.activityDescription,
+    instructorName: dto.instructorName,
+    hasInstructions: dto.hasInstructions,
   };
 }

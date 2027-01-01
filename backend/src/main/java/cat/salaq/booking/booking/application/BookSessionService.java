@@ -4,6 +4,10 @@ import cat.salaq.booking.booking.domain.Booking;
 import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.booking.domain.BookingPolicy;
 import java.time.Clock;
+import cat.salaq.booking.booking.BookingNotice;
+import cat.salaq.booking.booking.BookingNotice.Kind;
+import cat.salaq.booking.booking.domain.BookingStatus;
+import org.springframework.context.ApplicationEventPublisher;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -16,9 +20,16 @@ public class BookSessionService {
     private final BookingPolicy policy;
     private final Clock clock;
     private final UserDirectory users;
+    private final ApplicationEventPublisher events;
 
     public BookSessionService(
-            SessionBookingsRepository sessions, TransactionalRetry retry, BookingPolicy policy, Clock clock, UserDirectory users) {
+            SessionBookingsRepository sessions,
+            TransactionalRetry retry,
+            BookingPolicy policy,
+            Clock clock,
+            UserDirectory users,
+            ApplicationEventPublisher events) {
+        this.events = events;
         this.sessions = sessions;
         this.retry = retry;
         this.policy = policy;
@@ -37,6 +48,9 @@ public class BookSessionService {
                                     .orElseThrow(() -> new NotFoundException("Session not found"));
                     var booking = session.book(clientId, clock.instant(), policy);
                     sessions.save(session);
+                    if (booking.status() == BookingStatus.CONFIRMED) {
+                        events.publishEvent(new BookingNotice(Kind.BOOKED, sessionId, clientId));
+                    }
                     return booking;
                 });
     }

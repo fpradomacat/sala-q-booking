@@ -66,6 +66,11 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'class/:id',
+    loadComponent: () =>
+      import('./features/session-detail/session-detail').then((m) => m.SessionDetail),
+  },
+  {
     path: 'sessions/:id',
     canActivate: [staffGuard],
     loadComponent: () =>
