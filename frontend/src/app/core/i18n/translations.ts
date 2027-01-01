@@ -184,6 +184,11 @@ const ca = {
   initialPassword: 'Contrasenya inicial',
   initialPasswordHint: 'Comunica-la a la persona; no li arribarà per correu.',
   pendingVerification: 'Correu pendent de confirmar',
+  changePassword: 'Canvia la contrasenya',
+  currentPassword: 'Contrasenya actual',
+  newPassword: 'Contrasenya nova',
+  passwordChanged: 'Contrasenya canviada.',
+  errorWrongPassword: 'La contrasenya actual no és correcta.',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -376,6 +381,11 @@ const es: Record<TranslationKey, string> = {
   initialPassword: 'Contraseña inicial',
   initialPasswordHint: 'Comunícasela a la persona; no le llegará por correo.',
   pendingVerification: 'Correo pendiente de confirmar',
+  changePassword: 'Cambia la contraseña',
+  currentPassword: 'Contraseña actual',
+  newPassword: 'Contraseña nueva',
+  passwordChanged: 'Contraseña cambiada.',
+  errorWrongPassword: 'La contraseña actual no es correcta.',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

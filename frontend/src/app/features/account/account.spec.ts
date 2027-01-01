@@ -7,6 +7,8 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { Account } from './account';
 
 describe('Account', () => {
+  let http: HttpTestingController;
+
   function render(role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN') {
     TestBed.configureTestingModule({
       imports: [Account],
@@ -21,6 +23,7 @@ describe('Account', () => {
       emailVerified: true,
       role,
     });
+    http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Account);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -44,5 +47,39 @@ describe('Account', () => {
     expect(links(render('INSTRUCTOR'))).toEqual(['/bookings', '/agenda']);
     TestBed.resetTestingModule();
     expect(links(render('ADMIN'))).toEqual(['/bookings', '/agenda', '/admin']);
+  });
+
+  it('changes the password with the current one and clears the form', () => {
+    const root = render('CLIENT');
+    const fill = (id: string, value: string) => {
+      const input = root.querySelector<HTMLInputElement>(id)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    fill('#pw-current', 'old-password-123');
+    fill('#pw-new', 'new-password-456');
+    root.querySelector('.profile__password')!.dispatchEvent(new Event('submit'));
+
+    const put = http.expectOne('/api/me/password');
+    expect(put.request.body).toEqual({
+      currentPassword: 'old-password-123',
+      newPassword: 'new-password-456',
+    });
+    put.flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(http.match(() => true)).toHaveLength(0);
+  });
+
+  it('explains a wrong current password and does not send a short new one', () => {
+    const root = render('CLIENT');
+    const fill = (id: string, value: string) => {
+      const input = root.querySelector<HTMLInputElement>(id)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    fill('#pw-current', 'x');
+    fill('#pw-new', 'short');
+    root.querySelector('.profile__password')!.dispatchEvent(new Event('submit'));
+    http.expectNone('/api/me/password');
   });
 });

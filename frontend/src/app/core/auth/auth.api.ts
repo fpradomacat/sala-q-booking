@@ -27,4 +27,8 @@ export class AuthApi {
   resendVerification(): Observable<void> {
     return this.http.post<void>('/api/auth/resend-verification', null);
   }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>('/api/me/password', { currentPassword, newPassword });
+  }
 }

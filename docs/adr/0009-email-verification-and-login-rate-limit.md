@@ -33,5 +33,6 @@ response never reveals which accounts exist. Counters are in memory.
   ever runs on more than one instance.
 - The verification token travels in an event and is briefly held by the event registry until
   the e-mail is sent; it is never logged.
-- Admin-created accounts get an initial password the admin hands over; there is no
-  change-password or reset flow yet (next step).
+- Admin-created accounts get an initial password the admin hands over; they can change it
+  from their profile (current password required, guesses share the login limiter). A
+  "forgot my password" reset by e-mail is still missing.

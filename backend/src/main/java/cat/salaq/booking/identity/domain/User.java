@@ -71,6 +71,11 @@ public record User(
         return new User(UserId.newId(), email, displayName, null, passwordHash, Role.ADMIN, null, now, true);
     }
 
+    /** The same person with a new (already hashed) password. */
+    public User withPasswordHash(String newHash) {
+        return new User(id, email, displayName, phone, newHash, role, consent, createdAt, emailVerified);
+    }
+
     /** The same person once they have proved they own the address. */
     public User verified() {
         return new User(id, email, displayName, phone, passwordHash, role, consent, createdAt, true);
