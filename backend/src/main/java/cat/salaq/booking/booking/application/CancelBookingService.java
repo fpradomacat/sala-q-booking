@@ -58,9 +58,12 @@ public class CancelBookingService {
                     // after a conflict therefore never notifies twice).
                     promoted.ifPresent(
                             p -> events.publishEvent(new BookingNotice(Kind.PROMOTED_FROM_WAITLIST, session.sessionId(), p.clientId())));
-                    if (requester.admin() && !booking.clientId().equals(requester.userId())) {
-                        events.publishEvent(new BookingNotice(Kind.REMOVED_BY_STUDIO, session.sessionId(), booking.clientId()));
-                    }
+                    var byStudio = requester.admin() && !booking.clientId().equals(requester.userId());
+                    events.publishEvent(
+                            new BookingNotice(
+                                    byStudio ? Kind.REMOVED_BY_STUDIO : Kind.CANCELLED_BY_CLIENT,
+                                    session.sessionId(),
+                                    booking.clientId()));
                     return promoted;
                 });
     }

@@ -18,6 +18,8 @@ public record BookingNotice(Kind kind, UUID sessionId, UUID clientId) {
         ENROLLED_BY_STUDIO,
         /** The studio took the person out of the session. */
         REMOVED_BY_STUDIO,
+        /** The person cancelled their own booking. */
+        CANCELLED_BY_CLIENT,
         /** The session was cancelled and the person's booking went with it. */
         SESSION_CANCELLED
     }

@@ -58,7 +58,7 @@ public class PasswordResetService {
             tokens.deleteAllFor(user.id());
             tokens.save(TokenSecrets.hash(token), user.id(), now, now.plus(VALID_FOR));
             events.publishEvent(
-                    new PasswordResetRequested(user.id().value(), user.email().value(), user.displayName(), token));
+                    new PasswordResetRequested(user.id().value(), user.email().value(), user.firstName(), token));
         });
     }
 
