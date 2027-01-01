@@ -40,7 +40,7 @@ class JpaSessionRepository implements SessionRepository {
     @Override
     public List<Session> findLiveOverlapping(
             cat.salaq.booking.scheduling.domain.RoomId room, UUID instructorId, Instant from, Instant to) {
-        return jpa.findOverlapping(cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED, from, to, room.value(), instructorId)
+        return jpa.findOverlapping(LIVE, from, to, room.value(), instructorId)
                 .stream()
                 .map(JpaSessionRepository::toDomain)
                 .toList();
@@ -48,12 +48,38 @@ class JpaSessionRepository implements SessionRepository {
 
     @Override
     public List<Session> findLiveInSeriesFrom(UUID seriesId, Instant from) {
-        return jpa.findBySeriesIdAndStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(
-                        seriesId, cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED, from)
+        return jpa.findBySeriesIdAndStatusInAndStartsAtGreaterThanEqualOrderByStartsAtAsc(seriesId, LIVE, from)
                 .stream()
                 .map(JpaSessionRepository::toDomain)
                 .toList();
     }
+
+    @Override
+    public List<Session> findByStatus(cat.salaq.booking.scheduling.domain.SessionStatus status, Instant from) {
+        return jpa.findByStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(status, from).stream()
+                .map(JpaSessionRepository::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Session> findProposedBy(UUID instructorId, Instant from) {
+        return jpa.findProposals(instructorId, from).stream().map(JpaSessionRepository::toDomain).toList();
+    }
+
+    @Override
+    public List<Session> findPendingInSeries(UUID seriesId) {
+        return jpa.findBySeriesIdAndStatusOrderByStartsAtAsc(
+                        seriesId, cat.salaq.booking.scheduling.domain.SessionStatus.PENDING_APPROVAL)
+                .stream()
+                .map(JpaSessionRepository::toDomain)
+                .toList();
+    }
+
+    /** Statuses that occupy the room and the instructor. */
+    private static final List<cat.salaq.booking.scheduling.domain.SessionStatus> LIVE =
+            List.of(
+                    cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED,
+                    cat.salaq.booking.scheduling.domain.SessionStatus.PENDING_APPROVAL);
 
     private static SessionEntity toEntity(Session session) {
         return
@@ -68,7 +94,9 @@ class JpaSessionRepository implements SessionRepository {
                         session.status(),
                         session.instructions(),
                         session.endsAt(),
-                        session.seriesId());
+                        session.seriesId(),
+                        session.proposedBy(),
+                        session.rejectionReason());
     }
 
     @Override
@@ -100,6 +128,8 @@ class JpaSessionRepository implements SessionRepository {
                 e.getCapacity(),
                 e.getStatus(),
                 e.getInstructions(),
-                e.getSeriesId());
+                e.getSeriesId(),
+                e.getProposedBy(),
+                e.getRejectionReason());
     }
 }

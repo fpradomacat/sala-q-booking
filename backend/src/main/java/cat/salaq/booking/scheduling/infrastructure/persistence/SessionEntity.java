@@ -46,6 +46,12 @@ class SessionEntity {
     @Column(name = "series_id")
     private UUID seriesId;
 
+    @Column(name = "proposed_by")
+    private UUID proposedBy;
+
+    @Column(name = "rejection_reason")
+    private String rejectionReason;
+
     protected SessionEntity() {}
 
     SessionEntity(
@@ -59,7 +65,9 @@ class SessionEntity {
             SessionStatus status,
             String instructions,
             Instant endsAt,
-            UUID seriesId) {
+            UUID seriesId,
+            UUID proposedBy,
+            String rejectionReason) {
         this.id = id;
         this.activityId = activityId;
         this.roomId = roomId;
@@ -71,6 +79,8 @@ class SessionEntity {
         this.instructions = instructions;
         this.endsAt = endsAt;
         this.seriesId = seriesId;
+        this.proposedBy = proposedBy;
+        this.rejectionReason = rejectionReason;
     }
 
     UUID getId() {
@@ -111,5 +121,13 @@ class SessionEntity {
 
     UUID getSeriesId() {
         return seriesId;
+    }
+
+    UUID getProposedBy() {
+        return proposedBy;
+    }
+
+    String getRejectionReason() {
+        return rejectionReason;
     }
 }

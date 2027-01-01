@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/auth/admin.guard';
 import { authGuard } from './core/auth/auth.guard';
+import { instructorGuard } from './core/auth/instructor.guard';
 import { staffGuard } from './core/auth/staff.guard';
 
 export const routes: Routes = [
@@ -40,6 +41,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/agenda/agenda').then((m) => m.Agenda),
   },
   {
+    path: 'proposals',
+    canActivate: [instructorGuard],
+    loadComponent: () => import('./features/proposals/my-proposals').then((m) => m.MyProposals),
+  },
+  {
     path: 'bookings',
     canActivate: [authGuard],
     loadComponent: () => import('./features/my-bookings/my-bookings').then((m) => m.MyBookings),
@@ -58,6 +64,10 @@ export const routes: Routes = [
         path: 'activities',
         loadComponent: () =>
           import('./features/admin/activities-page').then((m) => m.ActivitiesPage),
+      },
+      {
+        path: 'proposals',
+        loadComponent: () => import('./features/admin/proposals-page').then((m) => m.ProposalsPage),
       },
       {
         path: 'users',

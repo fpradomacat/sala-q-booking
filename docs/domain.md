@@ -73,6 +73,7 @@ daylight-saving changes.
 | R10 | Single sessions are scheduled within a rolling horizon; a series is created whole, up to one year ahead (ADR-0010). | 8 weeks |
 | R11 | Admins and the session's own instructor may change its capacity (never above the room maximum). | ADR-0007 |
 | R12 | A room hosts, and an instructor leads, one live session at a time; a clash rejects the whole request (ADR-0010). | ADR-0010 |
+| R13 | An instructor's proposal is pending and not public until an administrator confirms it; a series is decided as one, a rejection needs a reason, and the capacity is the instructor's own choice (ADR-0011). | ADR-0011 |
 
 Configurable values (R4, R6, R10) live in one central configuration object.
 

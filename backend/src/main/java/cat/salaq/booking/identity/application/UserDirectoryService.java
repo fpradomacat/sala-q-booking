@@ -32,6 +32,13 @@ class UserDirectoryService implements UserDirectory {
     }
 
     @Override
+    public List<UserSummary> administrators() {
+        return users.search(null, cat.salaq.booking.identity.domain.Role.ADMIN, 100).stream()
+                .map(user -> new UserSummary(user.id().value(), user.displayName(), user.email().value()))
+                .toList();
+    }
+
+    @Override
     public boolean isEmailVerified(UUID userId) {
         return users.findById(new UserId(userId)).map(user -> user.emailVerified()).orElse(false);
     }

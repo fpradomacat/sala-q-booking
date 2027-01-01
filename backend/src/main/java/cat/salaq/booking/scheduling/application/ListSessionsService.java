@@ -4,6 +4,7 @@ import cat.salaq.booking.scheduling.domain.Activity;
 import cat.salaq.booking.scheduling.domain.ActivityId;
 import cat.salaq.booking.scheduling.domain.RuleViolationException;
 import cat.salaq.booking.scheduling.domain.Session;
+import cat.salaq.booking.scheduling.domain.SessionStatus;
 import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.identity.UserSummary;
 import java.time.Duration;
@@ -41,7 +42,10 @@ public class ListSessionsService {
             throw new RuleViolationException("The range cannot exceed %d days".formatted(MAX_RANGE.toDays()));
         }
 
-        List<Session> found = sessions.findStartingBetween(from, to);
+        List<Session> found =
+                sessions.findStartingBetween(from, to).stream()
+                        .filter(s -> s.status() == SessionStatus.SCHEDULED || s.status() == SessionStatus.CANCELLED)
+                        .toList();
         var activityIds = found.stream().map(Session::activityId).distinct().toList();
         Map<ActivityId, Activity> byId =
                 activities.findAllById(activityIds).stream()

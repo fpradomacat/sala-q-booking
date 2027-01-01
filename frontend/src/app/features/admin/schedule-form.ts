@@ -1,8 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApi } from '../../core/admin/admin.api';
 import { Activity, Recurrence, Room, SchedulingConflict } from '../../core/admin/admin.model';
+import { ProposalApi } from '../../core/proposals/proposal.api';
 import { Role, UserProfile } from '../../core/auth/auth.model';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
@@ -20,9 +29,12 @@ import { PersonPicker } from '../../shared/person-picker/person-picker';
 export class ScheduleForm {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(AdminApi);
+  private readonly proposals = inject(ProposalApi);
 
   readonly activities = input<readonly Activity[]>([]);
   readonly rooms = input<readonly Room[]>([]);
+  /** An instructor proposing: no instructor to pick, and it goes to an administrator for approval. */
+  readonly proposal = input(false);
   readonly scheduled = output<void>();
   readonly closed = output<void>();
 
@@ -59,6 +71,19 @@ export class ScheduleForm {
     return `${when} · ${this.i18n.t(conflict.cause === 'ROOM' ? 'conflictRoom' : 'conflictInstructor')}`;
   }
 
+  constructor() {
+    effect(() => {
+      const control = this.form.controls.instructorId;
+      if (this.proposal()) {
+        control.clearValidators();
+        control.setValue('');
+      } else {
+        control.setValidators(Validators.required);
+      }
+      control.updateValueAndValidity();
+    });
+  }
+
   protected pickInstructor(person: UserProfile | null): void {
     this.form.controls.instructorId.setValue(person?.id ?? '');
     this.form.controls.instructorId.markAsTouched();
@@ -91,43 +116,44 @@ export class ScheduleForm {
     const [hours, minutes] = time.split(':').map(Number);
     this.submitting.set(true);
     this.error.set(null);
-    this.api
-      .scheduleSession({
-        activityId,
-        roomId,
-        instructorId,
-        // What is typed is the wall clock of the room, whatever the browser's time zone is.
-        startsAt: instantAt(date, hours * 60 + minutes).toISOString(),
-        ...(capacity === null ? {} : { capacity }),
-        ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
-        ...(repeat === 'ONCE'
-          ? {}
-          : { recurrence: { type: repeat, ...(endsBy === 'count' ? { count } : { until }) } }),
-      })
-      .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          this.scheduled.emit();
-        },
-        error: (failure: unknown) => {
-          this.submitting.set(false);
-          if (failure instanceof HttpErrorResponse && failure.status === 409) {
-            this.conflicts.set(failure.error?.conflicts ?? []);
-            this.error.set('errorSchedulingConflict');
-            return;
-          }
-          this.error.set(
-            !(failure instanceof HttpErrorResponse)
-              ? 'errorGeneric'
-              : failure.status === 403
-                ? 'errorNoPermission'
-                : failure.status === 422
-                  ? 'errorPastSession'
-                  : failure.status === 400
-                    ? 'errorOutOfRange'
-                    : 'errorGeneric',
-          );
-        },
-      });
+    const body = {
+      activityId,
+      roomId,
+      // What is typed is the wall clock of the room, whatever the browser's time zone is.
+      startsAt: instantAt(date, hours * 60 + minutes).toISOString(),
+      ...(capacity === null ? {} : { capacity }),
+      ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+      ...(repeat === 'ONCE'
+        ? {}
+        : { recurrence: { type: repeat, ...(endsBy === 'count' ? { count } : { until }) } }),
+    };
+    (this.proposal()
+      ? this.proposals.propose(body)
+      : this.api.scheduleSession({ ...body, instructorId })
+    ).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.scheduled.emit();
+      },
+      error: (failure: unknown) => {
+        this.submitting.set(false);
+        if (failure instanceof HttpErrorResponse && failure.status === 409) {
+          this.conflicts.set(failure.error?.conflicts ?? []);
+          this.error.set('errorSchedulingConflict');
+          return;
+        }
+        this.error.set(
+          !(failure instanceof HttpErrorResponse)
+            ? 'errorGeneric'
+            : failure.status === 403
+              ? 'errorNoPermission'
+              : failure.status === 422
+                ? 'errorPastSession'
+                : failure.status === 400
+                  ? 'errorOutOfRange'
+                  : 'errorGeneric',
+        );
+      },
+    });
   }
 }

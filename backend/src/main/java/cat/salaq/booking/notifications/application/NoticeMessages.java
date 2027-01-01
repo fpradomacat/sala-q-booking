@@ -2,6 +2,7 @@ package cat.salaq.booking.notifications.application;
 
 import cat.salaq.booking.booking.BookingNotice.Kind;
 import java.time.Instant;
+import java.util.List;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -59,6 +60,43 @@ final class NoticeMessages {
         }
         var extra = "%n%n---%n%nIndicacions de la sessió / Indicaciones de la sesión:%n%s%n".formatted(instructions);
         return new Email(email.to(), email.subject(), email.body() + extra);
+    }
+
+    static Email proposalReceived(
+            String to, String name, String instructor, String activity, List<Instant> dates, int capacity, String link) {
+        return email(to, name,
+                "Proposta de sessió: " + activity + " / Propuesta de sesión: " + activity,
+                "%s proposa %s (%s). L'aforament de %d persones l'ha decidit la persona instructora. Revisa-ho i confirma-ho o rebutja-ho: %s"
+                        .formatted(instructor, activity, summary(dates, "ca"), capacity, link),
+                "%s propone %s (%s). El aforo de %d personas lo ha decidido la persona instructora. Revísalo y confírmalo o recházalo: %s"
+                        .formatted(instructor, activity, summary(dates, "es"), capacity, link));
+    }
+
+    static Email proposalResolved(
+            String to, String name, String activity, List<Instant> dates, boolean confirmed, String reason) {
+        if (confirmed) {
+            return email(to, name,
+                    "Proposta confirmada: " + activity + " / Propuesta confirmada: " + activity,
+                    "S'ha confirmat la teva proposta de %s (%s). Ja és al calendari i es pot reservar."
+                            .formatted(activity, summary(dates, "ca")),
+                    "Se ha confirmado tu propuesta de %s (%s). Ya está en el calendario y se puede reservar."
+                            .formatted(activity, summary(dates, "es")));
+        }
+        return email(to, name,
+                "Proposta rebutjada: " + activity + " / Propuesta rechazada: " + activity,
+                "S'ha rebutjat la teva proposta de %s (%s). Motiu: %s".formatted(activity, summary(dates, "ca"), reason),
+                "Se ha rechazado tu propuesta de %s (%s). Motivo: %s".formatted(activity, summary(dates, "es"), reason));
+    }
+
+    /** The first date, and how many more when it is a series. */
+    private static String summary(List<Instant> dates, String language) {
+        var first = format(dates.getFirst(), language);
+        if (dates.size() == 1) {
+            return first;
+        }
+        return language.equals("ca")
+                ? "%s i %d sessions més".formatted(first, dates.size() - 1)
+                : "%s y %d sesiones más".formatted(first, dates.size() - 1);
     }
 
     static Email verification(String to, String name, String link) {

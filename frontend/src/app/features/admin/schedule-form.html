@@ -1,5 +1,8 @@
 <form class="editor" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  <h3>{{ i18n.t('scheduleSession') }}</h3>
+  <h3>{{ i18n.t(proposal() ? 'proposeSession' : 'scheduleSession') }}</h3>
+  @if (proposal()) {
+    <p class="hint">{{ i18n.t('proposalHint') }}</p>
+  }
 
   @if (error(); as key) {
     <p class="alert" role="alert">{{ i18n.t(key) }}</p>
@@ -39,18 +42,20 @@
     </div>
   </div>
 
-  <div>
-    <app-person-picker
-      inputId="sch-instructor"
-      [label]="i18n.t('instructor')"
-      [roles]="leaders"
-      [invalid]="form.controls.instructorId.touched && form.controls.instructorId.invalid"
-      (picked)="pickInstructor($event)"
-    />
-    @if (form.controls.instructorId.touched && form.controls.instructorId.invalid) {
-      <span class="error">{{ i18n.t('errorRequired') }}</span>
-    }
-  </div>
+  @if (!proposal()) {
+    <div>
+      <app-person-picker
+        inputId="sch-instructor"
+        [label]="i18n.t('instructor')"
+        [roles]="leaders"
+        [invalid]="form.controls.instructorId.touched && form.controls.instructorId.invalid"
+        (picked)="pickInstructor($event)"
+      />
+      @if (form.controls.instructorId.touched && form.controls.instructorId.invalid) {
+        <span class="error">{{ i18n.t('errorRequired') }}</span>
+      }
+    </div>
+  }
 
   <div class="row">
     <div class="field">
@@ -68,7 +73,9 @@
       }
     </div>
     <div class="field">
-      <label for="sch-capacity">{{ i18n.t('capacityOptional') }}</label>
+      <label for="sch-capacity">{{
+        i18n.t(proposal() ? 'capacityYourDecision' : 'capacityOptional')
+      }}</label>
       <input
         id="sch-capacity"
         type="number"
@@ -130,7 +137,7 @@
 
   <div class="form-actions">
     <button class="primary" type="submit" [disabled]="submitting()">
-      {{ submitting() ? i18n.t('sending') : i18n.t('scheduleIt') }}
+      {{ submitting() ? i18n.t('sending') : i18n.t(proposal() ? 'sendProposal' : 'scheduleIt') }}
     </button>
     <button type="button" (click)="closed.emit()">{{ i18n.t('cancelAction') }}</button>
   </div>

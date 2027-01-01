@@ -1,0 +1,82 @@
+<section class="panel" aria-labelledby="proposals-title">
+  <div class="toolbar">
+    <h2 id="proposals-title">{{ i18n.t('proposals') }}</h2>
+  </div>
+
+  @if (error(); as key) {
+    <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+  }
+  @if (message(); as key) {
+    <p class="success" role="status">{{ i18n.t(key) }}</p>
+  }
+
+  @if (proposals.hasValue()) {
+    @if (groups().length === 0) {
+      <p class="hint">{{ i18n.t('noProposals') }}</p>
+    } @else {
+      <ul class="proposals">
+        @for (group of groups(); track group.id) {
+          <li class="proposal">
+            <h3>{{ group.activityName }}</h3>
+            <p>
+              {{ i18n.t('proposedBy', { name: group.instructorName ?? '?' }) }}
+            </p>
+            <ul class="proposal__dates">
+              @for (date of group.startsAt; track date.getTime()) {
+                <li>{{ when(date) }}</li>
+              }
+            </ul>
+            <p class="proposal__capacity">
+              {{
+                i18n.t('capacityChosenBy', {
+                  name: group.instructorName ?? '?',
+                  n: group.capacity,
+                })
+              }}
+            </p>
+            @if (group.instructions) {
+              <p class="proposal__notes">
+                <strong>{{ i18n.t('instructionsLabel') }}:</strong> {{ group.instructions }}
+              </p>
+            }
+            @if (rejecting() === group.id) {
+              <div class="field">
+                <label [for]="'reason-' + group.id">{{ i18n.t('rejectReason') }}</label>
+                <textarea
+                  [id]="'reason-' + group.id"
+                  rows="2"
+                  maxlength="500"
+                  [ngModel]="reason()"
+                  (ngModelChange)="reason.set($event)"
+                ></textarea>
+                @if (reasonMissing()) {
+                  <span class="error">{{ i18n.t('errorRequired') }}</span>
+                }
+                <span class="hint">{{ i18n.t('rejectReasonHint') }}</span>
+              </div>
+              <div class="form-actions">
+                <button class="danger" type="button" (click)="reject(group.id)">
+                  {{ i18n.t('rejectProposal') }}
+                </button>
+                <button type="button" (click)="rejecting.set(null)">
+                  {{ i18n.t('cancelAction') }}
+                </button>
+              </div>
+            } @else {
+              <div class="form-actions">
+                <button class="primary" type="button" (click)="confirm(group.id)">
+                  {{ i18n.t('confirmProposal') }}
+                </button>
+                <button class="danger" type="button" (click)="startRejecting(group.id)">
+                  {{ i18n.t('rejectProposal') }}
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  } @else if (proposals.error()) {
+    <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>
+  }
+</section>

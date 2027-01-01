@@ -21,6 +21,15 @@ public interface SessionRepository {
     List<Session> findLiveOverlapping(
             cat.salaq.booking.scheduling.domain.RoomId room, java.util.UUID instructorId, Instant from, Instant to);
 
+    /** Sessions in this status starting at or after {@code from}, in order. */
+    List<Session> findByStatus(cat.salaq.booking.scheduling.domain.SessionStatus status, Instant from);
+
+    /** Proposals of an instructor that are pending or were rejected, starting at or after {@code from}. */
+    List<Session> findProposedBy(java.util.UUID instructorId, Instant from);
+
+    /** The pending sessions of a series, in order. */
+    List<Session> findPendingInSeries(java.util.UUID seriesId);
+
     /** Live sessions of the series starting at or after {@code from}, in order. */
     List<Session> findLiveInSeriesFrom(java.util.UUID seriesId, Instant from);
 

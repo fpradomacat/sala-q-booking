@@ -17,6 +17,7 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.user() !== null);
   readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
   /** Administrators and instructors run sessions. */
+  readonly isInstructor = computed(() => this.user()?.role === 'INSTRUCTOR');
   readonly isStaff = computed(() => this.isAdmin() || this.user()?.role === 'INSTRUCTOR');
 
   /** Whoever is signed in has confirmed their e-mail (or never needed to). */
