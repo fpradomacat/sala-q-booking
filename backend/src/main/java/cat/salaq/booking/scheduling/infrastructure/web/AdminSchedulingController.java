@@ -40,8 +40,10 @@ import org.springframework.web.bind.annotation.RestController;
 class AdminSchedulingController {
 
     record ScheduleSessionRequest(
-            @NotNull UUID activityId,
-            @NotNull UUID roomId,
+            UUID activityId,
+            @Size(max = 100) String activityName,
+            @Min(5) @Max(480) Integer durationMinutes,
+            UUID roomId,
             @NotNull UUID instructorId,
             @NotNull Instant startsAt,
             @Min(1) Integer capacity,
@@ -113,13 +115,15 @@ class AdminSchedulingController {
         var ids =
                 scheduleSession.scheduleAll(
                         new ScheduleSessionCommand(
-                                new ActivityId(request.activityId()),
-                                new RoomId(request.roomId()),
+                                request.activityId() == null ? null : new ActivityId(request.activityId()),
+                                request.roomId() == null ? null : new RoomId(request.roomId()),
                                 request.instructorId(),
                                 request.startsAt(),
                                 request.capacity(),
                                 request.instructions(),
-                                request.recurrence() == null ? null : request.recurrence().toDomain()));
+                                request.recurrence() == null ? null : request.recurrence().toDomain(),
+                                request.activityName(),
+                                request.durationMinutes()));
         var values = ids.stream().map(SessionId::value).toList();
         return new ScheduledResponse(values.getFirst(), values);
     }

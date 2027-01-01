@@ -95,10 +95,28 @@ class OccurrencesTest {
 
     @Test
     void aRepeatingRuleNeedsExactlyOneEnd() {
-        assertThatThrownBy(() -> new Recurrence(Recurrence.Kind.WEEKLY, null, null)).isInstanceOf(RuleViolationException.class);
+        assertThat(new Recurrence(Recurrence.Kind.WEEKLY, null, null).openEnded()).isTrue();
+        assertThat(Recurrence.once().openEnded()).isFalse();
         assertThatThrownBy(() -> new Recurrence(Recurrence.Kind.WEEKLY, 3, LocalDate.of(2027, 5, 1)))
                 .isInstanceOf(RuleViolationException.class);
         assertThatThrownBy(() -> new Recurrence(Recurrence.Kind.WEEKLY, 0, null)).isInstanceOf(RuleViolationException.class);
         assertThatThrownBy(() -> new Recurrence(Recurrence.Kind.WEEKLY, 53, null)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void anOpenEndedSeriesFillsTheHorizonOnly() {
+        var weekly = Occurrences.of(at("2027-03-02T19:00:00+01:00"), new Recurrence(Recurrence.Kind.WEEKLY, null, null), MADRID);
+
+        assertThat(weekly).hasSize(27).first().isEqualTo(at("2027-03-02T19:00:00+01:00"));
+        assertThat(weekly.getLast().atZone(MADRID).toLocalDate()).isBefore(LocalDate.of(2027, 3, 2).plusDays(Occurrences.HORIZON_DAYS + 1));
+        assertThat(Occurrences.of(at("2027-03-09T18:00:00+01:00"), new Recurrence(Recurrence.Kind.MONTHLY, null, null), MADRID)).hasSize(6);
+    }
+
+    @Test
+    void upToKeepsTheWallClockAcrossTheClockChangeWithoutAYearLimit() {
+        var all = Occurrences.upTo(at("2027-03-02T19:00:00+01:00"), Recurrence.Kind.WEEKLY, LocalDate.of(2029, 3, 2), MADRID);
+
+        assertThat(all).hasSize(105);
+        assertThat(all).allSatisfy(i -> assertThat(i.atZone(MADRID).toLocalTime()).isEqualTo(java.time.LocalTime.of(19, 0)));
     }
 }

@@ -79,6 +79,13 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public Optional<Session> findLastInSeries(java.util.UUID seriesId) {
+            return stored.values().stream()
+                    .filter(s -> seriesId.equals(s.seriesId()))
+                    .max(Comparator.comparing(Session::startsAt));
+        }
+
+        @Override
         public Optional<Session> findById(SessionId id) {
             return Optional.ofNullable(stored.get(id));
         }
@@ -94,6 +101,25 @@ final class InMemoryRepositories {
                     .filter(s -> !s.startsAt().isBefore(from) && s.startsAt().isBefore(to))
                     .sorted(Comparator.comparing(Session::startsAt))
                     .toList();
+        }
+    }
+
+    static class Series implements SeriesRegistry {
+        final Map<java.util.UUID, Info> stored = new HashMap<>();
+
+        @Override
+        public void register(Info series) {
+            stored.put(series.id(), series);
+        }
+
+        @Override
+        public Optional<Info> find(java.util.UUID id) {
+            return Optional.ofNullable(stored.get(id));
+        }
+
+        @Override
+        public List<Info> openEnded() {
+            return stored.values().stream().filter(Info::openEnded).toList();
         }
     }
 

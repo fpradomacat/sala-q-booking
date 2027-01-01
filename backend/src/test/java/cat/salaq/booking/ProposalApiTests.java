@@ -224,4 +224,30 @@ class ProposalApiTests {
         call(HttpMethod.POST, "/api/instructor/proposals/" + id + "/withdraw", coach.token(), null).andExpect(status().isNoContent());
         call(HttpMethod.GET, "/api/instructor/proposals", coach.token(), null).andExpect(jsonPath("$").isEmpty());
     }
+
+    @Test
+    void anInstructorTypesTheActivityNameAndNeverStatesTheRoom_andTheSeriesCanBeOpenEnded() throws Exception {
+        var coach = newPerson("INSTRUCTOR");
+        var name = "Typed " + UUID.randomUUID();
+        var start = slot();
+        var body = "{\"activityName\":\"%s\",\"durationMinutes\":60,\"startsAt\":\"%s\",\"capacity\":5,\"recurrence\":{\"type\":\"WEEKLY\"}}"
+                .formatted(name, start);
+
+        var id = find(ID, call(HttpMethod.POST, "/api/instructor/proposals", coach.token(), body)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+
+        var pending = call(HttpMethod.GET, "/api/admin/proposals", adminToken, null).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(pending).contains("\"activityName\":\"" + name + "\"").contains("\"repeats\":\"WEEKLY\"").contains("\"openEnded\":true");
+        call(HttpMethod.POST, "/api/admin/proposals/" + id + "/confirm", adminToken, null).andExpect(status().isNoContent());
+        assertThat(publicListing(start.minusSeconds(60), start.plusSeconds(3600))).contains(name);
+    }
+
+    @Test
+    void anActivityNameIsRequiredWhenThereIsNoActivityId() throws Exception {
+        var coach = newPerson("INSTRUCTOR");
+
+        call(HttpMethod.POST, "/api/instructor/proposals", coach.token(),
+                        "{\"startsAt\":\"%s\",\"durationMinutes\":60}".formatted(slot()))
+                .andExpect(status().is4xxClientError());
+    }
 }

@@ -40,6 +40,8 @@ class ScheduleSessionServiceTest {
 
     private final Set<UUID> instructors = new HashSet<>(Set.of(INSTRUCTOR));
 
+    private final InMemoryRepositories.Series series = new InMemoryRepositories.Series();
+
     private ScheduleSessionService service;
 
     @BeforeEach
@@ -68,7 +70,8 @@ class ScheduleSessionServiceTest {
                                 return java.util.List.of();
                             }
                         },
-                        Clock.fixed(NOW, ZoneOffset.UTC));
+                        Clock.fixed(NOW, ZoneOffset.UTC),
+                        series);
     }
 
     @Test
@@ -262,7 +265,7 @@ class ScheduleSessionServiceTest {
     // --- proposals ---------------------------------------------------------------------
 
     private ResolveProposalService resolver() {
-        return new ResolveProposalService(sessions, activities, rooms, publishedEvents::add, Clock.fixed(NOW, ZoneOffset.UTC));
+        return new ResolveProposalService(sessions, activities, rooms, publishedEvents::add, Clock.fixed(NOW, ZoneOffset.UTC), series);
     }
 
     private static final cat.salaq.booking.scheduling.domain.SessionStatus PENDING =
@@ -302,7 +305,7 @@ class ScheduleSessionServiceTest {
         assertThat(publishedEvents.stream().filter(SessionScheduled.class::isInstance)).hasSize(3);
         assertThat(publishedEvents).anySatisfy(e -> assertThat(e).isEqualTo(
                 new cat.salaq.booking.scheduling.ProposalResolved(INSTRUCTOR, "Vinyasa Yoga",
-                        ids.stream().map(id -> sessions.stored.get(id).startsAt()).toList(), true, null)));
+                        ids.stream().map(id -> sessions.stored.get(id).startsAt()).toList(), true, null, false)));
     }
 
     @Test

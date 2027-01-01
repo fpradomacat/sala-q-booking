@@ -33,6 +33,9 @@ public interface SessionRepository {
     /** Live sessions of the series starting at or after {@code from}, in order. */
     List<Session> findLiveInSeriesFrom(java.util.UUID seriesId, Instant from);
 
+    /** The latest session of the series, whatever its status. */
+    Optional<Session> findLastInSeries(java.util.UUID seriesId);
+
     Optional<Session> findById(SessionId id);
 
     /** Sessions starting in {@code [from, to)}, ordered by start time. */

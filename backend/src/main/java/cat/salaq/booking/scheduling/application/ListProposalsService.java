@@ -24,9 +24,11 @@ public class ListProposalsService {
     private final ActivityRepository activities;
     private final UserDirectory users;
     private final Clock clock;
+    private final SeriesRegistry series;
 
     public ListProposalsService(
-            SessionRepository sessions, ActivityRepository activities, UserDirectory users, Clock clock) {
+            SessionRepository sessions, ActivityRepository activities, UserDirectory users, Clock clock, SeriesRegistry series) {
+        this.series = series;
         this.sessions = sessions;
         this.activities = activities;
         this.users = users;
@@ -64,7 +66,19 @@ public class ListProposalsService {
                                         s.capacity(),
                                         s.status(),
                                         s.instructions(),
-                                        s.rejectionReason()))
+                                        s.rejectionReason(),
+                                        kindOf(s),
+                                        openEnded(s)))
                 .toList();
+    }
+
+    private cat.salaq.booking.scheduling.domain.Recurrence.Kind kindOf(Session s) {
+        return s.seriesId() == null
+                ? cat.salaq.booking.scheduling.domain.Recurrence.Kind.ONCE
+                : series.find(s.seriesId()).map(SeriesRegistry.Info::kind).orElse(cat.salaq.booking.scheduling.domain.Recurrence.Kind.WEEKLY);
+    }
+
+    private boolean openEnded(Session s) {
+        return s.seriesId() != null && series.find(s.seriesId()).map(SeriesRegistry.Info::openEnded).orElse(false);
     }
 }

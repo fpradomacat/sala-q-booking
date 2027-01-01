@@ -5,7 +5,8 @@ import java.util.Objects;
 
 /**
  * How often a session repeats. A series ends after {@code count} sessions or on the date
- * {@code until} (inclusive), never both, and never runs longer than a year.
+ * {@code until} (inclusive), never both. With neither it is <em>open-ended</em>: it goes on until
+ * somebody cancels it, and only the next {@link Occurrences#HORIZON_DAYS} days are on the calendar.
  */
 public record Recurrence(Kind kind, Integer count, LocalDate until) {
 
@@ -24,7 +25,7 @@ public record Recurrence(Kind kind, Integer count, LocalDate until) {
             count = null;
             until = null;
         } else {
-            if ((count == null) == (until == null)) {
+            if (count != null && until != null) {
                 throw new RuleViolationException("Give either how many sessions or the last date, not both");
             }
             if (count != null && (count < 1 || count > MAX_OCCURRENCES)) {
@@ -32,6 +33,11 @@ public record Recurrence(Kind kind, Integer count, LocalDate until) {
                         "A series has between 1 and %d sessions".formatted(MAX_OCCURRENCES));
             }
         }
+    }
+
+    /** Repeats until somebody cancels it. */
+    public boolean openEnded() {
+        return kind != Kind.ONCE && count == null && until == null;
     }
 
     public static Recurrence once() {

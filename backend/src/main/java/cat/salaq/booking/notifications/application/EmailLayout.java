@@ -88,7 +88,7 @@ final class EmailLayout {
                     .append("<td style=\"padding:14px 16px;background:").append(SOFT).append(";border-radius:4px;font-size:15px;\">")
                     .append("<strong style=\"display:block;margin-bottom:4px;color:").append(DEEP).append(";\">")
                     .append(esc(c.noteTitle())).append("</strong>")
-                    .append(esc(c.note()).replace("\n", "<br>"))
+                    .append(linkify(esc(c.note())).replace("\n", "<br>"))
                     .append("</td></tr></table>");
         }
 
@@ -146,5 +146,31 @@ final class EmailLayout {
             }
         }
         return out.toString();
+    }
+
+    private static final java.util.regex.Pattern URL = java.util.regex.Pattern.compile("https?://[^\\s<]+");
+
+    /**
+     * Turns the web addresses of already-escaped text into links. Only http and https are linked, so
+     * nothing like {@code javascript:} can get through, and the text was escaped first, so the
+     * address cannot close the attribute it sits in. Punctuation that ends a sentence stays outside.
+     */
+    static String linkify(String escaped) {
+        var out = new StringBuilder();
+        var matcher = URL.matcher(escaped);
+        int last = 0;
+        while (matcher.find()) {
+            var url = matcher.group();
+            var tail = new StringBuilder();
+            while (!url.isEmpty() && ".,;:!?)".indexOf(url.charAt(url.length() - 1)) >= 0) {
+                tail.insert(0, url.charAt(url.length() - 1));
+                url = url.substring(0, url.length() - 1);
+            }
+            out.append(escaped, last, matcher.start())
+                    .append("<a href=\"").append(url).append("\" style=\"color:").append(DEEP).append(";text-decoration:underline;\">")
+                    .append(url).append("</a>").append(tail);
+            last = matcher.end();
+        }
+        return out.append(escaped.substring(last)).toString();
     }
 }

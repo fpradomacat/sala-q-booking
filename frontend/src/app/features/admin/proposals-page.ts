@@ -6,12 +6,14 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { ProposalApi } from '../../core/proposals/proposal.api';
 import { groupProposals } from '../../core/proposals/proposal.model';
-import { SALA_TIME_ZONE } from '../../core/time/sala-time';
+import { summariseSchedule } from '../../core/proposals/schedule-summary';
+import { ProposalGroup } from '../../core/proposals/proposal.model';
+import { LinkedText } from '../../shared/linked-text/linked-text';
 
 /** What instructors proposed and is waiting for a decision: confirm, or reject with a reason. */
 @Component({
   selector: 'app-proposals-page',
-  imports: [FormsModule],
+  imports: [FormsModule, LinkedText],
   templateUrl: './proposals-page.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,15 +34,12 @@ export class ProposalsPage {
   protected readonly message = signal<TranslationKey | null>(null);
   protected readonly error = signal<TranslationKey | null>(null);
 
-  protected when(instant: Date): string {
-    return new Intl.DateTimeFormat(this.i18n.intlLocale(), {
-      timeZone: SALA_TIME_ZONE,
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(instant);
+  protected summary(group: ProposalGroup) {
+    return summariseSchedule(
+      group,
+      (key, params) => this.i18n.t(key, params),
+      this.i18n.intlLocale(),
+    );
   }
 
   protected startRejecting(id: string): void {

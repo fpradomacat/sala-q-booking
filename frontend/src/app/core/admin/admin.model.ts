@@ -24,8 +24,14 @@ export interface NewActivity {
 }
 
 export interface NewSession {
-  readonly activityId: string;
-  readonly roomId: string;
+  /** An existing activity; or give `activityName` to type it. */
+  readonly activityId?: string;
+  /** The activity as its instructor types it: theirs with that name, or a new one. */
+  readonly activityName?: string;
+  /** How long the session lasts. */
+  readonly durationMinutes?: number;
+  /** Leave out while the centre has a single room. */
+  readonly roomId?: string;
   readonly instructorId: string;
   /** ISO instant. */
   readonly startsAt: string;
@@ -37,7 +43,7 @@ export interface NewSession {
   readonly recurrence?: Recurrence;
 }
 
-/** A repeating series ends after `count` sessions or on `until` (a date), never both. */
+/** A series ends after `count` sessions or on `until` (a date), never both; with neither it never ends. */
 export interface Recurrence {
   readonly type: 'ONCE' | 'WEEKLY' | 'MONTHLY';
   readonly count?: number;

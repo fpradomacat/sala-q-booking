@@ -18,11 +18,14 @@ record ProposalResponse(
         int capacity,
         String status,
         String instructions,
-        String rejectionReason) {
+        String rejectionReason,
+        String repeats,
+        boolean openEnded) {
 
     static ProposalResponse from(ProposalSummary p) {
         return new ProposalResponse(
                 p.id().value(), p.seriesId(), p.activityName(), p.instructorId(), p.instructorName(), p.startsAt(),
-                p.endsAt(), p.capacity(), p.status().name(), p.instructions(), p.rejectionReason());
+                p.endsAt(), p.capacity(), p.status().name(), p.instructions(), p.rejectionReason(),
+                p.repeats().name(), p.openEnded());
     }
 }

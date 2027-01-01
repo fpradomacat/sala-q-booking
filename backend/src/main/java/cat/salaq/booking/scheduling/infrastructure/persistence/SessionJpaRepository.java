@@ -47,4 +47,6 @@ interface SessionJpaRepository extends JpaRepository<SessionEntity, UUID> {
             order by s.startsAt
             """)
     List<SessionEntity> findProposals(@Param("instructor") UUID instructor, @Param("from") Instant from);
+
+    java.util.Optional<SessionEntity> findFirstBySeriesIdOrderByStartsAtDesc(java.util.UUID seriesId);
 }

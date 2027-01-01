@@ -13,13 +13,6 @@
     <p class="success" role="status">{{ i18n.t(key) }}</p>
   }
 
-  @if (activities.hasValue() && activities.value().length === 0) {
-    <p class="hint">
-      {{ i18n.t('noActivitiesPropose') }}
-      <a routerLink="/activities">{{ i18n.t('myActivities') }}</a>
-    </p>
-  }
-
   @if (showForm()) {
     <app-schedule-form
       [proposal]="true"
@@ -37,12 +30,30 @@
       <ul class="proposals">
         @for (group of groups(); track group.id) {
           <li class="proposal">
-            <h3>{{ group.activityName }}</h3>
-            <ul class="proposal__dates">
-              @for (date of group.startsAt; track date.getTime()) {
-                <li>{{ when(date) }}</li>
+            <dl class="facts">
+              <div>
+                <dt>{{ i18n.t('fieldActivity') }}</dt>
+                <dd class="facts__main">{{ group.activityName }}</dd>
+              </div>
+              <div>
+                <dt>{{ i18n.t('fieldWhen') }}</dt>
+                <dd>{{ summary(group).when }}</dd>
+              </div>
+              <div>
+                <dt>{{ i18n.t('fieldRepeats') }}</dt>
+                <dd>{{ summary(group).repeats }}</dd>
+              </div>
+              <div>
+                <dt>{{ i18n.t('fieldCapacity') }}</dt>
+                <dd>{{ i18n.t('capacityPeople', { n: group.capacity }) }}</dd>
+              </div>
+              @if (group.instructions) {
+                <div class="facts__wide">
+                  <dt>{{ i18n.t('fieldNotes') }}</dt>
+                  <dd><app-linked-text [text]="group.instructions" /></dd>
+                </div>
               }
-            </ul>
+            </dl>
             @if (group.status === 'REJECTED') {
               <p class="alert" role="status">
                 {{ i18n.t('proposalRejected') }}

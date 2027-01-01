@@ -90,16 +90,47 @@ class NoticeMessagesTest {
     void aSeriesNamesTheFirstDateAndHowManyMore() {
         var dates = List.of(STARTS, STARTS.plusSeconds(604800), STARTS.plusSeconds(1209600));
 
-        assertThat(NoticeMessages.proposalResolved("a@example.com", "Clara", "ca", "Breathwork", dates, true, null).html()).contains("i 2 sessions més");
-        assertThat(NoticeMessages.proposalResolved("a@example.com", "Clara", "es", "Breathwork", dates, true, null).body()).contains("y 2 sesiones más");
+        assertThat(NoticeMessages.proposalResolved("a@example.com", "Clara", "ca", "Breathwork", dates, true, null, false).html()).contains("i 2 sessions més");
+        assertThat(NoticeMessages.proposalResolved("a@example.com", "Clara", "es", "Breathwork", dates, true, null, false).body()).contains("y 2 sesiones más");
     }
 
     @Test
     void aRejectionGivesTheReason() {
-        var email = NoticeMessages.proposalResolved("a@example.com", "Clara", "es", "Yoga", List.of(STARTS), false, "Sala en obres");
+        var email = NoticeMessages.proposalResolved("a@example.com", "Clara", "es", "Yoga", List.of(STARTS), false, "Sala en obres", false);
 
         assertThat(email.subject()).contains("rechazada");
         assertThat(email.html()).contains("Sala en obres").contains("Motivo");
         assertThat(email.body()).contains("Sala en obres");
+    }
+
+    @Test
+    void anOpenEndedSeriesSaysSoInsteadOfCountingSessions() {
+        var dates = List.of(STARTS, STARTS.plusSeconds(604800), STARTS.plusSeconds(1209600));
+
+        var catalan = NoticeMessages.proposalResolved("a@example.com", "Clara", "ca", "Breathwork", dates, true, null, true);
+        var spanish = NoticeMessages.proposalResolved("a@example.com", "Clara", "es", "Breathwork", dates, true, null, true);
+
+        assertThat(catalan.html()).contains("i es repeteix, sense data de fi").doesNotContain("sessions més");
+        assertThat(spanish.body()).contains("y se repite, sin fecha de fin").doesNotContain("sesiones más");
+    }
+
+    @Test
+    void webAddressesInTheIndicationsBecomeLinksInTheHtmlAndStayTextInTheTextPart() {
+        var email = booked("es", "Mira https://example.com/ruta?a=1&b=2. Más en http://sala.test/info, gracias");
+
+        assertThat(email.html())
+                .contains("<a href=\"https://example.com/ruta?a=1&amp;b=2\"")
+                .contains(">https://example.com/ruta?a=1&amp;b=2</a>.")
+                .contains("<a href=\"http://sala.test/info\"")
+                .contains("</a>, gracias");
+        assertThat(email.body()).contains("https://example.com/ruta?a=1&b=2").doesNotContain("<a ");
+    }
+
+    @Test
+    void onlyHttpAndHttpsAreLinkedAndAnAddressCannotBreakOutOfItsAttribute() {
+        var email = booked("ca", "javascript:alert(1) y ftp://x.test y https://x.test/\"onmouseover=\"alert(1)");
+
+        assertThat(email.html()).doesNotContain("href=\"javascript").doesNotContain("href=\"ftp").doesNotContain("\"onmouseover=\"");
+        assertThat(email.html()).contains("href=\"https://x.test/&quot;onmouseover=&quot;alert(1\"");
     }
 }

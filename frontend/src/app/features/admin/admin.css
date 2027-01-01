@@ -148,7 +148,8 @@ td select {
 
 /* One look for every action. Primary: filled; the rest: outlined. */
 .primary,
-.panel button {
+.panel button,
+.editor button {
   min-height: 2.75rem;
   padding: 0 1.25rem;
   border: 1px solid var(--color-brand-deep);
@@ -163,21 +164,38 @@ td select {
   cursor: pointer;
 }
 
-.primary {
+.primary,
+.panel button.primary,
+.editor button.primary {
   align-self: flex-start;
   background: var(--color-brand-deep);
   color: var(--color-cream);
 }
 
-.panel button:hover:not(:disabled) {
+.panel button:hover:not(:disabled),
+.editor button:hover:not(:disabled) {
   background: var(--color-accent-soft);
 }
 
-.primary:hover:not(:disabled) {
+.primary:hover:not(:disabled),
+.panel button.primary:hover:not(:disabled),
+.editor button.primary:hover:not(:disabled) {
   background: var(--color-accent-strong);
 }
 
-.panel button:disabled {
+/* The decision to say yes: the accent colour, so it stands out from the outlined actions. */
+.panel button.accent {
+  border-color: var(--color-gold);
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+
+.panel button.accent:hover:not(:disabled) {
+  background: #c9a46b;
+}
+
+.panel button:disabled,
+.editor button:disabled {
   opacity: 0.6;
   cursor: progress;
 }
@@ -294,7 +312,8 @@ td.col-actions .button-link {
   white-space: normal;
 }
 
-.panel button.danger {
+.panel button.danger,
+.editor button.danger {
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
@@ -370,11 +389,44 @@ td.col-actions .button-link {
   padding: 1rem;
 }
 
-.proposal__dates {
-  margin: 0.25rem 0 0.5rem;
-  padding-left: 1.25rem;
+.facts {
+  display: grid;
+  gap: 0;
+  margin: 0 0 1rem;
 }
 
-.proposal__capacity {
+.facts > div {
+  display: grid;
+  gap: 0.125rem 1rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.facts > div:last-child {
+  border-bottom: 0;
+}
+
+.facts dt {
+  color: var(--color-muted);
+  font-size: 0.75rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts__main {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+@media (min-width: 34rem) {
+  .facts > div:not(.facts__wide) {
+    grid-template-columns: 9rem 1fr;
+    align-items: baseline;
+  }
 }

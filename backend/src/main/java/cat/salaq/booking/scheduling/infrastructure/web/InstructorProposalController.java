@@ -10,6 +10,7 @@ import cat.salaq.booking.scheduling.domain.ActivityId;
 import cat.salaq.booking.scheduling.domain.RoomId;
 import cat.salaq.booking.scheduling.domain.SessionId;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -38,8 +39,10 @@ class InstructorProposalController {
 
     /** The instructor is the caller; the capacity is the instructor's own decision. */
     record ProposeRequest(
-            @NotNull UUID activityId,
-            @NotNull UUID roomId,
+            UUID activityId,
+            @Size(max = 100) String activityName,
+            @Min(5) @Max(480) Integer durationMinutes,
+            UUID roomId,
             @NotNull Instant startsAt,
             @Min(1) Integer capacity,
             @Size(max = 2000) String instructions,
@@ -74,13 +77,15 @@ class InstructorProposalController {
         var ids =
                 schedule.propose(
                         new ScheduleSessionCommand(
-                                new ActivityId(request.activityId()),
-                                new RoomId(request.roomId()),
+                                request.activityId() == null ? null : new ActivityId(request.activityId()),
+                                request.roomId() == null ? null : new RoomId(request.roomId()),
                                 UUID.fromString(jwt.getSubject()),
                                 request.startsAt(),
                                 request.capacity(),
                                 request.instructions(),
-                                request.recurrence() == null ? null : request.recurrence().toDomain()));
+                                request.recurrence() == null ? null : request.recurrence().toDomain(),
+                                request.activityName(),
+                                request.durationMinutes()));
         var values = ids.stream().map(SessionId::value).toList();
         return new ProposedResponse(values.getFirst(), values);
     }
