@@ -1,3 +1,4 @@
+import { provideI18n } from '../../core/i18n/transloco.provider';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -38,6 +39,7 @@ describe('VerifyBanner', () => {
   it('shows nothing to a visitor or to a verified person', () => {
     expect(setup(null).root.textContent?.trim()).toBe('');
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
     expect(setup(true).root.textContent?.trim()).toBe('');
   });
 

@@ -1,3 +1,4 @@
+import { provideI18n } from '../../core/i18n/transloco.provider';
 import { ApplicationRef } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -47,8 +48,10 @@ describe('Account', () => {
 
     expect(links(render('CLIENT'))).toEqual(['/bookings']);
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
     expect(links(render('INSTRUCTOR'))).toEqual(['/bookings', '/agenda']);
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
     expect(links(render('ADMIN'))).toEqual(['/bookings', '/agenda', '/admin']);
   });
 

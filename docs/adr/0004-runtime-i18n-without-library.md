@@ -1,6 +1,6 @@
 # ADR-0004: Runtime i18n with a small typed service
 
-- Status: Accepted (revisit if requirements grow)
+- Status: Superseded by ADR-0016 (Transloco)
 - Date: 2026-12-31
 
 ## Context
