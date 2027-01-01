@@ -15,7 +15,14 @@
   --color-cream: #f3ead8;
   --color-danger: #8f2a22;
   --color-danger-soft: #f6e1dd;
-  --radius: 0.25rem;
+  --color-gold: #b8935a;
+  --color-ink: #2a1f1a;
+  --radius: 0.625rem;
+  --radius-lg: 1.125rem;
+  /* Static, layered shadows: painted once, no cost while scrolling. */
+  --shadow-card: 0 1px 2px rgb(59 46 40 / 6%), 0 8px 24px -12px rgb(59 46 40 / 22%);
+  --shadow-lift: 0 2px 4px rgb(59 46 40 / 8%), 0 16px 32px -14px rgb(59 46 40 / 32%);
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --font-body:
     'Avenir Next', 'Century Gothic', 'Questrial', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
@@ -26,10 +33,22 @@
 
 body {
   margin: 0;
-  background: var(--color-bg);
+  background:
+    radial-gradient(70rem 28rem at 50% -8rem, #fffaf1 0%, rgb(255 250 241 / 0%) 70%),
+    var(--color-bg);
+  background-repeat: no-repeat;
   color: var(--color-text);
   font-family: var(--font-body);
   line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* A short fade on each page: opacity only, so it never triggers layout. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Headings follow the posters: wide, uppercase, geometric. */
@@ -39,6 +58,18 @@ h2 {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   line-height: 1.2;
+}
+
+/* Page titles in a refined serif (system fonts: nothing to download). */
+h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+::selection {
+  background: var(--color-brand);
+  color: #fff;
 }
 
 h3 {
@@ -52,6 +83,26 @@ a {
 :focus-visible {
   outline: 3px solid var(--color-brand-deep);
   outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--color-brand);
+}
+
+input:focus-visible,
+select:focus-visible {
+  border-color: var(--color-brand-deep);
+  outline: 3px solid rgb(152 121 106 / 35%);
+  outline-offset: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

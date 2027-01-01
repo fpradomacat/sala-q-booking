@@ -3,15 +3,25 @@
 }
 
 .session {
-  padding: 0.75rem;
+  min-width: 0;
+  padding: 0.875rem 0.625rem;
   border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-brand);
   border-radius: var(--radius);
   background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   text-align: center;
+  transition: transform 0.18s ease-out;
+}
+
+.session:hover {
+  transform: translateY(-2px);
 }
 
 .session--cancelled {
+  border-top-color: var(--color-border);
   background: transparent;
+  box-shadow: none;
   color: var(--color-muted);
 }
 
@@ -31,7 +41,9 @@
 
 .session__name {
   margin: 0.25rem 0 !important;
-  font-size: 0.95rem;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  overflow-wrap: break-word;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -82,6 +94,7 @@ a {
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 0.15s;
 }
 
 button:disabled {
@@ -91,7 +104,7 @@ button:disabled {
 
 .session__primary {
   border-color: var(--color-brand-deep);
-  background: var(--color-brand-deep);
+  background: linear-gradient(180deg, #6a5042, var(--color-brand-deep));
   color: var(--color-cream);
 }
 

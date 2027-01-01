@@ -30,12 +30,17 @@
   text-transform: uppercase;
 }
 
+.console__menu a {
+  border-radius: var(--radius) var(--radius) 0 0;
+  transition: background-color 0.15s;
+}
+
 .console__menu a:hover {
   background: var(--color-accent-soft);
 }
 
 .console__link--active {
-  border-bottom-color: var(--color-brand-deep) !important;
+  border-bottom-color: var(--color-gold) !important;
   background: var(--color-accent-soft);
 }
 
@@ -66,6 +71,6 @@
   }
 
   .console__link--active {
-    border-right-color: var(--color-brand-deep) !important;
+    border-right-color: var(--color-gold) !important;
   }
 }
