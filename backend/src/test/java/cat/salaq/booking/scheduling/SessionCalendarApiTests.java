@@ -1,5 +1,6 @@
 package cat.salaq.booking.scheduling;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
  * End-to-end through HTTP, use cases and a real PostgreSQL (Testcontainers).
  * Each test rolls back, so they do not affect one another.
  */
+@IntegrationTest
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

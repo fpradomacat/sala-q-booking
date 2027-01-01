@@ -1,5 +1,6 @@
 package cat.salaq.booking;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  *
  * <p>Lives in the root test package because it crosses the identity and scheduling modules.
  */
+@IntegrationTest
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

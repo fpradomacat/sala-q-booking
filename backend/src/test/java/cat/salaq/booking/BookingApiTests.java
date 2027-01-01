@@ -1,5 +1,6 @@
 package cat.salaq.booking;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,6 +29,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * The booking journey over HTTP, from an admin scheduling a session to clients booking,
  * waiting, cancelling and being promoted. Crosses identity, scheduling and booking.
  */
+@IntegrationTest
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

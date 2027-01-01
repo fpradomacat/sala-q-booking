@@ -32,6 +32,8 @@ docs/       vision, domain, ADRs
 - Plan first for anything non-trivial; ask before introducing a new dependency.
 - Domain code must be unit-testable without Spring or a database.
 - Tests assert behaviour, not implementation. Concurrency rules need a real concurrent test.
+- Any test that needs the database or the Spring context carries `@IntegrationTest` (it then runs
+  only in CI); everything else must stay a fast unit test.
 - Any significant architectural decision gets an ADR in `docs/adr/`.
 - Never commit secrets; configuration comes from environment variables. The app needs
   `JWT_SECRET` (32+ characters) to start; `ADMIN_EMAIL`/`ADMIN_PASSWORD` create the first admin.
@@ -42,8 +44,10 @@ docs/       vision, domain, ADRs
 Backend (run from `backend/`, needs JDK 21 and `JAVA_HOME`; use the Maven wrapper, not a global Maven):
 
 ```
-./mvnw test -Dtest=ModularityTests   # module boundaries, no Docker needed
-./mvnw verify                        # full build; integration tests need Docker (Testcontainers)
+./mvnw test                          # fast: unit tests only (~30 s, no Docker). The default, always
+./mvnw test -Dtest=ModularityTests   # module boundaries only
+./mvnw verify -Pintegration          # everything, incl. tests tagged @IntegrationTest (database,
+                                     # Spring context, concurrency; needs Docker). CI runs this; do not run it locally
 ```
 
 Whole stack (repository root, needs Docker): `docker compose up --build` serves the app on

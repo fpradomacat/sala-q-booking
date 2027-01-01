@@ -108,6 +108,30 @@
   cursor: progress;
 }
 
+/* Text and links sit apart from the fields above and the button below. */
+.auth p {
+  margin: 0 0 1rem;
+  line-height: 1.5;
+}
+
 .auth__switch {
-  margin-bottom: 0;
+  margin: 0 0 1.5rem;
+  font-size: 0.9375rem;
+}
+
+/* The link that follows the last field, e.g. "forgot your password?", belongs to the field. */
+.auth__field + .auth__switch {
+  margin-top: 0;
+  text-align: right;
+}
+
+/* The line after the form ("no account yet?") is the way out, so it gets room and centre. */
+.auth form + .auth__switch,
+.auth__switch:last-child {
+  margin: 1.75rem 0 0;
+  text-align: center;
+}
+
+.auth a {
+  padding-block: 0.25rem;
 }

@@ -1,5 +1,6 @@
 package cat.salaq.booking;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -36,6 +37,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * nothing is, clashes are reported by date, and two requests racing for the same room and time
  * can never both win.
  */
+@IntegrationTest
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

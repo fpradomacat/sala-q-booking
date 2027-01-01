@@ -1,5 +1,6 @@
 package cat.salaq.booking.scheduling.infrastructure.demo;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import cat.salaq.booking.TestcontainersConfiguration;
@@ -13,6 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+@IntegrationTest
 @SpringBootTest
 @ActiveProfiles("demo")
 @Import(TestcontainersConfiguration.class)

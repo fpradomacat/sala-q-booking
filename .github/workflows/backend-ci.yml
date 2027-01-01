@@ -34,7 +34,7 @@ jobs:
 
       # Docker is preinstalled on the runner, so Testcontainers works here.
       - name: Verify
-        run: ./mvnw --batch-mode --no-transfer-progress verify
+        run: ./mvnw --batch-mode --no-transfer-progress verify -Pintegration
 
       - name: Upload test reports
         if: failure()

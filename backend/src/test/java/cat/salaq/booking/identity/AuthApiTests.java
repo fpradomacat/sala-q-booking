@@ -1,5 +1,6 @@
 package cat.salaq.booking.identity;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -38,6 +39,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * Registration, login and access control, end to end over HTTP against a real
  * PostgreSQL. Each test uses its own e-mail, so tests do not interfere.
  */
+@IntegrationTest
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
