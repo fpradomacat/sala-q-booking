@@ -57,11 +57,11 @@ class IdentityDomainTest {
     @Test
     void selfRegistrationAlwaysCreatesAClientWithConsent() {
         var user =
-                User.register(new Email("ana@example.com"), " Ana ", "Test", "  ", "{hash}", CONSENT, NOW);
+                User.register(new Email("ana@example.com"), " Ana ", "Test", " 600123123 ", "{hash}", CONSENT, NOW);
 
         assertThat(user.role()).isEqualTo(Role.CLIENT);
         assertThat(user.displayName()).isEqualTo("Ana Test");
-        assertThat(user.phone()).isNull();
+        assertThat(user.phone()).isEqualTo("600123123");
         assertThat(user.consent()).isEqualTo(CONSENT);
         assertThat(user.createdAt()).isEqualTo(NOW);
     }
@@ -69,7 +69,7 @@ class IdentityDomainTest {
     @Test
     void selfRegistrationWithoutConsentIsRejected() {
         assertThatThrownBy(
-                        () -> User.register(new Email("ana@example.com"), "Ana", "Test", null, "{hash}", null, NOW))
+                        () -> User.register(new Email("ana@example.com"), "Ana", "Test", "600123123", "{hash}", null, NOW))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -78,7 +78,7 @@ class IdentityDomainTest {
         assertThatThrownBy(
                         () ->
                                 User.register(
-                                        new Email("ana@example.com"), "   ", "Test", null, "{hash}", CONSENT, NOW))
+                                        new Email("ana@example.com"), "   ", "Test", "600123123", "{hash}", CONSENT, NOW))
                 .isInstanceOf(RuleViolationException.class);
     }
 
@@ -100,17 +100,38 @@ class IdentityDomainTest {
         var email = new Email("ana@example.com");
         for (var missing : new String[] {null, "", "  "}) {
             org.assertj.core.api.Assertions.assertThatThrownBy(
-                            () -> User.register(email, "Ana", missing, null, "{hash}", CONSENT, NOW))
+                            () -> User.register(email, "Ana", missing, "600123123", "{hash}", CONSENT, NOW))
                     .isInstanceOf(RuleViolationException.class);
             org.assertj.core.api.Assertions.assertThatThrownBy(
-                            () -> User.createdByAdmin(email, "Ana", missing, null, "{hash}", Role.CLIENT, NOW))
+                            () -> User.createdByAdmin(email, "Ana", missing, "600123123", "{hash}", Role.CLIENT, NOW))
                     .isInstanceOf(RuleViolationException.class);
         }
 
-        var user = User.register(email, " Ana ", " García López ", null, "{hash}", CONSENT, NOW);
+        var user = User.register(email, " Ana ", " García López ", "600123123", "{hash}", CONSENT, NOW);
 
         assertThat(user.firstName()).isEqualTo("Ana");
         assertThat(user.lastName()).isEqualTo("García López");
         assertThat(user.displayName()).isEqualTo("Ana García López");
+    }
+
+    @Test
+    void thePhoneIsRequiredForNewAccountsAndProfileEdits() {
+        var email = new Email("ana@example.com");
+        for (var missing : new String[] {null, "", "  "}) {
+            assertThatThrownBy(() -> User.register(email, "Ana", "García", missing, "{hash}", CONSENT, NOW))
+                    .isInstanceOf(RuleViolationException.class);
+            assertThatThrownBy(() -> User.createdByAdmin(email, "Ana", "García", missing, "{hash}", Role.CLIENT, NOW))
+                    .isInstanceOf(RuleViolationException.class);
+        }
+        var user = User.register(email, "Ana", "García", "600123123", "{hash}", CONSENT, NOW);
+
+        assertThatThrownBy(() -> user.withDetails("Ana", "García", " ")).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> user.withDetails("Ana", "", "600123123")).isInstanceOf(RuleViolationException.class);
+        var edited = user.withDetails(" Anna ", " Pérez Soler ", " 611222333 ");
+
+        assertThat(edited.displayName()).isEqualTo("Anna Pérez Soler");
+        assertThat(edited.phone()).isEqualTo("611222333");
+        assertThat(edited.id()).isEqualTo(user.id());
+        assertThat(edited.email()).isEqualTo(user.email());
     }
 }

@@ -147,7 +147,7 @@ class AuthApiTests {
                                     go.await();
                                     try {
                                         registerUser.register(
-                                                new RegisterUserCommand(email, "Ana", "Test", null, PASSWORD, true));
+                                                new RegisterUserCommand(email, "Ana", "Test", "600123123", PASSWORD, true));
                                         return true;
                                     } catch (EmailAlreadyRegisteredException duplicate) {
                                         return false;
@@ -331,5 +331,42 @@ class AuthApiTests {
     private static String sha256Hex(String value) throws Exception {
         return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
                 .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void registrationWithoutAPhoneIsRejected() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"%s\",\"firstName\":\"Ana\",\"lastName\":\"García\",\"phone\":\"  \",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}"
+                                .formatted(uniqueEmail(), PASSWORD)))
+                .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void aSignedInPersonEditsTheirNameAndPhoneButNotTheEmail() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+        var token = loginToken(email);
+        var put = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me")
+                .contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(put.content("{\"firstName\":\"A\",\"lastName\":\"B\",\"phone\":\"1\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Anna\",\"lastName\":\"Pérez Soler\",\"phone\":\"  \"}"))
+                .andExpect(status().is4xxClientError());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Anna\",\"lastName\":\"Pérez Soler\",\"phone\":\"611222333\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.displayName").value("Anna Pérez Soler"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.phone").value("611222333"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.email").value(email));
     }
 }

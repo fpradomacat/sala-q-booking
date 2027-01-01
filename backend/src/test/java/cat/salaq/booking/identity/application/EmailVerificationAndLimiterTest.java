@@ -45,7 +45,7 @@ class EmailVerificationAndLimiterTest {
     void registeringCreatesAnUnverifiedClientAndAsksForTheEmail() {
         var verification = verification();
         var id = new RegisterUserService(users, hasher, clock, verification)
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
 
         assertThat(users.stored.get(id).emailVerified()).isFalse();
         assertThat(events).hasSize(1);
@@ -56,7 +56,7 @@ class EmailVerificationAndLimiterTest {
     void theLinkVerifiesTheAccountOnceAndOnlyOnce() {
         var verification = verification();
         var id = new RegisterUserService(users, hasher, clock, verification)
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
         var token = lastToken();
 
         verification.verify(token);
@@ -69,7 +69,7 @@ class EmailVerificationAndLimiterTest {
     void anUnknownOrExpiredLinkIsRejected() {
         var verification = verification();
         new RegisterUserService(users, hasher, clock, verification)
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
         var token = lastToken();
 
         assertThatThrownBy(() -> verification.verify("nonsense")).isInstanceOf(InvalidVerificationTokenException.class);
@@ -81,7 +81,7 @@ class EmailVerificationAndLimiterTest {
     void resendingIsLimitedToOneAMinuteAndReplacesTheOldLink() {
         var verification = verification();
         var id = new RegisterUserService(users, hasher, clock, verification)
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
         var first = lastToken();
 
         assertThatThrownBy(() -> verification.resend(id)).isInstanceOf(TooManyAttemptsException.class);
@@ -97,14 +97,14 @@ class EmailVerificationAndLimiterTest {
     @Test
     void anAdminCreatedAccountIsVerifiedFromTheStartAndSendsNoEmail() {
         var id = new CreateUserByAdminService(users, hasher, clock)
-                .create("staff@example.com", "Staff", "Member", null, PASSWORD, Role.INSTRUCTOR);
+                .create("staff@example.com", "Staff", "Member", "600123123", PASSWORD, Role.INSTRUCTOR);
 
         var user = users.stored.get(id);
         assertThat(user.emailVerified()).isTrue();
         assertThat(user.role()).isEqualTo(Role.INSTRUCTOR);
         assertThat(events).isEmpty();
         assertThatThrownBy(() -> new CreateUserByAdminService(users, hasher, clock)
-                        .create("STAFF@example.com", "Again", "Member", null, PASSWORD, Role.CLIENT))
+                        .create("STAFF@example.com", "Again", "Member", "600123123", PASSWORD, Role.CLIENT))
                 .isInstanceOf(EmailAlreadyRegisteredException.class);
     }
 
@@ -120,7 +120,7 @@ class EmailVerificationAndLimiterTest {
         var limiter = new LoginAttemptLimiter(clock);
         var login = new LoginService(users, hasher, new IdentityFakes.Tokens(), limiter);
         new RegisterUserService(users, hasher, clock, verification())
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
 
         for (int i = 0; i < 5; i++) {
             assertThatThrownBy(() -> login.login(new LoginCommand("ana@example.com", "wrong-password-here")))
@@ -166,7 +166,7 @@ class EmailVerificationAndLimiterTest {
     @Test
     void changingThePasswordNeedsTheCurrentOneAndTheNewOneMustBeStrongEnough() {
         var id = new RegisterUserService(users, hasher, clock, verification())
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
         var change = new ChangePasswordService(users, hasher, new LoginAttemptLimiter(clock));
 
         assertThatThrownBy(() -> change.change(id, "wrong-current-password", "another-long-password"))
@@ -184,7 +184,7 @@ class EmailVerificationAndLimiterTest {
     @Test
     void guessingTheCurrentPasswordIsLimited() {
         var id = new RegisterUserService(users, hasher, clock, verification())
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
         var change = new ChangePasswordService(users, hasher, new LoginAttemptLimiter(clock));
         for (int i = 0; i < 5; i++) {
             assertThatThrownBy(() -> change.change(id, "wrong-current-password", "another-long-password"))

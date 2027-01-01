@@ -112,6 +112,7 @@ describe('UsersPage', () => {
     fill('#new-first', 'Nou');
     fill('#new-last', 'Test');
     fill('#new-email', 'nou@example.com');
+    fill('#new-phone', ' 611222333 ');
     fill('#new-password', 'a-long-password');
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
 
@@ -121,6 +122,7 @@ describe('UsersPage', () => {
       email: 'nou@example.com',
       firstName: 'Nou',
       lastName: 'Test',
+      phone: '611222333',
       password: 'a-long-password',
       role: 'CLIENT',
     });

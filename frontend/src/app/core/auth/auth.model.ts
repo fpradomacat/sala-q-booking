@@ -20,11 +20,18 @@ export interface TokenResponse {
   readonly expiresInSeconds: number;
 }
 
+/** What a signed-in person may correct about themselves. */
+export interface ProfileDetails {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly phone: string;
+}
+
 export interface RegisterRequest {
   readonly email: string;
   readonly firstName: string;
   readonly lastName: string;
-  readonly phone?: string;
+  readonly phone: string;
   readonly password: string;
   readonly acceptsPrivacyPolicy: boolean;
 }

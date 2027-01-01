@@ -32,7 +32,7 @@ class RoleManagementServicesTest {
         new BootstrapAdminService(users, hasher, clock).ensureAdmin("admin@example.com", PASSWORD);
         admin = users.stored.values().iterator().next().id();
         ana = new RegisterUserService(users, hasher, clock, IdentityFakes.verification(users, clock))
-                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", "600123123", PASSWORD, true));
     }
 
     @Test

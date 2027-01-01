@@ -102,6 +102,7 @@ describe('AuthService', () => {
         email: 'ana@example.com',
         firstName: 'Ana',
         lastName: 'Test',
+        phone: '600123123',
         password: 'a-long-enough-pw',
         acceptsPrivacyPolicy: true,
       })

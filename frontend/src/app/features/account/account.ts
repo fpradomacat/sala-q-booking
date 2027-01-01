@@ -21,6 +21,52 @@ export class Account {
   private readonly router = inject(Router);
   private readonly api = inject(AuthApi);
 
+  protected readonly detailsForm = inject(NonNullableFormBuilder).group({
+    firstName: [
+      this.auth.user()?.firstName ?? '',
+      [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)],
+    ],
+    lastName: [
+      this.auth.user()?.lastName ?? '',
+      [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)],
+    ],
+    phone: [
+      this.auth.user()?.phone ?? '',
+      [Validators.required, Validators.pattern(/\S/), Validators.maxLength(30)],
+    ],
+  });
+  protected readonly savingDetails = signal(false);
+  protected readonly detailsMessage = signal<TranslationKey | null>(null);
+  protected readonly detailsError = signal<TranslationKey | null>(null);
+
+  protected saveDetails(): void {
+    if (this.detailsForm.invalid || this.savingDetails()) {
+      this.detailsForm.markAllAsTouched();
+      return;
+    }
+    this.savingDetails.set(true);
+    this.detailsMessage.set(null);
+    this.detailsError.set(null);
+    const { firstName, lastName, phone } = this.detailsForm.getRawValue();
+    this.api
+      .updateProfile({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone.trim(),
+      })
+      .subscribe({
+        next: (user) => {
+          this.savingDetails.set(false);
+          this.auth.user.set(user);
+          this.detailsMessage.set('profileSaved');
+        },
+        error: () => {
+          this.savingDetails.set(false);
+          this.detailsError.set('errorGeneric');
+        },
+      });
+  }
+
   protected readonly passwordForm = inject(NonNullableFormBuilder).group({
     current: ['', Validators.required],
     next: ['', [Validators.required, Validators.minLength(10)]],

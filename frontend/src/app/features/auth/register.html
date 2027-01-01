@@ -54,8 +54,11 @@
     </div>
 
     <div class="auth__field">
-      <label for="reg-phone">{{ i18n.t('phoneOptional') }}</label>
+      <label for="reg-phone">{{ i18n.t('phone') }}</label>
       <input id="reg-phone" type="tel" formControlName="phone" autocomplete="tel" />
+      @if (form.controls.phone.touched && form.controls.phone.invalid) {
+        <span class="auth__error">{{ i18n.t('errorRequired') }}</span>
+      }
     </div>
 
     <div class="auth__field">

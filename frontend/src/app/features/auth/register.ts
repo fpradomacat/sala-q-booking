@@ -31,7 +31,7 @@ export class Register {
     ],
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
-    phone: ['', [Validators.maxLength(30)]],
+    phone: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(30)]],
     password: [
       '',
       [
@@ -53,7 +53,7 @@ export class Register {
     this.submitting.set(true);
     this.error.set(null);
     const { phone, ...rest } = this.form.getRawValue();
-    this.auth.register({ ...rest, ...(phone.trim() ? { phone: phone.trim() } : {}) }).subscribe({
+    this.auth.register({ ...rest, phone: phone.trim() }).subscribe({
       next: () => void this.router.navigateByUrl('/'),
       error: (failure: unknown) => {
         this.submitting.set(false);

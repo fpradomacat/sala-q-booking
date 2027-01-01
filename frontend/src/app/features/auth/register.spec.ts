@@ -39,7 +39,7 @@ describe('Register', () => {
     type('#reg-first', values.first ?? 'Ana');
     type('#reg-last', values.last ?? 'García');
     type('#reg-email', values.email ?? 'ana@example.com');
-    type('#reg-phone', values.phone ?? '');
+    type('#reg-phone', values.phone ?? '600123123');
     type('#reg-password', values.password ?? 'a-long-enough-pw');
     const consent = root.querySelector<HTMLInputElement>('#reg-consent')!;
     consent.checked = values.consent ?? true;
@@ -80,7 +80,7 @@ describe('Register', () => {
     http.expectNone('/api/auth/register');
   });
 
-  it('registers, signs in and goes home; a blank phone is not sent', () => {
+  it('registers, signs in and goes home', () => {
     const { root, navigate } = setup();
     fill(root, {});
 
@@ -90,6 +90,7 @@ describe('Register', () => {
       email: 'ana@example.com',
       firstName: 'Ana',
       lastName: 'García',
+      phone: '600123123',
       password: 'a-long-enough-pw',
       acceptsPrivacyPolicy: true,
     });
@@ -103,7 +104,7 @@ describe('Register', () => {
       firstName: 'Ana',
       lastName: 'García',
       displayName: 'Ana García',
-      phone: null,
+      phone: '600123123',
       emailVerified: true,
       role: 'CLIENT',
     });
@@ -111,7 +112,14 @@ describe('Register', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
-  it('sends the phone when given', () => {
+  it('does not send the form without a phone', () => {
+    const { root } = setup();
+    fill(root, { phone: '   ' });
+    submit(root);
+    http.expectNone('/api/auth/register');
+  });
+
+  it('sends the phone trimmed', () => {
     const { root } = setup();
     fill(root, { phone: ' 600123123 ' });
 

@@ -64,7 +64,7 @@ export class UsersPage {
     email: ['', [Validators.required, Validators.email]],
     firstName: ['', [Validators.required, Validators.maxLength(100)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
-    phone: [''],
+    phone: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(30)]],
     password: ['', [Validators.required, Validators.minLength(10)]],
     role: ['CLIENT' as Role, Validators.required],
   });
@@ -84,7 +84,7 @@ export class UsersPage {
     this.submitting.set(true);
     this.createError.set(null);
     const { phone, ...rest } = this.newForm.getRawValue();
-    this.api.createUser({ ...rest, ...(phone.trim() ? { phone: phone.trim() } : {}) }).subscribe({
+    this.api.createUser({ ...rest, phone: phone.trim() }).subscribe({
       next: () => {
         this.submitting.set(false);
         this.creating.set(false);
