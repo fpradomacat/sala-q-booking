@@ -63,7 +63,7 @@
             {{ i18n.t(mine.status === 'CONFIRMED' ? 'cancelBooking' : 'leaveWaitlist') }}
           </button>
         }
-      } @else {
+      } @else if (!leads()) {
         <button
           type="button"
           class="session__primary"

@@ -17,22 +17,15 @@
 
   <div class="field">
     <label for="sch-activity">{{ i18n.t('activity') }}</label>
-    <input
-      id="sch-activity"
-      type="text"
-      maxlength="100"
-      autocomplete="off"
-      list="sch-activity-options"
-      formControlName="activityName"
-      aria-describedby="sch-activity-hint"
-    />
-    <datalist id="sch-activity-options">
+    <select id="sch-activity" formControlName="activityId">
+      <option value="">
+        {{ i18n.t(!proposal() && !chosenInstructor() ? 'chooseInstructorFirst' : 'choose') }}
+      </option>
       @for (activity of choices(); track activity.id) {
-        <option [value]="activity.name"></option>
+        <option [value]="activity.id">{{ activity.name }}</option>
       }
-    </datalist>
-    <span class="hint" id="sch-activity-hint">{{ i18n.t('activityNameHint') }}</span>
-    @if (form.controls.activityName.touched && form.controls.activityName.invalid) {
+    </select>
+    @if (form.controls.activityId.touched && form.controls.activityId.invalid) {
       <span class="error">{{ i18n.t('errorRequired') }}</span>
     }
   </div>
@@ -65,15 +58,6 @@
       <input id="sch-time" type="time" formControlName="time" />
       @if (form.controls.time.touched && form.controls.time.invalid) {
         <span class="error">{{ i18n.t('errorRequired') }}</span>
-      }
-    </div>
-    <div class="field">
-      <label for="sch-end-time">{{ i18n.t('endTime') }}</label>
-      <input id="sch-end-time" type="time" formControlName="endTime" />
-      @if (form.controls.endTime.touched && form.controls.endTime.invalid) {
-        <span class="error">{{ i18n.t('errorRequired') }}</span>
-      } @else if (endBeforeStart()) {
-        <span class="error">{{ i18n.t('errorEndBeforeStart') }}</span>
       }
     </div>
     <div class="field">

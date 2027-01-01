@@ -273,11 +273,7 @@ const ca = {
   photoPreview: 'Vista prèvia de la foto',
   photoPreviewHint:
     'Així es veurà la teva foto. Desa-la per confirmar-ho o cancel·la per triar-ne una altra.',
-  activityNameHint:
-    'Escriu el nom. Si ja tens una activitat amb aquest nom, es reutilitza; si no, es crea.',
-  endTime: 'Fi',
   startTimeShort: 'Inici',
-  errorEndBeforeStart: "L'hora de fi ha de ser posterior a la d'inici.",
   repeatEndsNever: 'Mai (fins que es cancel·li)',
   instructionsHintLinks:
     "S'envien per correu a cada persona quan la seva plaça queda confirmada. Pots afegir enllaços.",
@@ -579,11 +575,7 @@ const es: Record<TranslationKey, string> = {
   photoSave: 'Guardar la foto',
   photoPreview: 'Vista previa de la foto',
   photoPreviewHint: 'Así se verá tu foto. Guárdala para confirmar o cancela para elegir otra.',
-  activityNameHint:
-    'Escribe el nombre. Si ya tienes una actividad con ese nombre se reutiliza; si no, se crea.',
-  endTime: 'Fin',
   startTimeShort: 'Inicio',
-  errorEndBeforeStart: 'La hora de fin debe ser posterior a la de inicio.',
   repeatEndsNever: 'Nunca (hasta que se cancele)',
   instructionsHintLinks:
     'Se envían por correo a cada persona cuando su plaza queda confirmada. Puedes añadir enlaces.',

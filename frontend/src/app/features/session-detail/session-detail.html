@@ -88,7 +88,7 @@
                 {{ i18n.t(booking.status === 'CONFIRMED' ? 'cancelBooking' : 'leaveWaitlist') }}
               </button>
             }
-          } @else {
+          } @else if (!leads()) {
             <button type="button" class="detail__primary" [disabled]="busy()" (click)="reserve()">
               {{ i18n.t(spotsLeft() === 0 ? 'joinWaitlist' : 'reserve') }}
             </button>

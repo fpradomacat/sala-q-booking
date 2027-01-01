@@ -6,6 +6,7 @@ import cat.salaq.booking.scheduling.SessionLookup;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -24,8 +25,10 @@ class BookingNoticeListener {
     private final UserDirectory users;
     private final SessionLookup sessions;
     private final EmailGateway gateway;
+    private final String classLink;
 
-    BookingNoticeListener(UserDirectory users, SessionLookup sessions, EmailGateway gateway) {
+    BookingNoticeListener(UserDirectory users, SessionLookup sessions, EmailGateway gateway, @Value("${salaq.public-url}") String publicUrl) {
+        this.classLink = (publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl) + "/class/";
         this.users = users;
         this.sessions = sessions;
         this.gateway = gateway;
@@ -55,6 +58,8 @@ class BookingNoticeListener {
                         person.get().language(),
                         session.get().activityName(),
                         session.get().startsAt(),
-                        session.get().instructions()));
+                        session.get().endsAt(),
+                        session.get().instructions(),
+                        classLink + notice.sessionId()));
     }
 }

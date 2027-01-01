@@ -44,6 +44,7 @@
                 [authenticated]="auth.isAuthenticated()"
                 [isAdmin]="auth.isAdmin()"
                 [canManage]="canManage(session)"
+                [leads]="leads(session)"
                 [busy]="busyId() === session.id"
                 [error]="errors()[session.id] ?? null"
                 (reserve)="reserve(session)"

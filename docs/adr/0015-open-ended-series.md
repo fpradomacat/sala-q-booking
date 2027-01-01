@@ -31,5 +31,4 @@ stop them. Asking for a number of sessions or a last date forced instructors to 
 - If the server is down at night, the next run catches up (it adds everything in range).
 - The calendar never shows more than six months of an open series; that is intended.
 - An instructor stops a series by cancelling "this and following" from its session.
-- Activities are typed by name: the server reuses the instructor's own activity with that name
-  (ignoring case) or creates one, and there is a single room, so requests no longer carry ids.
+- The single room is implied: requests no longer need a room id. The activity is still chosen from the instructor's own activities (a text field was tried and rolled back, because activities have their own CRUD).

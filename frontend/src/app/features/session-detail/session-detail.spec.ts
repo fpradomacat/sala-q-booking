@@ -51,9 +51,11 @@ describe('SessionDetail', () => {
     http.expectOne('/api/sessions/s1').flush(body, init);
     await tick();
     await tick();
+    await tick();
     http
       .match((r) => r.url === '/api/sessions/availability')
       .forEach((r) => r.flush([{ sessionId: 's1', confirmed: 2, waiting: 0 }]));
+    await tick();
     await tick();
     return fixture.nativeElement as HTMLElement;
   }

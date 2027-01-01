@@ -35,6 +35,7 @@ describe('SessionCard', () => {
     authenticated?: boolean;
     isAdmin?: boolean;
     canManage?: boolean;
+    leads?: boolean;
     busy?: boolean;
     error?: 'errorTooLate' | null;
   }): HTMLElement {
@@ -44,6 +45,7 @@ describe('SessionCard', () => {
     fixture.componentRef.setInput('authenticated', inputs.authenticated ?? true);
     fixture.componentRef.setInput('isAdmin', inputs.isAdmin ?? false);
     fixture.componentRef.setInput('canManage', inputs.canManage ?? false);
+    fixture.componentRef.setInput('leads', inputs.leads ?? false);
     fixture.componentRef.setInput('busy', inputs.busy ?? false);
     fixture.componentRef.setInput('error', inputs.error ?? null);
     fixture.detectChanges();
@@ -85,6 +87,12 @@ describe('SessionCard', () => {
 
     expect(buttons(root)[0].textContent).toContain('Reserva');
     expect(reserved).toHaveBeenCalledOnce();
+  });
+
+  it('does not offer booking to the person who leads the session', () => {
+    const root = render({ availability: counts(2), leads: true });
+
+    expect(buttons(root).some((b) => b.textContent!.includes('Reserva'))).toBe(false);
   });
 
   it('offers the waiting list when the session is full, and says how many wait', () => {

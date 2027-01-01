@@ -112,7 +112,8 @@ public class ScheduleSessionService {
                             activity.name(),
                             created.stream().map(Session::startsAt).toList(),
                             capacity,
-                            openEnded));
+                            openEnded,
+                            activity.duration()));
             return created.stream().map(Session::id).toList();
         }
         created.forEach(

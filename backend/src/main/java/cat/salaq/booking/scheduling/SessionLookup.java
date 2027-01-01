@@ -9,8 +9,15 @@ public interface SessionLookup {
 
     Optional<SessionInfo> find(UUID sessionId);
 
-    /** @param instructions special indications for the people who book; {@code null} when none */
-    record SessionInfo(String activityName, Instant startsAt, String instructions) {
+    /**
+     * @param instructions special indications for the people who book; {@code null} when none
+     * @param endsAt when the session ends (the start when it is not known)
+     */
+    record SessionInfo(String activityName, Instant startsAt, String instructions, Instant endsAt) {
+
+        public SessionInfo(String activityName, Instant startsAt, String instructions) {
+            this(activityName, startsAt, instructions, startsAt);
+        }
 
         public SessionInfo(String activityName, Instant startsAt) {
             this(activityName, startsAt, null);

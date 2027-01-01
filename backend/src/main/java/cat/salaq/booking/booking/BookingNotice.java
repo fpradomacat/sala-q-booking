@@ -12,6 +12,8 @@ public record BookingNotice(Kind kind, UUID sessionId, UUID clientId) {
     public enum Kind {
         /** The person booked and has a confirmed place. */
         BOOKED,
+        /** The session was full, so the person joined the waiting list. */
+        WAITLISTED,
         /** A place opened up and the person moved from the waiting list to confirmed. */
         PROMOTED_FROM_WAITLIST,
         /** The studio put the person in the session. */

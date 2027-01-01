@@ -68,6 +68,11 @@ export class SessionDetail {
     const confirmed = this.confirmed();
     return session && confirmed !== null ? Math.max(session.capacity - confirmed, 0) : null;
   });
+  /** Whoever leads the class does not book it. */
+  protected readonly leads = computed(() => {
+    const session = this.session.hasValue() ? this.session.value() : undefined;
+    return !!session && this.auth.user()?.id === session.instructorId;
+  });
   protected readonly open = computed(() => {
     const session = this.session.hasValue() ? this.session.value() : undefined;
     return !!session && !session.cancelled && session.startsAt.getTime() > Date.now();
