@@ -46,7 +46,9 @@ public class ChangeSessionCapacityService {
         var room = rooms.findById(session.roomId()).orElseThrow(() -> new NotFoundException("Room not found"));
         for (var target : targets) {
             sessions.save(target.withCapacity(newCapacity, room, clock.instant()));
-            events.publishEvent(new SessionCapacityChanged(target.id().value(), newCapacity));
+            if (target.status() == cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED) {
+                events.publishEvent(new SessionCapacityChanged(target.id().value(), newCapacity));
+            }
         }
     }
 }

@@ -31,8 +31,11 @@ public class CancelSessionService {
     public void cancel(SessionId id, SessionScope scope) {
         var session = sessions.findById(id).orElseThrow(() -> new NotFoundException("Session not found"));
         for (var target : scope.targets(sessions, session)) {
+            boolean wasPublic = target.status() == cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED;
             sessions.save(target.cancel(clock.instant()));
-            events.publishEvent(new SessionCancelled(target.id().value()));
+            if (wasPublic) {
+                events.publishEvent(new SessionCancelled(target.id().value()));
+            }
         }
     }
 }

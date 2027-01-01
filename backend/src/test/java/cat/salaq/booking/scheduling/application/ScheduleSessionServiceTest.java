@@ -258,4 +258,106 @@ class ScheduleSessionServiceTest {
                         .change(ids.get(1), "x", stranger, SessionScope.THIS_AND_FOLLOWING))
                 .isInstanceOf(ForbiddenException.class);
     }
+
+    // --- proposals ---------------------------------------------------------------------
+
+    private ResolveProposalService resolver() {
+        return new ResolveProposalService(sessions, activities, rooms, publishedEvents::add, Clock.fixed(NOW, ZoneOffset.UTC));
+    }
+
+    private static final cat.salaq.booking.scheduling.domain.SessionStatus PENDING =
+            cat.salaq.booking.scheduling.domain.SessionStatus.PENDING_APPROVAL;
+
+    @Test
+    void aProposalIsPendingKeepsTheInstructorsCapacityAndAnnouncesNothingToBooking() {
+        var ids = service.propose(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, 3, "Bring a mat",
+                new cat.salaq.booking.scheduling.domain.Recurrence(cat.salaq.booking.scheduling.domain.Recurrence.Kind.WEEKLY, 2, null)));
+
+        var created = ids.stream().map(sessions.stored::get).toList();
+        assertThat(created).extracting(cat.salaq.booking.scheduling.domain.Session::status).containsOnly(PENDING);
+        assertThat(created).extracting(cat.salaq.booking.scheduling.domain.Session::proposedBy).containsOnly(INSTRUCTOR);
+        assertThat(created).extracting(cat.salaq.booking.scheduling.domain.Session::capacity).containsOnly(3);
+        assertThat(publishedEvents).singleElement().isInstanceOf(cat.salaq.booking.scheduling.SessionsProposed.class);
+    }
+
+    @Test
+    void aPendingProposalAlreadyHoldsItsSlot() {
+        service.propose(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null));
+        var other = UUID.randomUUID();
+        instructors.add(other);
+
+        assertThatThrownBy(() -> service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), other, MONDAY_19, null)))
+                .isInstanceOf(SchedulingConflictException.class);
+    }
+
+    @Test
+    void confirmingASeriesPublishesEverySessionAndTellsTheInstructor() {
+        var ids = service.propose(series(room.id(), INSTRUCTOR, MONDAY_19, 3));
+        publishedEvents.clear();
+
+        resolver().confirm(ids.get(1)); // any session of the series decides all of them
+
+        assertThat(ids.stream().map(id -> sessions.stored.get(id).status()).toList())
+                .containsOnly(cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED);
+        assertThat(publishedEvents.stream().filter(SessionScheduled.class::isInstance)).hasSize(3);
+        assertThat(publishedEvents).anySatisfy(e -> assertThat(e).isEqualTo(
+                new cat.salaq.booking.scheduling.ProposalResolved(INSTRUCTOR, "Vinyasa Yoga",
+                        ids.stream().map(id -> sessions.stored.get(id).startsAt()).toList(), true, null)));
+    }
+
+    @Test
+    void rejectingNeedsAReasonFreesTheSlotAndTellsTheInstructorWhy() {
+        var ids = service.propose(series(room.id(), INSTRUCTOR, MONDAY_19, 2));
+        publishedEvents.clear();
+
+        assertThatThrownBy(() -> resolver().reject(ids.getFirst(), "  "))
+                .isInstanceOf(RuleViolationException.class);
+        resolver().reject(ids.getFirst(), "  Room is closed that week ");
+
+        assertThat(ids.stream().map(id -> sessions.stored.get(id)).toList())
+                .allSatisfy(s -> {
+                    assertThat(s.status()).isEqualTo(cat.salaq.booking.scheduling.domain.SessionStatus.REJECTED);
+                    assertThat(s.rejectionReason()).isEqualTo("Room is closed that week");
+                });
+        assertThat(publishedEvents).singleElement().isInstanceOfSatisfying(
+                cat.salaq.booking.scheduling.ProposalResolved.class,
+                e -> { assertThat(e.confirmed()).isFalse(); assertThat(e.reason()).isEqualTo("Room is closed that week"); });
+        // The slot is free again.
+        service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null));
+    }
+
+    @Test
+    void aDecidedProposalCannotBeDecidedAgain() {
+        var id = service.propose(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null)).getFirst();
+        resolver().confirm(id);
+
+        assertThatThrownBy(() -> resolver().reject(id, "late")).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> resolver().confirm(id)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void onlyTheProposerOrAnAdminCanWithdraw_andNobodyIsToldAboutBookings() {
+        var ids = service.propose(series(room.id(), INSTRUCTOR, MONDAY_19, 2));
+        publishedEvents.clear();
+
+        assertThatThrownBy(() -> resolver().withdraw(ids.getFirst(), new Requester(UUID.randomUUID(), false, true)))
+                .isInstanceOf(ForbiddenException.class);
+        resolver().withdraw(ids.getFirst(), new Requester(INSTRUCTOR, false, true));
+
+        assertThat(ids.stream().map(id -> sessions.stored.get(id).status()).toList())
+                .containsOnly(cat.salaq.booking.scheduling.domain.SessionStatus.CANCELLED);
+        assertThat(publishedEvents).isEmpty();
+    }
+
+    @Test
+    void proposalsNeverShowInThePublicListing() {
+        service.propose(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null));
+        var listing = new ListSessionsService(sessions, activities, new UserDirectory() {
+            public boolean isEmailVerified(UUID userId) { return true; }
+            public boolean canLeadSessions(UUID userId) { return true; }
+            public java.util.List<UserSummary> summaries(java.util.Collection<UUID> userIds) { return java.util.List.of(); }
+        }).list(NOW, NOW.plus(Duration.ofDays(30)));
+
+        assertThat(listing).isEmpty();
+    }
 }

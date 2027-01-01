@@ -5,6 +5,9 @@
       @if (auth.isStaff()) {
         <a routerLink="/agenda">{{ i18n.t('agenda') }}</a>
       }
+      @if (auth.isInstructor()) {
+        <a routerLink="/proposals">{{ i18n.t('myProposals') }}</a>
+      }
       @if (auth.isAdmin()) {
         <a routerLink="/admin">{{ i18n.t('admin') }}</a>
       }

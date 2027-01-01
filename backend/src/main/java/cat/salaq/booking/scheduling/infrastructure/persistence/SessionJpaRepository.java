@@ -19,17 +19,32 @@ interface SessionJpaRepository extends JpaRepository<SessionEntity, UUID> {
     @Query(
             """
             select s from SessionEntity s
-            where s.status = :status and s.startsAt < :to and s.endsAt > :from
+            where s.status in :status and s.startsAt < :to and s.endsAt > :from
               and (s.roomId = :room or s.instructorId = :instructor)
             order by s.startsAt
             """)
     List<SessionEntity> findOverlapping(
-            @Param("status") SessionStatus status,
+            @Param("status") List<SessionStatus> status,
             @Param("from") Instant from,
             @Param("to") Instant to,
             @Param("room") UUID room,
             @Param("instructor") UUID instructor);
 
-    List<SessionEntity> findBySeriesIdAndStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(
-            UUID seriesId, SessionStatus status, Instant from);
+    List<SessionEntity> findBySeriesIdAndStatusInAndStartsAtGreaterThanEqualOrderByStartsAtAsc(
+            UUID seriesId, List<SessionStatus> status, Instant from);
+
+    List<SessionEntity> findBySeriesIdAndStatusOrderByStartsAtAsc(UUID seriesId, SessionStatus status);
+
+    List<SessionEntity> findByStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(SessionStatus status, Instant from);
+
+    /** What an instructor proposed and has not seen approved: still pending, or turned down. */
+    @Query(
+            """
+            select s from SessionEntity s
+            where s.proposedBy = :instructor and s.startsAt >= :from
+              and s.status in (cat.salaq.booking.scheduling.domain.SessionStatus.PENDING_APPROVAL,
+                               cat.salaq.booking.scheduling.domain.SessionStatus.REJECTED)
+            order by s.startsAt
+            """)
+    List<SessionEntity> findProposals(@Param("instructor") UUID instructor, @Param("from") Instant from);
 }

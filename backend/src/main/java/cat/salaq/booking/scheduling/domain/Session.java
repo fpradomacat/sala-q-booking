@@ -25,7 +25,9 @@ public record Session(
         int capacity,
         SessionStatus status,
         String instructions,
-        UUID seriesId) {
+        UUID seriesId,
+        UUID proposedBy,
+        String rejectionReason) {
 
     private static final int MAX_INSTRUCTIONS_LENGTH = 2000;
 
@@ -39,7 +41,7 @@ public record Session(
             Duration duration,
             int capacity,
             SessionStatus status) {
-        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, null, null);
+        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, null, null, null, null);
     }
 
     /** A session that does not belong to a series. */
@@ -53,7 +55,22 @@ public record Session(
             int capacity,
             SessionStatus status,
             String instructions) {
-        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, instructions, null);
+        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, instructions, null, null, null);
+    }
+
+    /** A session that was not proposed by anybody. */
+    public Session(
+            SessionId id,
+            ActivityId activityId,
+            RoomId roomId,
+            UUID instructorId,
+            Instant startsAt,
+            Duration duration,
+            int capacity,
+            SessionStatus status,
+            String instructions,
+            UUID seriesId) {
+        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, instructions, seriesId, null, null);
     }
 
     public Session {
@@ -145,17 +162,69 @@ public record Session(
     }
 
     /**
+     * An instructor's proposal: like a scheduled session, but pending an administrator's decision and
+     * not public. The capacity is the instructor's own choice (never above the room maximum).
+     */
+    public static Session propose(
+            Activity activity,
+            Room room,
+            UUID instructorId,
+            Instant startsAt,
+            int capacity,
+            String instructions,
+            UUID seriesId,
+            Instant now) {
+        var scheduled = schedule(activity, room, instructorId, startsAt, capacity, instructions, seriesId, now);
+        return new Session(
+                scheduled.id(), scheduled.activityId(), scheduled.roomId(), instructorId, startsAt,
+                scheduled.duration(), capacity, SessionStatus.PENDING_APPROVAL, scheduled.instructions(),
+                seriesId, instructorId, null);
+    }
+
+    /** Makes a pending proposal public. */
+    public Session confirm(Instant now) {
+        requirePending();
+        if (!startsAt.isAfter(now)) {
+            throw new RuleViolationException("The proposed session has already started");
+        }
+        return with(SessionStatus.SCHEDULED, null);
+    }
+
+    /** Turns a pending proposal down; the reason is shown to the instructor. */
+    public Session reject(String reason) {
+        requirePending();
+        var text = reason == null ? "" : reason.strip();
+        if (text.isEmpty()) {
+            throw new RuleViolationException("Say why the proposal is rejected");
+        }
+        if (text.length() > 500) {
+            throw new RuleViolationException("The reason is too long");
+        }
+        return with(SessionStatus.REJECTED, text);
+    }
+
+    private void requirePending() {
+        if (status != SessionStatus.PENDING_APPROVAL) {
+            throw new RuleViolationException("The session is not waiting for approval");
+        }
+    }
+
+    private Session with(SessionStatus newStatus, String reason) {
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, newStatus, instructions, seriesId, proposedBy, reason);
+    }
+
+    /**
      * Cancels the session. Only sessions that have not started can be cancelled, and
      * only once.
      */
     public Session cancel(Instant now) {
-        if (status == SessionStatus.CANCELLED) {
+        if (status == SessionStatus.CANCELLED || status == SessionStatus.REJECTED) {
             throw new RuleViolationException("The session is already cancelled");
         }
         if (!startsAt.isAfter(now)) {
             throw new RuleViolationException("A session that has already started cannot be cancelled");
         }
-        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED, instructions, seriesId);
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED, instructions, seriesId, proposedBy, rejectionReason);
     }
 
     /**
@@ -163,7 +232,7 @@ public record Session(
      * only while the session is still ahead.
      */
     public Session withCapacity(int newCapacity, Room room, Instant now) {
-        if (status == SessionStatus.CANCELLED) {
+        if (status == SessionStatus.CANCELLED || status == SessionStatus.REJECTED) {
             throw new RuleViolationException("The session is cancelled");
         }
         if (!startsAt.isAfter(now)) {
@@ -176,18 +245,18 @@ public record Session(
             throw new RuleViolationException(
                     "Capacity %d exceeds the room maximum of %d".formatted(newCapacity, room.maxCapacity()));
         }
-        return new Session(id, activityId, roomId, instructorId, startsAt, duration, newCapacity, status, instructions, seriesId);
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, newCapacity, status, instructions, seriesId, proposedBy, rejectionReason);
     }
 
     /** The same session with other special indications (or none, with {@code null}). */
     public Session withInstructions(String newInstructions, Instant now) {
-        if (status == SessionStatus.CANCELLED) {
+        if (status == SessionStatus.CANCELLED || status == SessionStatus.REJECTED) {
             throw new RuleViolationException("The session is cancelled");
         }
         if (!startsAt.isAfter(now)) {
             throw new RuleViolationException("A session that has already started cannot be changed");
         }
-        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, newInstructions, seriesId);
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, newInstructions, seriesId, proposedBy, rejectionReason);
     }
 
     public Instant endsAt() {

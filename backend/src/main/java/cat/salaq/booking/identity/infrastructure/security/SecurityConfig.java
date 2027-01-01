@@ -51,6 +51,8 @@ class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers("/api/admin/**")
                                         .hasRole("ADMIN")
+                                        .requestMatchers("/api/instructor/**")
+                                        .hasRole("INSTRUCTOR")
                                         .requestMatchers("/api/**")
                                         .authenticated()
                                         .anyRequest()

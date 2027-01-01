@@ -1,6 +1,7 @@
 package cat.salaq.booking.scheduling.application;
 
 import cat.salaq.booking.scheduling.domain.SessionId;
+import cat.salaq.booking.scheduling.domain.SessionStatus;
 import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.identity.UserSummary;
 import java.util.List;
@@ -23,7 +24,10 @@ public class GetSessionService {
     }
 
     public SessionSummary get(SessionId id) {
-        var session = sessions.findById(id).orElseThrow(() -> new NotFoundException("Session not found"));
+        var session =
+                sessions.findById(id)
+                        .filter(s -> s.status() == SessionStatus.SCHEDULED || s.status() == SessionStatus.CANCELLED)
+                        .orElseThrow(() -> new NotFoundException("Session not found"));
         var activity =
                 activities.findAllById(List.of(session.activityId())).stream()
                         .findFirst()

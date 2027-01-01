@@ -2,6 +2,7 @@ package cat.salaq.booking.scheduling.application;
 
 import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.scheduling.SessionScheduled;
+import cat.salaq.booking.scheduling.SessionsProposed;
 import cat.salaq.booking.scheduling.domain.Activity;
 import cat.salaq.booking.scheduling.domain.Room;
 import cat.salaq.booking.scheduling.domain.RuleViolationException;
@@ -60,6 +61,20 @@ public class ScheduleSessionService {
      */
     @Transactional
     public List<SessionId> scheduleAll(ScheduleSessionCommand command) {
+        return create(command, false);
+    }
+
+    /**
+     * An instructor proposes a session or series: it is stored as pending (holding its slot, with
+     * the same conflict rules) and an administrator is told. Nothing is announced to the booking
+     * module until it is confirmed.
+     */
+    @Transactional
+    public List<SessionId> propose(ScheduleSessionCommand command) {
+        return create(command, true);
+    }
+
+    private List<SessionId> create(ScheduleSessionCommand command, boolean proposal) {
         Activity activity =
                 activities
                         .findById(command.activityId())
@@ -79,19 +94,21 @@ public class ScheduleSessionService {
                 starts.stream()
                         .map(
                                 startsAt ->
-                                        Session.schedule(
-                                                activity,
-                                                room,
-                                                command.instructorId(),
-                                                startsAt,
-                                                capacity,
-                                                command.instructions(),
-                                                seriesId,
-                                                now))
+                                        (proposal ? Session.propose(activity, room, command.instructorId(), startsAt, capacity, command.instructions(), seriesId, now)
+                                                : Session.schedule(activity, room, command.instructorId(), startsAt, capacity, command.instructions(), seriesId, now)))
                         .toList();
         rejectClashes(created, room, command.instructorId());
 
         sessions.saveAll(created);
+        if (proposal) {
+            events.publishEvent(
+                    new SessionsProposed(
+                            command.instructorId(),
+                            activity.name(),
+                            created.stream().map(Session::startsAt).toList(),
+                            capacity));
+            return created.stream().map(Session::id).toList();
+        }
         created.forEach(
                 session ->
                         events.publishEvent(

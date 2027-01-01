@@ -16,6 +16,11 @@ public interface UserDirectory {
     /** True when the user exists and has confirmed their e-mail address (or never needed to). */
     boolean isEmailVerified(UUID userId);
 
+    /** The administrators, who review what instructors propose. */
+    default List<UserSummary> administrators() {
+        return List.of();
+    }
+
     /** The people with these ids; unknown ids are left out. */
     List<UserSummary> summaries(Collection<UUID> userIds);
 }

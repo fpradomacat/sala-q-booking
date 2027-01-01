@@ -36,7 +36,7 @@ final class InMemoryRepositories {
         public List<Session> findLiveOverlapping(
                 cat.salaq.booking.scheduling.domain.RoomId room, java.util.UUID instructorId, Instant from, Instant to) {
             return stored.values().stream()
-                    .filter(s -> s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED)
+                    .filter(s -> s.status().holdsItsSlot())
                     .filter(s -> s.startsAt().isBefore(to) && s.endsAt().isAfter(from))
                     .filter(s -> s.roomId().equals(room) || s.instructorId().equals(instructorId))
                     .sorted(Comparator.comparing(Session::startsAt))
@@ -47,7 +47,33 @@ final class InMemoryRepositories {
         public List<Session> findLiveInSeriesFrom(java.util.UUID seriesId, Instant from) {
             return stored.values().stream()
                     .filter(s -> seriesId.equals(s.seriesId()) && !s.startsAt().isBefore(from))
-                    .filter(s -> s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED)
+                    .filter(s -> s.status().holdsItsSlot())
+                    .sorted(Comparator.comparing(Session::startsAt))
+                    .toList();
+        }
+
+        @Override
+        public List<Session> findByStatus(cat.salaq.booking.scheduling.domain.SessionStatus status, Instant from) {
+            return stored.values().stream()
+                    .filter(s -> s.status() == status && !s.startsAt().isBefore(from))
+                    .sorted(Comparator.comparing(Session::startsAt))
+                    .toList();
+        }
+
+        @Override
+        public List<Session> findProposedBy(java.util.UUID instructorId, Instant from) {
+            return stored.values().stream()
+                    .filter(s -> instructorId.equals(s.proposedBy()) && !s.startsAt().isBefore(from))
+                    .filter(s -> s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.PENDING_APPROVAL
+                            || s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.REJECTED)
+                    .sorted(Comparator.comparing(Session::startsAt))
+                    .toList();
+        }
+
+        @Override
+        public List<Session> findPendingInSeries(java.util.UUID seriesId) {
+            return stored.values().stream()
+                    .filter(s -> seriesId.equals(s.seriesId()) && s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.PENDING_APPROVAL)
                     .sorted(Comparator.comparing(Session::startsAt))
                     .toList();
         }

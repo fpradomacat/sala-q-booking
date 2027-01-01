@@ -91,4 +91,18 @@ describe('ScheduleForm', () => {
     expect(root.querySelectorAll('.conflicts li')).toHaveLength(1);
     expect(root.querySelector('.conflicts li')!.textContent).toContain('sala ocupada');
   });
+
+  it('an instructor proposing sends it to the proposals endpoint, without an instructor', () => {
+    const { http, fixture, root, form } = setup();
+    fixture.componentRef.setInput('proposal', true);
+    fixture.detectChanges();
+    TestBed.tick();
+    form.patchValue({ instructorId: '' });
+
+    submit(root);
+
+    const request = http.expectOne('/api/instructor/proposals');
+    expect(request.request.body.instructorId).toBeUndefined();
+    expect(root.querySelector('app-person-picker')).toBeNull();
+  });
 });
