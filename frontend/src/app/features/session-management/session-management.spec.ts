@@ -73,15 +73,32 @@ describe('SessionManagement', () => {
     TestBed.tick();
     http.expectOne('/api/sessions/s1').flush(SESSION);
     http.expectOne('/api/sessions/s1/roster').flush(roster);
-    if (role === 'ADMIN') {
-      http.expectOne((r) => r.url === '/api/admin/users').flush(PEOPLE);
-    }
     await fixture.whenStable();
     fixture.detectChanges();
     return { fixture, root: fixture.nativeElement as HTMLElement };
   }
 
   afterEach(() => http.verify());
+
+  /** Types in the person picker and picks a suggestion (the search is debounced). */
+  async function choose(
+    fixture: { detectChanges(): void; whenStable(): Promise<unknown> },
+    root: HTMLElement,
+    name: string,
+  ) {
+    root.querySelector('#person')!.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    http.expectOne((r) => r.url === '/api/admin/users').flush(PEOPLE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const option = Array.from(root.querySelectorAll('#person-list [role="option"]')).find((o) =>
+      o.textContent?.includes(name),
+    )!;
+    option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+  }
 
   const names = (root: HTMLElement, list: string) =>
     Array.from(root.querySelectorAll(`[data-testid="${list}"] li span:first-child`)).map((e) =>
@@ -125,18 +142,25 @@ describe('SessionManagement', () => {
   });
 
   it('offers only the people who are not in the session yet', async () => {
-    const { root } = await setup('ADMIN');
+    const { fixture, root } = await setup('ADMIN');
+    root.querySelector('#person')!.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    http.expectOne((r) => r.url === '/api/admin/users').flush(PEOPLE);
+    await fixture.whenStable();
+    fixture.detectChanges();
 
-    const options = Array.from(root.querySelectorAll('#person option')).map((o) => o.textContent);
+    const options = Array.from(root.querySelectorAll('#person-list [role="option"]')).map(
+      (o) => o.textContent,
+    );
     expect(options.some((o) => o?.includes('Person 4'))).toBe(true);
     expect(options.some((o) => o?.includes('Person 1'))).toBe(false);
   });
 
   it('enrols a person and shows the new roster', async () => {
     const { fixture, root } = await setup('ADMIN');
-    const select = root.querySelector<HTMLSelectElement>('#person')!;
-    select.value = 'c4';
-    select.dispatchEvent(new Event('change'));
+    await choose(fixture, root, 'Person 4');
 
     root.querySelector('#person')!.closest('form')!.dispatchEvent(new Event('submit'));
     const request = http.expectOne('/api/admin/sessions/s1/bookings');
@@ -150,11 +174,9 @@ describe('SessionManagement', () => {
 
   it('says so when the room is full', async () => {
     const { fixture, root } = await setup('ADMIN');
-    const select = root.querySelector<HTMLSelectElement>('#person')!;
-    select.value = 'c4';
-    select.dispatchEvent(new Event('change'));
+    await choose(fixture, root, 'Person 4');
 
-    select.closest('form')!.dispatchEvent(new Event('submit'));
+    root.querySelector('#person')!.closest('form')!.dispatchEvent(new Event('submit'));
     http
       .expectOne('/api/admin/sessions/s1/bookings')
       .flush({}, { status: 422, statusText: 'Unprocessable' });

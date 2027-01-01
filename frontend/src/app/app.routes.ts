@@ -35,7 +35,23 @@ export const routes: Routes = [
   {
     path: 'admin',
     canActivate: [adminGuard],
-    loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
+    loadComponent: () => import('./features/admin/admin-shell').then((m) => m.AdminShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'sessions' },
+      {
+        path: 'sessions',
+        loadComponent: () => import('./features/admin/sessions-page').then((m) => m.SessionsPage),
+      },
+      {
+        path: 'activities',
+        loadComponent: () =>
+          import('./features/admin/activities-page').then((m) => m.ActivitiesPage),
+      },
+      {
+        path: 'users',
+        loadComponent: () => import('./features/admin/users-page').then((m) => m.UsersPage),
+      },
+    ],
   },
   {
     path: 'sessions/:id',

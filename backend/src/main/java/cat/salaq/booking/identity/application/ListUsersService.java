@@ -16,10 +16,16 @@ public class ListUsersService {
         this.users = users;
     }
 
-    /** All users ordered by e-mail, optionally only those with the given role. */
-    public List<UserProfile> list(Role roleFilter) {
-        return users.findAll().stream()
-                .filter(user -> roleFilter == null || user.role() == roleFilter)
+    /** Largest page an admin can ask for: lists must stay small however many people register. */
+    public static final int MAX_RESULTS = 50;
+
+    /**
+     * People matching {@code text} in name or e-mail, optionally of one role, ordered by e-mail.
+     * At most {@code limit} (capped at {@link #MAX_RESULTS}).
+     */
+    public List<UserProfile> list(Role roleFilter, String text, int limit) {
+        int capped = Math.max(1, Math.min(limit, MAX_RESULTS));
+        return users.search(text, roleFilter, capped).stream()
                 .map(user -> new UserProfile(user.id().value(), user.email().value(), user.displayName(), user.phone(), user.role()))
                 .toList();
     }

@@ -1,0 +1,13 @@
+<div class="console">
+  <nav class="console__menu" [attr.aria-label]="i18n.t('adminMenu')">
+    <h1 class="console__title">{{ i18n.t('admin') }}</h1>
+    <a routerLink="sessions" routerLinkActive="console__link--active">{{ i18n.t('sessions') }}</a>
+    <a routerLink="activities" routerLinkActive="console__link--active">{{
+      i18n.t('activities')
+    }}</a>
+    <a routerLink="users" routerLinkActive="console__link--active">{{ i18n.t('users') }}</a>
+  </nav>
+  <div class="console__content">
+    <router-outlet />
+  </div>
+</div>

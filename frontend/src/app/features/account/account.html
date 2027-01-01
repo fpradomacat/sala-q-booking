@@ -1,24 +1,42 @@
 @if (auth.user(); as user) {
-  <section class="auth">
-    <h1>{{ i18n.t('account') }}</h1>
-    <dl>
-      <dt>{{ i18n.t('displayName') }}</dt>
-      <dd>{{ user.displayName }}</dd>
-      <dt>{{ i18n.t('email') }}</dt>
-      <dd>{{ user.email }}</dd>
-      <dt>{{ i18n.t('roleLabel') }}</dt>
-      <dd>
-        {{
-          i18n.t(
-            user.role === 'ADMIN'
-              ? 'roleADMIN'
-              : user.role === 'INSTRUCTOR'
-                ? 'roleINSTRUCTOR'
-                : 'roleCLIENT'
-          )
-        }}
-      </dd>
+  <section class="profile">
+    <header class="profile__header">
+      <span class="profile__avatar" aria-hidden="true">{{ initials() }}</span>
+      <div>
+        <h1>{{ i18n.t('profileHello', { name: user.displayName }) }}</h1>
+        <p class="profile__role">{{ i18n.t(roleKey()) }}</p>
+      </div>
+    </header>
+
+    <dl class="profile__data">
+      <div>
+        <dt>{{ i18n.t('displayName') }}</dt>
+        <dd>{{ user.displayName }}</dd>
+      </div>
+      <div>
+        <dt>{{ i18n.t('email') }}</dt>
+        <dd>{{ user.email }}</dd>
+      </div>
+      @if (user.phone) {
+        <div>
+          <dt>{{ i18n.t('phone') }}</dt>
+          <dd>{{ user.phone }}</dd>
+        </div>
+      }
     </dl>
-    <button class="auth__submit" type="button" (click)="logout()">{{ i18n.t('logout') }}</button>
+
+    <nav class="profile__links" [attr.aria-label]="i18n.t('profileLinks')">
+      <a routerLink="/bookings">{{ i18n.t('myBookings') }}</a>
+      @if (auth.isStaff()) {
+        <a routerLink="/agenda">{{ i18n.t('agenda') }}</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin">{{ i18n.t('admin') }}</a>
+      }
+    </nav>
+
+    <button class="profile__logout" type="button" (click)="logout()">
+      {{ i18n.t('logout') }}
+    </button>
   </section>
 }

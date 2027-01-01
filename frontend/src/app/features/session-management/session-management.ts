@@ -1,3 +1,4 @@
+import { UserProfile } from '../../core/auth/auth.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -6,13 +7,13 @@ import {
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { of } from 'rxjs';
-import { AdminApi } from '../../core/admin/admin.api';
 import { AuthService } from '../../core/auth/auth.service';
+import { PersonPicker } from '../../shared/person-picker/person-picker';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { ManagementApi } from '../../core/management/management.api';
@@ -24,7 +25,7 @@ import { SALA_TIME_ZONE } from '../../core/time/sala-time';
  */
 @Component({
   selector: 'app-session-management',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PersonPicker, ReactiveFormsModule, RouterLink],
   templateUrl: './session-management.html',
   styleUrl: './session-management.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,20 +34,16 @@ export class SessionManagement {
   protected readonly i18n = inject(I18nService);
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ManagementApi);
-  private readonly adminApi = inject(AdminApi);
   private readonly sessionId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
   protected readonly session = rxResource({ stream: () => this.api.session(this.sessionId) });
   protected readonly roster = rxResource({ stream: () => this.api.roster(this.sessionId) });
-  /** Only administrators can pick somebody to enrol, so only they need the list of people. */
-  protected readonly people = rxResource({
-    stream: () => (this.auth.isAdmin() ? this.adminApi.users() : of([])),
-  });
 
   protected readonly capacityControl = inject(NonNullableFormBuilder).control(1, [
     Validators.required,
     Validators.min(1),
   ]);
+  private readonly picker = viewChild(PersonPicker);
   protected readonly personControl = inject(NonNullableFormBuilder).control('', [
     Validators.required,
   ]);
@@ -71,15 +68,10 @@ export class SessionManagement {
       ? this.roster.value().entries.filter((entry) => entry.status === 'WAITLISTED')
       : [],
   );
-  /** People who are not in the session yet and could be put in. */
-  protected readonly candidates = computed(() => {
-    const inside = new Set(
-      this.roster.hasValue() ? this.roster.value().entries.map((e) => e.clientId) : [],
-    );
-    return (this.people.hasValue() ? this.people.value() : []).filter(
-      (person) => !inside.has(person.id),
-    );
-  });
+  /** People already in the session: they are not offered again. */
+  protected readonly insideIds = computed(() =>
+    this.roster.hasValue() ? this.roster.value().entries.map((e) => e.clientId) : [],
+  );
   /** Cancelled or already started sessions can no longer be changed. */
   protected readonly editable = computed(() => {
     if (!this.roster.hasValue()) {
@@ -141,6 +133,10 @@ export class SessionManagement {
     });
   }
 
+  protected pickPerson(person: UserProfile | null): void {
+    this.personControl.setValue(person?.id ?? '');
+  }
+
   protected enrol(): void {
     if (this.personControl.invalid || this.enrolling()) {
       this.personControl.markAsTouched();
@@ -154,6 +150,7 @@ export class SessionManagement {
         this.enrolling.set(false);
         this.enrolled.set(true);
         this.personControl.reset();
+        this.picker()?.reset();
         this.roster.reload();
       },
       error: (failure: unknown) => {

@@ -1,0 +1,80 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { AdminApi } from '../../core/admin/admin.api';
+import { SessionApi } from '../../core/api/session.api';
+import { I18nService } from '../../core/i18n/i18n.service';
+import { TranslationKey } from '../../core/i18n/translations';
+import { SALA_TIME_ZONE } from '../../core/time/sala-time';
+import { ScheduleForm } from './schedule-form';
+
+/** How far ahead the table looks: the booking horizon. */
+const WEEKS_AHEAD = 8;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Upcoming sessions, with scheduling and cancelling. */
+@Component({
+  selector: 'app-sessions-page',
+  imports: [RouterLink, ScheduleForm],
+  templateUrl: './sessions-page.html',
+  styleUrl: './admin.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SessionsPage {
+  protected readonly i18n = inject(I18nService);
+  private readonly api = inject(AdminApi);
+  private readonly sessionApi = inject(SessionApi);
+
+  protected readonly sessions = rxResource({
+    stream: () => {
+      const from = new Date();
+      return this.sessionApi.list(from, new Date(from.getTime() + WEEKS_AHEAD * 7 * DAY_MS));
+    },
+  });
+  protected readonly activities = rxResource({ stream: () => this.api.activities() });
+  protected readonly rooms = rxResource({ stream: () => this.api.rooms() });
+
+  protected readonly showForm = signal(false);
+  protected readonly confirmingCancel = signal<string | null>(null);
+  protected readonly message = signal<TranslationKey | null>(null);
+  protected readonly error = signal<TranslationKey | null>(null);
+
+  protected when(instant: Date): string {
+    return new Intl.DateTimeFormat(this.i18n.intlLocale(), {
+      timeZone: SALA_TIME_ZONE,
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(instant);
+  }
+
+  protected onScheduled(): void {
+    this.showForm.set(false);
+    this.error.set(null);
+    this.message.set('sessionScheduled');
+    this.sessions.reload();
+  }
+
+  protected cancel(id: string): void {
+    this.message.set(null);
+    this.error.set(null);
+    this.api.cancelSession(id).subscribe({
+      next: () => {
+        this.confirmingCancel.set(null);
+        this.message.set('sessionCancelledDone');
+        this.sessions.reload();
+      },
+      error: (failure: unknown) => {
+        this.confirmingCancel.set(null);
+        this.error.set(
+          failure instanceof HttpErrorResponse && failure.status === 403
+            ? 'errorNoPermission'
+            : 'errorGeneric',
+        );
+      },
+    });
+  }
+}

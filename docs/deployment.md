@@ -23,6 +23,25 @@ centre depends on it. Free tiers change: verify before committing to a plan.
 
 The schema is created by Flyway on first start; there is nothing to run by hand.
 
+### Is Render the best place for the backend?
+
+For a free pilot it is the simplest option, not the best one. It builds straight from the
+Dockerfile and needs no server administration, but the free instance sleeps after ~15
+minutes and has little memory for a JVM (hence the heap limits in the Dockerfile).
+Alternatives, from my knowledge at the time of writing (free tiers change, verify first):
+
+| Option | Good | Watch out |
+|---|---|---|
+| **Render free** | Easiest; Git push deploys; no card. | Sleeps when idle (about a minute to wake); 512 MB RAM. |
+| **Render paid** (a few euros/month) | Never sleeps; same setup. | Not free. The sensible step once the centre depends on it. |
+| **Google Cloud Run** | Generous free quota; scales to zero. | Needs a card; JVM cold start is several seconds. |
+| **Oracle Cloud Always Free VM** | Powerful, never sleeps. | You administer the server; sign-up and capacity are picky. |
+| **Fly.io / Railway / Koyeb** | Nice developer experience. | Free allowances are small or trial-only; check the current terms. |
+
+Recommendation: start on Render free to validate, and move to Render paid (or a small VPS
+with `docker compose`) before announcing it to clients. Do not use Render's own free
+Postgres: it expires; that is why the database lives on Neon.
+
 ## 2. Backend (Render)
 
 1. Create an account at render.com and connect your GitHub repository.
@@ -60,6 +79,12 @@ MAIL_FROM=Sala Q <no-reply@your-domain>
 ```
 
 Use a sender address your provider has verified, or messages will be rejected or land in spam.
+
+**On your own machine** (`docker compose up`) e-mail never leaves it: it is caught by
+Mailpit (http://localhost:8025). That is on purpose, so tests cannot mail real people. To
+receive real e-mail locally, copy `.env.example` to `.env`, fill in the SMTP settings
+(the file has a Gmail example with an app password) and run `docker compose up -d`
+again. Never commit `.env`.
 
 ## 5. Before real clients use it
 

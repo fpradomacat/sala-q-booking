@@ -1,44 +1,47 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { Account } from './account';
 
 describe('Account', () => {
-  beforeEach(() => {
-    localStorage.clear();
+  function render(role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN') {
     TestBed.configureTestingModule({
       imports: [Account],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
+    TestBed.inject(I18nService).setLocale('ca');
     TestBed.inject(AuthService).user.set({
-      id: 'u',
+      id: 'u1',
       email: 'ana@example.com',
-      displayName: 'Ana',
-      phone: null,
-      role: 'INSTRUCTOR',
+      displayName: 'Ana Vidal',
+      phone: '600 000 000',
+      role,
     });
-  });
-
-  it('shows the name, e-mail and role of the signed-in person', () => {
     const fixture = TestBed.createComponent(Account);
     fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
 
-    const text = (fixture.nativeElement as HTMLElement).textContent;
-    expect(text).toContain('Ana');
-    expect(text).toContain('ana@example.com');
-    expect(text).toContain('Instructor');
+  it('greets the person, shows their data and initials', () => {
+    const root = render('CLIENT');
+
+    expect(root.querySelector('h1')!.textContent).toContain('Hola, Ana Vidal');
+    expect(root.querySelector('.profile__avatar')!.textContent).toBe('AV');
+    expect(root.textContent).toContain('ana@example.com');
+    expect(root.textContent).toContain('600 000 000');
   });
 
-  it('signs out and goes home', () => {
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    const fixture = TestBed.createComponent(Account);
-    fixture.detectChanges();
+  it('links each role only to what it may use', () => {
+    const links = (root: HTMLElement) =>
+      Array.from(root.querySelectorAll('.profile__links a')).map((a) => a.getAttribute('href'));
 
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button')!.click();
-
-    expect(TestBed.inject(AuthService).isAuthenticated()).toBe(false);
-    expect(navigate).toHaveBeenCalledWith('/');
+    expect(links(render('CLIENT'))).toEqual(['/bookings']);
+    TestBed.resetTestingModule();
+    expect(links(render('INSTRUCTOR'))).toEqual(['/bookings', '/agenda']);
+    TestBed.resetTestingModule();
+    expect(links(render('ADMIN'))).toEqual(['/bookings', '/agenda', '/admin']);
   });
 });

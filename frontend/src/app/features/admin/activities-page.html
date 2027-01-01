@@ -1,0 +1,129 @@
+<section class="panel" aria-labelledby="activities-title">
+  <div class="toolbar">
+    <h2 id="activities-title">{{ i18n.t('activities') }}</h2>
+    <button class="primary" type="button" (click)="startNew()" [disabled]="editing() !== null">
+      {{ i18n.t('newActivity') }}
+    </button>
+  </div>
+
+  @if (error(); as key) {
+    <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+  }
+  @if (message(); as key) {
+    <p class="success" role="status">{{ i18n.t(key) }}</p>
+  }
+
+  @if (editing(); as target) {
+    <form class="editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h3>{{ target === 'new' ? i18n.t('newActivity') : i18n.t('editActivity') }}</h3>
+      <div class="field">
+        <label for="act-name">{{ i18n.t('activityName') }}</label>
+        <input id="act-name" type="text" formControlName="name" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <span class="error">{{ i18n.t('errorRequired') }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="act-description">{{ i18n.t('activityDescription') }}</label>
+        <textarea id="act-description" rows="2" formControlName="description"></textarea>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="act-capacity">{{ i18n.t('defaultCapacity') }}</label>
+          <input
+            id="act-capacity"
+            type="number"
+            min="1"
+            [attr.max]="maxCapacity() || null"
+            formControlName="defaultCapacity"
+          />
+          @if (overCapacity()) {
+            <span class="error">{{ i18n.t('errorCapacityTooBig') }}</span>
+          } @else if (
+            form.controls.defaultCapacity.touched && form.controls.defaultCapacity.invalid
+          ) {
+            <span class="error">{{ i18n.t('errorOutOfRange') }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="act-duration">{{ i18n.t('durationMinutes') }}</label>
+          <input
+            id="act-duration"
+            type="number"
+            min="1"
+            max="480"
+            formControlName="durationMinutes"
+          />
+          @if (form.controls.durationMinutes.touched && form.controls.durationMinutes.invalid) {
+            <span class="error">{{ i18n.t('errorOutOfRange') }}</span>
+          }
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="primary" type="submit" [disabled]="submitting()">
+          {{ submitting() ? i18n.t('sending') : i18n.t('save') }}
+        </button>
+        <button type="button" (click)="closeForm()">{{ i18n.t('cancelAction') }}</button>
+      </div>
+    </form>
+  }
+
+  @if (activities.hasValue()) {
+    @if (activities.value().length === 0) {
+      <p class="hint">{{ i18n.t('noActivities') }}</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('activityName') }}</th>
+              <th scope="col">{{ i18n.t('durationMinutes') }}</th>
+              <th scope="col">{{ i18n.t('defaultCapacity') }}</th>
+              <th scope="col" class="col-actions">{{ i18n.t('actionsColumn') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (activity of activities.value(); track activity.id) {
+              <tr>
+                <td>
+                  <strong>{{ activity.name }}</strong>
+                  @if (activity.description) {
+                    <span class="muted block">{{ activity.description }}</span>
+                  }
+                </td>
+                <td>{{ activity.durationMinutes }}</td>
+                <td>{{ activity.defaultCapacity }}</td>
+                <td class="col-actions">
+                  @if (confirmingDelete() === activity.id) {
+                    <span class="confirm">
+                      {{ i18n.t('confirmDeleteActivity') }}
+                      <button class="danger" type="button" (click)="remove(activity)">
+                        {{ i18n.t('confirmDeleteYes') }}
+                      </button>
+                      <button type="button" (click)="confirmingDelete.set(null)">
+                        {{ i18n.t('confirmCancelNo') }}
+                      </button>
+                    </span>
+                  } @else {
+                    <button type="button" (click)="startEdit(activity)">
+                      {{ i18n.t('edit') }}
+                    </button>
+                    <button
+                      class="danger"
+                      type="button"
+                      (click)="confirmingDelete.set(activity.id)"
+                    >
+                      {{ i18n.t('remove') }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else if (activities.error()) {
+    <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>
+  }
+</section>

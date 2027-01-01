@@ -1,0 +1,50 @@
+<div class="picker">
+  <label [for]="inputId()">{{ label() }}</label>
+  <div class="picker__control">
+    <input
+      [id]="inputId()"
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="listId()"
+      [attr.aria-activedescendant]="active() >= 0 ? optionId(active()) : null"
+      [attr.aria-invalid]="invalid() ? 'true' : null"
+      [value]="text()"
+      [placeholder]="i18n.t('searchPeople')"
+      (focus)="onFocus()"
+      (input)="onInput($event)"
+      (keydown)="onKey($event)"
+      (blur)="open.set(false)"
+    />
+    @if (text()) {
+      <button
+        type="button"
+        class="picker__clear"
+        [attr.aria-label]="i18n.t('clear')"
+        (click)="clear()"
+      >
+        ×
+      </button>
+    }
+  </div>
+  @if (open()) {
+    <ul class="picker__list" role="listbox" [id]="listId()" [attr.aria-label]="label()">
+      @for (person of suggestions(); track person.id; let i = $index) {
+        <li
+          role="option"
+          [id]="optionId(i)"
+          [attr.aria-selected]="i === active()"
+          [class.picker__option--active]="i === active()"
+          (mousedown)="choose(person, $event)"
+        >
+          <span>{{ person.displayName }}</span>
+          <span class="picker__email">{{ person.email }}</span>
+        </li>
+      } @empty {
+        <li class="picker__empty" role="presentation">{{ i18n.t('noResults') }}</li>
+      }
+    </ul>
+  }
+</div>

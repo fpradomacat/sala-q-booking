@@ -1,6 +1,28 @@
 <section class="panel" aria-labelledby="users-title">
   <h2 id="users-title">{{ i18n.t('users') }}</h2>
 
+  <div class="toolbar">
+    <div class="field grow">
+      <label for="user-search">{{ i18n.t('searchPeople') }}</label>
+      <input
+        id="user-search"
+        type="search"
+        autocomplete="off"
+        [value]="text()"
+        (input)="onSearch($event)"
+      />
+    </div>
+    <div class="field">
+      <label for="user-role-filter">{{ i18n.t('roleLabel') }}</label>
+      <select id="user-role-filter" (change)="onFilter($event)">
+        <option value="">{{ i18n.t('allRoles') }}</option>
+        @for (role of roles; track role) {
+          <option [value]="role">{{ i18n.t(roleLabel(role)) }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
   @if (error(); as key) {
     <p class="alert" role="alert">{{ i18n.t(key) }}</p>
   }
@@ -36,8 +58,15 @@
               </select>
             </td>
           </tr>
+        } @empty {
+          <tr>
+            <td colspan="3" class="muted">{{ i18n.t('noResults') }}</td>
+          </tr>
         }
       </tbody>
     </table>
   </div>
+  @if (users().length >= page) {
+    <p class="hint">{{ i18n.t('refineSearch', { count: page }) }}</p>
+  }
 </section>
