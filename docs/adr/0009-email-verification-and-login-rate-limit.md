@@ -35,4 +35,6 @@ response never reveals which accounts exist. Counters are in memory.
   the e-mail is sent; it is never logged.
 - Admin-created accounts get an initial password the admin hands over; they can change it
   from their profile (current password required, guesses share the login limiter). A
-  "forgot my password" reset by e-mail is still missing.
+  "forgot my password" link by e-mail covers the rest: single use, valid 1 hour, hash stored, a
+  new request voids the old link, the answer is identical for unknown addresses, and requests
+  share the limiter (5 per 15 minutes per address). Following it also verifies the address.

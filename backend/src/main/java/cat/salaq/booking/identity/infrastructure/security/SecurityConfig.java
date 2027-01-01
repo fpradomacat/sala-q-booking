@@ -44,7 +44,8 @@ class SecurityConfig {
                                 auth.requestMatchers(HttpMethod.GET, "/api/sessions", "/api/sessions/availability", "/api/sessions/*")
                                         .permitAll()
                                         .requestMatchers(
-                                                HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/verify-email")
+                                                HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/verify-email",
+                                                "/api/auth/forgot-password", "/api/auth/reset-password")
                                         .permitAll()
                                         .requestMatchers("/actuator/health", "/actuator/health/**")
                                         .permitAll()

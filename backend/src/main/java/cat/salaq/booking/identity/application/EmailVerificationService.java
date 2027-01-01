@@ -3,14 +3,8 @@ package cat.salaq.booking.identity.application;
 import cat.salaq.booking.identity.EmailVerificationRequested;
 import cat.salaq.booking.identity.domain.User;
 import cat.salaq.booking.identity.domain.UserId;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.Base64;
-import java.util.HexFormat;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +16,6 @@ public class EmailVerificationService {
     static final Duration VALID_FOR = Duration.ofHours(24);
     static final Duration RESEND_EVERY = Duration.ofSeconds(60);
 
-    private final SecureRandom random = new SecureRandom();
     private final VerificationTokens tokens;
     private final UserRepository users;
     private final ApplicationEventPublisher events;
@@ -39,9 +32,7 @@ public class EmailVerificationService {
     /** Creates a token for the user and asks for the e-mail with the link to be sent. */
     @Transactional
     public void issueFor(User user) {
-        var secret = new byte[32];
-        random.nextBytes(secret);
-        var token = Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
+        var token = TokenSecrets.generate();
         var now = clock.instant();
         tokens.save(hash(token), user.id(), now, now.plus(VALID_FOR));
         events.publishEvent(
@@ -79,11 +70,6 @@ public class EmailVerificationService {
     }
 
     private static String hash(String token) {
-        try {
-            var digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return TokenSecrets.hash(token);
     }
 }

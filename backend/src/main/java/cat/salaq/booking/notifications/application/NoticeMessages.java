@@ -50,6 +50,15 @@ final class NoticeMessages {
                 "Gracias por crear tu cuenta en Sala Q. Confirma tu correo para poder reservar:\n%s\n\nEl enlace caduca en 24 horas.".formatted(link));
     }
 
+    static Email passwordReset(String to, String name, String link) {
+        return email(
+                to,
+                name,
+                "Restableix la contrasenya / Restablece tu contraseña",
+                "Hem rebut una sol·licitud per canviar la contrasenya de Sala Q:\n%s\n\nL'enllaç caduca d'aquí a 1 hora. Si no l'has demanat tu, ignora aquest missatge.".formatted(link),
+                "Hemos recibido una solicitud para cambiar tu contraseña de Sala Q:\n%s\n\nEl enlace caduca en 1 hora. Si no la has pedido tú, ignora este mensaje.".formatted(link));
+    }
+
     private static Email email(String to, String name, String subject, String catalan, String spanish) {
         var body = "Hola %s,%n%n%s%n%n---%n%n%s%n%nSala Q%n".formatted(name, catalan, spanish);
         return new Email(to, subject, body);
