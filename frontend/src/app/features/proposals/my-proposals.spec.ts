@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { MyProposals } from './my-proposals';
 
@@ -22,7 +23,7 @@ describe('MyProposals', () => {
   async function render(items: object[]) {
     TestBed.configureTestingModule({
       imports: [MyProposals],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.inject(I18nService).setLocale('ca');
     const http = TestBed.inject(HttpTestingController);
@@ -35,11 +36,18 @@ describe('MyProposals', () => {
     };
     await settle();
     http.expectOne('/api/instructor/proposals').flush(items);
-    http.expectOne('/api/instructor/proposals/activities').flush([]);
+    http.expectOne('/api/instructor/activities').flush([]);
     http.expectOne('/api/instructor/proposals/rooms').flush([]);
     await settle();
     return { http, root: fixture.nativeElement as HTMLElement, settle };
   }
+
+  it('sends an instructor with no activity to create one first', async () => {
+    const { root } = await render([]);
+
+    expect(root.textContent).toContain('Primer has de crear una activitat');
+    expect(root.querySelector('a[href="/activities"]')).not.toBeNull();
+  });
 
   it('says a proposal is pending and lets the instructor withdraw it', async () => {
     const { http, root, settle } = await render([item('a', 'PENDING_APPROVAL', null)]);

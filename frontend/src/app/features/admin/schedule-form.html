@@ -19,8 +19,10 @@
     <div class="field">
       <label for="sch-activity">{{ i18n.t('activity') }}</label>
       <select id="sch-activity" formControlName="activityId">
-        <option value="">{{ i18n.t('choose') }}</option>
-        @for (activity of activities(); track activity.id) {
+        <option value="">
+          {{ i18n.t(!proposal() && !chosenInstructor() ? 'chooseInstructorFirst' : 'choose') }}
+        </option>
+        @for (activity of choices(); track activity.id) {
           <option [value]="activity.id">{{ activity.name }}</option>
         }
       </select>

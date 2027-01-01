@@ -31,7 +31,7 @@ project demonstrating senior-level Java and Angular engineering.
 | Visitor | Not signed in. Browses the public calendar and activity details. |
 | Client | Registers themselves. Books, cancels, joins waiting lists. |
 | Instructor | Sees own sessions and attendees. Can change capacity of own sessions. |
-| Admin | Manages activities, series, sessions, instructors and clients. Can enrol and remove anyone. |
+| Admin | Manages series, sessions, instructors and clients (activities are the instructors' own). Can enrol and remove anyone. |
 | System | Technical actor: promotes waiting-list entries, generates sessions, sends notifications. |
 
 Roles are implemented as permissions (`CLIENT`, `INSTRUCTOR`, `ADMIN`), so a
@@ -46,7 +46,7 @@ Roles are implemented as permissions (`CLIENT`, `INSTRUCTOR`, `ADMIN`), so a
 - Client: book, cancel (until the cancellation deadline), see "my bookings".
 - Waiting list with automatic promotion.
 - Instructor: list own sessions and attendees, change capacity of own sessions.
-- Admin: CRUD for activities, one-off and recurring sessions; enrol and remove
+- Instructor: CRUD for their own activities (with a picture); Admin: one-off and recurring sessions; enrol and remove
   clients; cancel a session and notify enrolled clients.
 
 ### v2

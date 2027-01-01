@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { ActivitiesPage } from './activities-page';
+import { MyActivities } from './my-activities';
 
 const ACTIVITY = {
   id: 'a1',
@@ -12,15 +12,17 @@ const ACTIVITY = {
   description: 'Flow',
   defaultCapacity: 6,
   durationMinutes: 75,
+  ownerId: 'u0',
+  photoVersion: null,
 };
 const ROOM = { id: 'r1', name: 'Sala Q', maxCapacity: 8 };
 
-describe('ActivitiesPage', () => {
+describe('MyActivities', () => {
   let http: HttpTestingController;
 
   async function setup() {
     TestBed.configureTestingModule({
-      imports: [ActivitiesPage],
+      imports: [MyActivities],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     TestBed.inject(I18nService).setLocale('ca');
@@ -32,13 +34,13 @@ describe('ActivitiesPage', () => {
       displayName: 'Boss',
       phone: null,
       emailVerified: true,
-      role: 'ADMIN',
+      role: 'INSTRUCTOR',
     });
     http = TestBed.inject(HttpTestingController);
-    const fixture = TestBed.createComponent(ActivitiesPage);
+    const fixture = TestBed.createComponent(MyActivities);
     fixture.detectChanges();
     TestBed.tick();
-    http.expectOne('/api/admin/activities').flush([ACTIVITY]);
+    http.expectOne('/api/instructor/activities').flush([ACTIVITY]);
     http.expectOne('/api/admin/rooms').flush([ROOM]);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -56,7 +58,7 @@ describe('ActivitiesPage', () => {
     };
     const reload = async (activities = [ACTIVITY]) => {
       TestBed.tick();
-      http.expectOne('/api/admin/activities').flush(activities);
+      http.expectOne('/api/instructor/activities').flush(activities);
       await fixture.whenStable();
       fixture.detectChanges();
     };
@@ -80,7 +82,7 @@ describe('ActivitiesPage', () => {
     type('#act-name', 'Breathwork');
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
 
-    const post = http.expectOne('/api/admin/activities');
+    const post = http.expectOne('/api/instructor/activities');
     expect(post.request.method).toBe('POST');
     expect(post.request.body).toMatchObject({ name: 'Breathwork', defaultCapacity: 4 });
     post.flush({ id: 'a2' }, { status: 201, statusText: 'Created' });
@@ -98,7 +100,7 @@ describe('ActivitiesPage', () => {
     type('#act-name', 'Vinyasa Flow');
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
 
-    const put = http.expectOne('/api/admin/activities/a1');
+    const put = http.expectOne('/api/instructor/activities/a1');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body.name).toBe('Vinyasa Flow');
     put.flush(null, { status: 204, statusText: 'No Content' });
@@ -114,17 +116,17 @@ describe('ActivitiesPage', () => {
     type('#act-capacity', '9');
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
 
-    http.expectNone('/api/admin/activities');
+    http.expectNone('/api/instructor/activities');
   });
 
   it('deletes only after confirming', async () => {
     const { click, reload } = await setup();
     click('Elimina');
-    http.expectNone('/api/admin/activities/a1');
+    http.expectNone('/api/instructor/activities/a1');
     click('Sí, elimina');
 
     http
-      .expectOne('/api/admin/activities/a1')
+      .expectOne('/api/instructor/activities/a1')
       .flush(null, { status: 204, statusText: 'No Content' });
     await reload([]);
   });
@@ -135,7 +137,7 @@ describe('ActivitiesPage', () => {
     click('Sí, elimina');
 
     http
-      .expectOne('/api/admin/activities/a1')
+      .expectOne('/api/instructor/activities/a1')
       .flush({}, { status: 422, statusText: 'Unprocessable' });
     fixture.detectChanges();
 

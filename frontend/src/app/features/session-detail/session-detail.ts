@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { of } from 'rxjs';
+import { activityPhotoUrl } from '../../core/activity-photos/activity-photo.api';
 import { SessionApi } from '../../core/api/session.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { BookingApi } from '../../core/booking/booking.api';
@@ -48,6 +49,13 @@ export class SessionDetail {
       this.session.error() instanceof HttpErrorResponse &&
       (this.session.error() as HttpErrorResponse).status === 404,
   );
+  /** The picture of the activity if it has one. */
+  protected readonly photoUrl = computed(() => {
+    const s = this.session.hasValue() ? this.session.value() : null;
+    return s?.activityId && s.activityPhotoVersion
+      ? activityPhotoUrl(s.activityId, s.activityPhotoVersion)
+      : null;
+  });
   protected readonly mine = computed(() => this.bookings.mine().get(this.id));
   protected readonly confirmed = computed(() => {
     const found = this.availability.hasValue()

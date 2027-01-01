@@ -41,6 +41,22 @@ class SchedulingExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(cat.salaq.booking.media.InvalidImageException.class)
+    ProblemDetail onInvalidImage(cat.salaq.booking.media.InvalidImageException e) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
+        problem.setTitle("Invalid picture");
+        return problem;
+    }
+
+    @ExceptionHandler(cat.salaq.booking.media.TooManyUploadsException.class)
+    org.springframework.http.ResponseEntity<ProblemDetail> onTooManyUploads(cat.salaq.booking.media.TooManyUploadsException e) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        problem.setTitle("Too many uploads");
+        return org.springframework.http.ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.retryAfterSeconds()))
+                .body(problem);
+    }
+
     @ExceptionHandler(ForbiddenException.class)
     ProblemDetail onForbidden(ForbiddenException e) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());

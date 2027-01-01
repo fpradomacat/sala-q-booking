@@ -36,7 +36,7 @@ class ScheduleSessionServiceTest {
 
     private final Room room = new Room(new RoomId(UUID.randomUUID()), "Sala Q", 8);
     private final Activity yoga =
-            new Activity(ActivityId.newId(), "Vinyasa Yoga", "", 6, Duration.ofMinutes(75));
+            new Activity(ActivityId.newId(), INSTRUCTOR, "Vinyasa Yoga", "", 6, Duration.ofMinutes(75));
 
     private final Set<UUID> instructors = new HashSet<>(Set.of(INSTRUCTOR));
 
@@ -356,7 +356,7 @@ class ScheduleSessionServiceTest {
             public boolean isEmailVerified(UUID userId) { return true; }
             public boolean canLeadSessions(UUID userId) { return true; }
             public java.util.List<UserSummary> summaries(java.util.Collection<UUID> userIds) { return java.util.List.of(); }
-        }).list(NOW, NOW.plus(Duration.ofDays(30)));
+        }, InMemoryRepositories.photoService(new InMemoryRepositories.Photos(), activities)).list(NOW, NOW.plus(Duration.ofDays(30)));
 
         assertThat(listing).isEmpty();
     }

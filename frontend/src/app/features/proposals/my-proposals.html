@@ -13,6 +13,13 @@
     <p class="success" role="status">{{ i18n.t(key) }}</p>
   }
 
+  @if (activities.hasValue() && activities.value().length === 0) {
+    <p class="hint">
+      {{ i18n.t('noActivitiesPropose') }}
+      <a routerLink="/activities">{{ i18n.t('myActivities') }}</a>
+    </p>
+  }
+
   @if (showForm()) {
     <app-schedule-form
       [proposal]="true"

@@ -49,6 +49,10 @@ class OverlapMigrationTest {
             Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                     .load().migrate();
 
+            try (var rs = st.executeQuery("SELECT owner_id FROM activity WHERE id = '%s'".formatted(activity))) {
+                assertThat(rs.next()).isTrue(); // V14: owned by the instructor of its earliest session
+                assertThat(rs.getString(1)).isEqualTo(coach.toString());
+            }
             assertThat(status(st, first)).isEqualTo("SCHEDULED"); // starts first: kept
             assertThat(status(st, second)).isEqualTo("CANCELLED");
             assertThat(status(st, separate)).isEqualTo("SCHEDULED"); // no overlap: untouched

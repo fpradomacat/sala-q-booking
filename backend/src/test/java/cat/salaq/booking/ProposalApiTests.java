@@ -52,6 +52,7 @@ class ProposalApiTests {
     }
 
     @Autowired MockMvc mockMvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String adminToken;
     private String roomId;
@@ -99,11 +100,8 @@ class ProposalApiTests {
         return new Person(find(ID, body), email, login(email, PASSWORD));
     }
 
-    private String newActivity() throws Exception {
-        var body = call(HttpMethod.POST, "/api/admin/activities", adminToken,
-                        "{\"name\":\"Prop %s\",\"description\":\"d\",\"defaultCapacity\":6,\"durationMinutes\":60}".formatted(UUID.randomUUID()))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return find(ID, body);
+    private String newActivity(Person owner) {
+        return TestActivities.insert(jdbc, owner.id(), "Prop " + UUID.randomUUID(), 6);
     }
 
     private static Instant slot() {
@@ -131,7 +129,7 @@ class ProposalApiTests {
     @Test
     void onlyInstructorsPropose_andTheRoutesAreNotPublic() throws Exception {
         var client = newPerson("CLIENT");
-        var body = proposal(newActivity(), slot(), 4, null);
+        var body = proposal(newActivity(client), slot(), 4, null);
 
         call(HttpMethod.POST, "/api/instructor/proposals", null, body).andExpect(status().isUnauthorized());
         call(HttpMethod.POST, "/api/instructor/proposals", client.token(), body).andExpect(status().isForbidden());
@@ -145,7 +143,7 @@ class ProposalApiTests {
     @Test
     void aProposalIsPendingNotPublicAndTheAdministratorsAreTold() throws Exception {
         var coach = newPerson("INSTRUCTOR");
-        var activity = newActivity();
+        var activity = newActivity(coach);
         var start = slot();
 
         var id = propose(coach, activity, start, 3, "{\"type\":\"WEEKLY\",\"count\":2}");
@@ -166,11 +164,12 @@ class ProposalApiTests {
     void aPendingProposalBlocksItsSlot_andRejectingWithAReasonFreesItAndTellsTheInstructor() throws Exception {
         var coach = newPerson("INSTRUCTOR");
         var rival = newPerson("INSTRUCTOR");
-        var activity = newActivity();
+        var activity = newActivity(coach);
+        var rivalActivity = newActivity(rival);
         var start = slot();
         var id = propose(coach, activity, start, 4, null);
 
-        call(HttpMethod.POST, "/api/instructor/proposals", rival.token(), proposal(activity, start, 4, null))
+        call(HttpMethod.POST, "/api/instructor/proposals", rival.token(), proposal(rivalActivity, start, 4, null))
                 .andExpect(status().isConflict());
 
         call(HttpMethod.POST, "/api/admin/proposals/" + id + "/reject", adminToken, "{\"reason\":\"  \"}")
@@ -183,14 +182,14 @@ class ProposalApiTests {
         call(HttpMethod.GET, "/api/instructor/proposals", coach.token(), null)
                 .andExpect(jsonPath("$[0].status").value("REJECTED"))
                 .andExpect(jsonPath("$[0].rejectionReason").value("Sala en obres"));
-        propose(rival, activity, start, 4, null); // the slot is free again
+        propose(rival, rivalActivity, start, 4, null); // the slot is free again
     }
 
     @Test
     void confirmingPublishesTheWholeSeriesAndMakesItBookable() throws Exception {
         var coach = newPerson("INSTRUCTOR");
         var client = newPerson("CLIENT");
-        var activity = newActivity();
+        var activity = newActivity(coach);
         var start = slot();
         var first = propose(coach, activity, start, 2, "{\"type\":\"WEEKLY\",\"count\":3}");
 
@@ -207,10 +206,19 @@ class ProposalApiTests {
     }
 
     @Test
+    void anInstructorProposesOnlyTheirOwnActivities() throws Exception {
+        var coach = newPerson("INSTRUCTOR");
+        var other = newPerson("INSTRUCTOR");
+
+        call(HttpMethod.POST, "/api/instructor/proposals", coach.token(), proposal(newActivity(other), slot(), 4, null))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void anInstructorCanWithdrawTheirOwnProposalButNotSomeoneElses() throws Exception {
         var coach = newPerson("INSTRUCTOR");
         var other = newPerson("INSTRUCTOR");
-        var id = propose(coach, newActivity(), slot(), 4, null);
+        var id = propose(coach, newActivity(coach), slot(), 4, null);
 
         call(HttpMethod.POST, "/api/instructor/proposals/" + id + "/withdraw", other.token(), null).andExpect(status().isForbidden());
         call(HttpMethod.POST, "/api/instructor/proposals/" + id + "/withdraw", coach.token(), null).andExpect(status().isNoContent());

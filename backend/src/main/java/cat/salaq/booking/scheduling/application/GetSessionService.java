@@ -16,8 +16,11 @@ public class GetSessionService {
     private final SessionRepository sessions;
     private final ActivityRepository activities;
     private final UserDirectory users;
+    private final ActivityPhotoService activityPhotos;
 
-    public GetSessionService(SessionRepository sessions, ActivityRepository activities, UserDirectory users) {
+    public GetSessionService(
+            SessionRepository sessions, ActivityRepository activities, UserDirectory users, ActivityPhotoService activityPhotos) {
+        this.activityPhotos = activityPhotos;
         this.sessions = sessions;
         this.activities = activities;
         this.users = users;
@@ -46,6 +49,7 @@ public class GetSessionService {
                 instructor.map(UserSummary::displayName).orElse(null),
                 session.instructions() != null,
                 session.seriesId(),
-                instructor.map(UserSummary::photoVersion).orElse(null));
+                instructor.map(UserSummary::photoVersion).orElse(null),
+                activityPhotos.versions(List.of(session.activityId())).get(session.activityId()));
     }
 }

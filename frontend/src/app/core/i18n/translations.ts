@@ -260,6 +260,14 @@ const ca = {
   photoRemove: 'Elimina la foto',
   errorPhotoType: 'Només s’accepten imatges JPEG o PNG vàlides.',
   errorPhotoTooBig: 'La imatge és massa gran (màxim 5 MB).',
+  activityPhotoAdd: 'Afegeix una foto',
+  activityPhotoChange: 'Canvia la foto',
+  activityPhotoColumn: 'Foto',
+  myActivities: 'Les meves activitats',
+  myActivitiesHint:
+    'Són les classes que impartiu: cada instructor té les seves, amb el seu nom, descripció i foto. Quan proposes una sessió, tries una d’aquestes.',
+  noActivitiesPropose: 'Primer has de crear una activitat a',
+  chooseInstructorFirst: 'Tria primer la persona instructora',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -526,6 +534,14 @@ const es: Record<TranslationKey, string> = {
   photoRemove: 'Eliminar la foto',
   errorPhotoType: 'Solo se aceptan imágenes JPEG o PNG válidas.',
   errorPhotoTooBig: 'La imagen es demasiado grande (máximo 5 MB).',
+  activityPhotoAdd: 'Añade una foto',
+  activityPhotoChange: 'Cambia la foto',
+  activityPhotoColumn: 'Foto',
+  myActivities: 'Mis actividades',
+  myActivitiesHint:
+    'Son las clases que impartes: cada instructor tiene las suyas, con su nombre, descripción y foto. Cuando propones una sesión, eliges una de estas.',
+  noActivitiesPropose: 'Primero tienes que crear una actividad en',
+  chooseInstructorFirst: 'Elige primero a la persona instructora',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

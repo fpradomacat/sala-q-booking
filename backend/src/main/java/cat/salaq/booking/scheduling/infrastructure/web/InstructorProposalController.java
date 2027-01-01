@@ -63,12 +63,6 @@ class InstructorProposalController {
         this.resolve = resolve;
     }
 
-    /** The activities an instructor can propose (the same catalogue the administrators see). */
-    @GetMapping("/activities")
-    List<AdminSchedulingController.ActivityResponse> activities() {
-        return catalog.activities().stream().map(AdminSchedulingController.ActivityResponse::from).toList();
-    }
-
     @GetMapping("/rooms")
     List<AdminSchedulingController.RoomResponse> rooms() {
         return catalog.rooms().stream().map(AdminSchedulingController.RoomResponse::from).toList();

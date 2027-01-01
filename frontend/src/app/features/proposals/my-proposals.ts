@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { MyActivitiesApi } from '../../core/activities/my-activities.api';
+import { RouterLink } from '@angular/router';
 import { ScheduleForm } from '../admin/schedule-form';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
@@ -10,7 +12,7 @@ import { SALA_TIME_ZONE } from '../../core/time/sala-time';
 /** An instructor's proposals: send new ones, follow what is pending, read why one was rejected. */
 @Component({
   selector: 'app-my-proposals',
-  imports: [ScheduleForm],
+  imports: [ScheduleForm, RouterLink],
   templateUrl: './my-proposals.html',
   styleUrl: '../admin/admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,9 +20,10 @@ import { SALA_TIME_ZONE } from '../../core/time/sala-time';
 export class MyProposals {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(ProposalApi);
+  private readonly myActivities = inject(MyActivitiesApi);
 
   protected readonly proposals = rxResource({ stream: () => this.api.mine() });
-  protected readonly activities = rxResource({ stream: () => this.api.activities() });
+  protected readonly activities = rxResource({ stream: () => this.myActivities.list() });
   protected readonly rooms = rxResource({ stream: () => this.api.rooms() });
   protected readonly groups = computed(() =>
     this.proposals.hasValue() ? groupProposals(this.proposals.value()) : [],

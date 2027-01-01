@@ -44,6 +44,18 @@ class IdentityExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts", e.getMessage()));
     }
 
+    @ExceptionHandler(cat.salaq.booking.media.InvalidImageException.class)
+    ProblemDetail onInvalidImage(cat.salaq.booking.media.InvalidImageException e) {
+        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid picture", e.getMessage());
+    }
+
+    @ExceptionHandler(cat.salaq.booking.media.TooManyUploadsException.class)
+    ResponseEntity<ProblemDetail> onTooManyUploads(cat.salaq.booking.media.TooManyUploadsException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.retryAfterSeconds()))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Too many uploads", e.getMessage()));
+    }
+
     @ExceptionHandler(NotFoundException.class)
     ProblemDetail onNotFound(NotFoundException e) {
         return problem(HttpStatus.NOT_FOUND, "Not found", e.getMessage());

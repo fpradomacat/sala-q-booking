@@ -47,6 +47,7 @@ class AdminApiTests {
     private static final Pattern TOKEN = Pattern.compile("\"accessToken\":\"([^\"]+)\"");
 
     @Autowired MockMvc mockMvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String adminToken;
     private final Instant start = Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofDays(5));
@@ -112,15 +113,8 @@ class AdminApiTests {
         return mockMvc.perform(request);
     }
 
-    private String createActivity(String name, int capacity) throws Exception {
-        var body =
-                send(HttpMethod.POST, "/api/admin/activities", adminToken,
-                                json("{\"name\":\"%s\",\"description\":\"d\",\"defaultCapacity\":%d,\"durationMinutes\":75}", name, capacity))
-                        .andExpect(status().isCreated())
-                        .andReturn()
-                        .getResponse()
-                        .getContentAsString();
-        return find(ID, body);
+    private String createActivity(String name, int capacity) {
+        return TestActivities.insert(jdbc, UUID.randomUUID(), name, capacity);
     }
 
     private String saLaQId() throws Exception {
@@ -148,9 +142,6 @@ class AdminApiTests {
         var anyId = UUID.randomUUID();
         return new String[][] {
             {"GET", "/api/admin/activities", null},
-            {"POST", "/api/admin/activities", "{\"name\":\"X\",\"defaultCapacity\":4,\"durationMinutes\":60}"},
-            {"PUT", "/api/admin/activities/" + anyId, "{\"name\":\"X\",\"defaultCapacity\":4,\"durationMinutes\":60}"},
-            {"DELETE", "/api/admin/activities/" + anyId, null},
             {"GET", "/api/admin/rooms", null},
             {"POST", "/api/admin/sessions", "{}"},
             {"POST", "/api/admin/sessions/" + anyId + "/cancel", null},
@@ -253,20 +244,7 @@ class AdminApiTests {
     }
 
     @Test
-    void anAdminEditsDeletesAndSearches() throws Exception {
-        var name = "Edit " + UUID.randomUUID();
-        var id = createActivity(name, 5);
-
-        send(HttpMethod.PUT, "/api/admin/activities/" + id, adminToken,
-                        json("{\"name\":\"%s\",\"description\":\"new\",\"defaultCapacity\":6,\"durationMinutes\":45}", name + " v2"))
-                .andExpect(status().isNoContent());
-        send(HttpMethod.GET, "/api/admin/activities", adminToken, null)
-                .andExpect(jsonPath("$[?(@.id=='" + id + "')].name").value(name + " v2"))
-                .andExpect(jsonPath("$[?(@.id=='" + id + "')].durationMinutes").value(45));
-
-        send(HttpMethod.DELETE, "/api/admin/activities/" + id, adminToken, null).andExpect(status().isNoContent());
-        send(HttpMethod.DELETE, "/api/admin/activities/" + id, adminToken, null).andExpect(status().isNotFound());
-
+    void anAdminSearchesUsers() throws Exception {
         var person = registerClient();
         var needle = person.email().substring(0, person.email().indexOf('@')).toUpperCase();
         send(HttpMethod.GET, "/api/admin/users?q=" + needle, adminToken, null)
@@ -288,16 +266,7 @@ class AdminApiTests {
     }
 
     @Test
-    void anActivityBiggerThanTheRoomIsRejected() throws Exception {
-        send(HttpMethod.POST, "/api/admin/activities", adminToken,
-                        "{\"name\":\"Too big\",\"defaultCapacity\":9,\"durationMinutes\":60}")
-                .andExpect(status().isUnprocessableEntity());
-    }
-
-    @Test
     void invalidBodiesAreRejectedWith400() throws Exception {
-        send(HttpMethod.POST, "/api/admin/activities", adminToken, "{\"name\":\"\",\"defaultCapacity\":0,\"durationMinutes\":0}")
-                .andExpect(status().isBadRequest());
         send(HttpMethod.POST, "/api/admin/sessions", adminToken, "{}").andExpect(status().isBadRequest());
     }
 

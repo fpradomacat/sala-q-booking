@@ -99,7 +99,7 @@ class SessionCalendarApiTests {
     }
 
     private Activity activityNamed(String name) {
-        var activity = new Activity(ActivityId.newId(), name, "", 6, Duration.ofMinutes(75));
+        var activity = new Activity(ActivityId.newId(), java.util.UUID.randomUUID(), name, "", 6, Duration.ofMinutes(75));
         activities.save(activity);
         return activity;
     }

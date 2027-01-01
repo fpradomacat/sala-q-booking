@@ -116,6 +116,11 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public List<Activity> findByOwner(java.util.UUID ownerId) {
+            return findAll().stream().filter(a -> a.ownerId().equals(ownerId)).toList();
+        }
+
+        @Override
         public List<Activity> findAll() {
             return stored.values().stream().sorted(Comparator.comparing(Activity::name)).toList();
         }
@@ -138,5 +143,37 @@ final class InMemoryRepositories {
         public List<Room> findAll() {
             return List.copyOf(stored.values());
         }
+    }
+
+    static class Photos implements ActivityPhotos {
+        final Map<ActivityId, Stored> stored = new HashMap<>();
+
+        @Override
+        public void save(ActivityId activityId, byte[] bytes, String contentType, Instant now) {
+            stored.put(activityId, new Stored(bytes, contentType, now.toEpochMilli()));
+        }
+
+        @Override
+        public Optional<Stored> find(ActivityId activityId) {
+            return Optional.ofNullable(stored.get(activityId));
+        }
+
+        @Override
+        public void delete(ActivityId activityId) {
+            stored.remove(activityId);
+        }
+
+        @Override
+        public Map<ActivityId, Long> versionsOf(java.util.Collection<ActivityId> activityIds) {
+            var result = new HashMap<ActivityId, Long>();
+            activityIds.stream().filter(stored::containsKey).forEach(id -> result.put(id, stored.get(id).version()));
+            return result;
+        }
+    }
+
+    /** The service over an in-memory store, with a fixed clock. */
+    static ActivityPhotoService photoService(Photos photos, Activities activities) {
+        var clock = java.time.Clock.fixed(Instant.parse("2027-01-10T10:00:00Z"), java.time.ZoneOffset.UTC);
+        return new ActivityPhotoService(photos, activities, new cat.salaq.booking.media.UploadLimiter(clock), clock);
     }
 }

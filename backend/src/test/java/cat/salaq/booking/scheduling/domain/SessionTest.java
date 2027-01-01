@@ -16,7 +16,7 @@ class SessionTest {
 
     private final Room room = new Room(new RoomId(UUID.randomUUID()), "Sala Q", 8);
     private final Activity yoga =
-            new Activity(ActivityId.newId(), "Vinyasa Yoga", "", 6, Duration.ofMinutes(75));
+            new Activity(ActivityId.newId(), java.util.UUID.randomUUID(), "Vinyasa Yoga", "", 6, Duration.ofMinutes(75));
 
     @Test
     void usesTheActivityDefaultsWhenNoCapacityIsGiven() {
@@ -52,7 +52,7 @@ class SessionTest {
 
     @Test
     void rejectsADefaultCapacityThatDoesNotFitTheRoom() {
-        var bigClass = new Activity(ActivityId.newId(), "Big class", "", 12, Duration.ofHours(1));
+        var bigClass = new Activity(ActivityId.newId(), java.util.UUID.randomUUID(), "Big class", "", 12, Duration.ofHours(1));
 
         assertThatThrownBy(() -> Session.schedule(bigClass, room, INSTRUCTOR, TOMORROW, NOW))
                 .isInstanceOf(RuleViolationException.class);

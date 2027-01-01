@@ -5,5 +5,5 @@
  */
 @org.springframework.modulith.ApplicationModule(
         displayName = "Scheduling",
-        allowedDependencies = "identity")
+        allowedDependencies = {"identity", "media"})
 package cat.salaq.booking.scheduling;

@@ -41,6 +41,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/agenda/agenda').then((m) => m.Agenda),
   },
   {
+    path: 'activities',
+    canActivate: [instructorGuard],
+    loadComponent: () =>
+      import('./features/my-activities/my-activities').then((m) => m.MyActivities),
+  },
+  {
     path: 'proposals',
     canActivate: [instructorGuard],
     loadComponent: () => import('./features/proposals/my-proposals').then((m) => m.MyProposals),
@@ -59,11 +65,6 @@ export const routes: Routes = [
       {
         path: 'sessions',
         loadComponent: () => import('./features/admin/sessions-page').then((m) => m.SessionsPage),
-      },
-      {
-        path: 'activities',
-        loadComponent: () =>
-          import('./features/admin/activities-page').then((m) => m.ActivitiesPage),
       },
       {
         path: 'proposals',

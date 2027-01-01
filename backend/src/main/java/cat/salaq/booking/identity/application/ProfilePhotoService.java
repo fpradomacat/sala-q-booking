@@ -1,6 +1,8 @@
 package cat.salaq.booking.identity.application;
 
 import cat.salaq.booking.identity.domain.Role;
+import cat.salaq.booking.media.ImageNormalizer;
+import cat.salaq.booking.media.UploadLimiter;
 import cat.salaq.booking.identity.domain.UserId;
 import java.time.Clock;
 import java.util.Optional;
@@ -17,10 +19,10 @@ public class ProfilePhotoService {
 
     private final UserPhotos photos;
     private final UserRepository users;
-    private final PhotoUploadLimiter limiter;
+    private final UploadLimiter limiter;
     private final Clock clock;
 
-    public ProfilePhotoService(UserPhotos photos, UserRepository users, PhotoUploadLimiter limiter, Clock clock) {
+    public ProfilePhotoService(UserPhotos photos, UserRepository users, UploadLimiter limiter, Clock clock) {
         this.photos = photos;
         this.users = users;
         this.limiter = limiter;

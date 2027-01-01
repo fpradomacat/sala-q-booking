@@ -1,10 +1,7 @@
 package cat.salaq.booking.scheduling.infrastructure.web;
 
+import cat.salaq.booking.scheduling.application.ActivityPhotoService;
 import cat.salaq.booking.scheduling.application.CancelSessionService;
-import cat.salaq.booking.scheduling.application.CreateActivityCommand;
-import cat.salaq.booking.scheduling.application.CreateActivityService;
-import cat.salaq.booking.scheduling.application.DeleteActivityService;
-import cat.salaq.booking.scheduling.application.UpdateActivityService;
 import cat.salaq.booking.scheduling.application.ListCatalogService;
 import cat.salaq.booking.scheduling.application.ScheduleSessionCommand;
 import cat.salaq.booking.scheduling.application.ScheduleSessionService;
@@ -42,12 +39,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin")
 class AdminSchedulingController {
 
-    record CreateActivityRequest(
-            @NotBlank @Size(max = 120) String name,
-            @Size(max = 2000) String description,
-            @Min(1) int defaultCapacity,
-            @Min(1) @Max(480) int durationMinutes) {}
-
     record ScheduleSessionRequest(
             @NotNull UUID activityId,
             @NotNull UUID roomId,
@@ -70,9 +61,17 @@ class AdminSchedulingController {
 
     record IdResponse(UUID id) {}
 
-    record ActivityResponse(UUID id, String name, String description, int defaultCapacity, int durationMinutes) {
-        static ActivityResponse from(Activity a) {
-            return new ActivityResponse(a.id().value(), a.name(), a.description(), a.defaultCapacity(), (int) a.duration().toMinutes());
+    /** An instructor's activity; {@code photoVersion} is null without a picture. */
+    record ActivityResponse(
+            UUID id, UUID ownerId, String name, String description, int defaultCapacity, int durationMinutes, Long photoVersion) {
+        static ActivityResponse from(Activity a, Long photoVersion) {
+            return new ActivityResponse(
+                    a.id().value(), a.ownerId(), a.name(), a.description(), a.defaultCapacity(), (int) a.duration().toMinutes(), photoVersion);
+        }
+
+        static List<ActivityResponse> all(List<Activity> activities, ActivityPhotoService photos) {
+            var versions = photos.versions(activities.stream().map(Activity::id).toList());
+            return activities.stream().map(a -> from(a, versions.get(a.id()))).toList();
         }
     }
 
@@ -82,56 +81,25 @@ class AdminSchedulingController {
         }
     }
 
-    private final CreateActivityService createActivity;
     private final ScheduleSessionService scheduleSession;
     private final CancelSessionService cancelSession;
     private final ListCatalogService catalog;
-    private final UpdateActivityService updateActivity;
-    private final DeleteActivityService deleteActivity;
+    private final ActivityPhotoService photos;
 
     AdminSchedulingController(
-            CreateActivityService createActivity,
             ScheduleSessionService scheduleSession,
             CancelSessionService cancelSession,
             ListCatalogService catalog,
-            UpdateActivityService updateActivity,
-            DeleteActivityService deleteActivity) {
-        this.createActivity = createActivity;
+            ActivityPhotoService photos) {
         this.scheduleSession = scheduleSession;
         this.cancelSession = cancelSession;
         this.catalog = catalog;
-        this.updateActivity = updateActivity;
-        this.deleteActivity = deleteActivity;
+        this.photos = photos;
     }
 
     @GetMapping("/activities")
     List<ActivityResponse> activities() {
-        return catalog.activities().stream().map(ActivityResponse::from).toList();
-    }
-
-    @PostMapping("/activities")
-    @ResponseStatus(HttpStatus.CREATED)
-    IdResponse createActivity(@Valid @RequestBody CreateActivityRequest request) {
-        var id =
-                createActivity.create(
-                        new CreateActivityCommand(
-                                request.name(), request.description(), request.defaultCapacity(), request.durationMinutes()));
-        return new IdResponse(id.value());
-    }
-
-    @PutMapping("/activities/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void updateActivity(@PathVariable UUID id, @Valid @RequestBody CreateActivityRequest request) {
-        updateActivity.update(
-                new ActivityId(id),
-                new CreateActivityCommand(
-                        request.name(), request.description(), request.defaultCapacity(), request.durationMinutes()));
-    }
-
-    @DeleteMapping("/activities/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void deleteActivity(@PathVariable UUID id) {
-        deleteActivity.delete(new ActivityId(id));
+        return ActivityResponse.all(catalog.activities(), photos);
     }
 
     @GetMapping("/rooms")

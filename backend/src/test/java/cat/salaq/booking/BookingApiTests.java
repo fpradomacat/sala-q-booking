@@ -98,14 +98,11 @@ class BookingApiTests {
 
     /** Schedules a session through the admin API and returns its id. */
     private String scheduleSession(Instant startsAt, int capacity) throws Exception {
-        var activity =
-                call(HttpMethod.POST, "/api/admin/activities", adminToken,
-                                "{\"name\":\"B %s\",\"defaultCapacity\":%d,\"durationMinutes\":60}".formatted(UUID.randomUUID(), capacity))
-                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var activity = TestActivities.insert(jdbc, UUID.randomUUID(), "B " + UUID.randomUUID(), capacity);
         var session =
                 call(HttpMethod.POST, "/api/admin/sessions", adminToken,
                                 "{\"activityId\":\"%s\",\"roomId\":\"%s\",\"instructorId\":\"%s\",\"startsAt\":\"%s\"}"
-                                        .formatted(find(ID, activity), roomId, adminId, startsAt))
+                                        .formatted(activity, roomId, adminId, startsAt))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return find(ID, session);
     }

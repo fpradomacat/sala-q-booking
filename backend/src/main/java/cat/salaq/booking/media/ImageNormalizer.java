@@ -1,6 +1,5 @@
-package cat.salaq.booking.identity.application;
+package cat.salaq.booking.media;
 
-import cat.salaq.booking.identity.domain.RuleViolationException;
 import java.awt.Color;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -26,6 +25,7 @@ public final class ImageNormalizer {
     static final int MAX_SIDE = 6000;
     static final long MAX_PIXELS = 24_000_000L;
     static final int AVATAR_SIDE = 480;
+    static final int BANNER_WIDTH = 900;
     private static final float JPEG_QUALITY = 0.85f;
 
     private ImageNormalizer() {}
@@ -35,37 +35,50 @@ public final class ImageNormalizer {
 
     /** The picture cropped to a square around its centre, at most {@value #AVATAR_SIDE} pixels a side. */
     public static Photo avatar(byte[] raw) {
+        return cover(raw, 1, 1, AVATAR_SIDE);
+    }
+
+    /** A 3:2 banner (for an activity), cropped around its centre, at most {@value #BANNER_WIDTH} pixels wide. */
+    public static Photo banner(byte[] raw) {
+        return cover(raw, 3, 2, BANNER_WIDTH);
+    }
+
+    /** Crops to the ratio {@code ratioW:ratioH} around the centre and shrinks to at most {@code maxWidth} wide. */
+    private static Photo cover(byte[] raw, int ratioW, int ratioH, int maxWidth) {
         if (raw == null || raw.length == 0) {
-            throw new RuleViolationException("No picture was sent");
+            throw new InvalidImageException("No picture was sent");
         }
         if (raw.length > MAX_BYTES) {
-            throw new RuleViolationException("The picture is too big (5 MB at most)");
+            throw new InvalidImageException("The picture is too big (5 MB at most)");
         }
         if (!isJpeg(raw) && !isPng(raw)) {
-            throw new RuleViolationException("Only JPEG or PNG pictures are accepted");
+            throw new InvalidImageException("Only JPEG or PNG pictures are accepted");
         }
         try {
             var source = decode(raw);
-            int side = Math.min(source.getWidth(), source.getHeight());
-            var square = source.getSubimage((source.getWidth() - side) / 2, (source.getHeight() - side) / 2, side, side);
-            int target = Math.min(side, AVATAR_SIDE);
-            var out = new BufferedImage(target, target, BufferedImage.TYPE_INT_RGB);
+            // The largest rectangle of the wanted ratio that fits, centred.
+            int cropW = Math.min(source.getWidth(), source.getHeight() * ratioW / ratioH);
+            int cropH = cropW * ratioH / ratioW;
+            var cropped = source.getSubimage((source.getWidth() - cropW) / 2, (source.getHeight() - cropH) / 2, cropW, cropH);
+            int targetW = Math.min(cropW, maxWidth);
+            int targetH = targetW * ratioH / ratioW;
+            var out = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB);
             var g = out.createGraphics();
             try {
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
                 g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
                 g.setColor(Color.WHITE); // transparent PNGs become white, not black
-                g.fillRect(0, 0, target, target);
-                g.drawImage(square, 0, 0, target, target, null);
+                g.fillRect(0, 0, targetW, targetH);
+                g.drawImage(cropped, 0, 0, targetW, targetH, null);
             } finally {
                 g.dispose();
             }
             return new Photo(encodeJpeg(out), "image/jpeg");
         } catch (IOException | RuntimeException unreadable) {
-            if (unreadable instanceof RuleViolationException rule) {
+            if (unreadable instanceof InvalidImageException rule) {
                 throw rule;
             }
-            throw new RuleViolationException("The picture could not be read");
+            throw new InvalidImageException("The picture could not be read");
         }
     }
 
@@ -73,7 +86,7 @@ public final class ImageNormalizer {
         try (var stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(raw))) {
             var readers = ImageIO.getImageReaders(stream);
             if (!readers.hasNext()) {
-                throw new RuleViolationException("The picture could not be read");
+                throw new InvalidImageException("The picture could not be read");
             }
             var reader = readers.next();
             try {
@@ -81,11 +94,11 @@ public final class ImageNormalizer {
                 long width = reader.getWidth(0);
                 long height = reader.getHeight(0);
                 if (width > MAX_SIDE || height > MAX_SIDE || width * height > MAX_PIXELS) {
-                    throw new RuleViolationException("The picture has too many pixels");
+                    throw new InvalidImageException("The picture has too many pixels");
                 }
                 var image = reader.read(0);
                 if (image == null) {
-                    throw new RuleViolationException("The picture could not be read");
+                    throw new InvalidImageException("The picture could not be read");
                 }
                 return image;
             } finally {

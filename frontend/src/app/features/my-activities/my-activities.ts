@@ -3,25 +3,28 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { ActivityPhotoEditor } from '../../shared/activity-photo-editor/activity-photo-editor';
+import { MyActivitiesApi } from '../../core/activities/my-activities.api';
 import { AdminApi } from '../../core/admin/admin.api';
 import { Activity } from '../../core/admin/admin.model';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 
-/** The catalogue of activities: list, create, edit and delete. */
+/** An instructor's own activities: list, create, edit, delete and set their picture. */
 @Component({
-  selector: 'app-activities-page',
-  imports: [ReactiveFormsModule],
-  templateUrl: './activities-page.html',
-  styleUrl: './admin.css',
+  selector: 'app-my-activities',
+  imports: [ReactiveFormsModule, ActivityPhotoEditor],
+  templateUrl: './my-activities.html',
+  styleUrl: '../admin/admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ActivitiesPage {
+export class MyActivities {
   protected readonly i18n = inject(I18nService);
-  private readonly api = inject(AdminApi);
+  private readonly admin = inject(AdminApi);
+  private readonly api = inject(MyActivitiesApi);
 
-  protected readonly activities = rxResource({ stream: () => this.api.activities() });
-  private readonly rooms = rxResource({ stream: () => this.api.rooms() });
+  protected readonly activities = rxResource({ stream: () => this.api.list() });
+  private readonly rooms = rxResource({ stream: () => this.admin.rooms() });
 
   /** `'new'` while creating, the activity while editing, `null` when the form is closed. */
   protected readonly editing = signal<Activity | 'new' | null>(null);
@@ -82,9 +85,7 @@ export class ActivitiesPage {
     this.clearMessages();
     const values = this.form.getRawValue();
     const request: Observable<unknown> =
-      target === 'new'
-        ? this.api.createActivity(values)
-        : this.api.updateActivity(target.id, values);
+      target === 'new' ? this.api.create(values) : this.api.update(target.id, values);
     request.subscribe({
       next: () => {
         this.submitting.set(false);
@@ -101,7 +102,7 @@ export class ActivitiesPage {
 
   protected remove(activity: Activity): void {
     this.clearMessages();
-    this.api.deleteActivity(activity.id).subscribe({
+    this.api.delete(activity.id).subscribe({
       next: () => {
         this.confirmingDelete.set(null);
         this.message.set('activityDeleted');

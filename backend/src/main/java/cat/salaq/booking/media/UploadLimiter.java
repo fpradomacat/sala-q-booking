@@ -1,4 +1,4 @@
-package cat.salaq.booking.identity.application;
+package cat.salaq.booking.media;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -8,17 +8,17 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
-/** Stops one person from uploading pictures over and over: {@value #MAX_UPLOADS} per hour. */
+/** Stops one person from uploading pictures over and over (profile and activity photos together): {@value #MAX_UPLOADS} per hour. */
 @Component
-public class PhotoUploadLimiter {
+public class UploadLimiter {
 
-    static final int MAX_UPLOADS = 10;
+    public static final int MAX_UPLOADS = 10;
     static final Duration WINDOW = Duration.ofHours(1);
 
     private final Clock clock;
     private final Map<UUID, ArrayDeque<Long>> uploads = new ConcurrentHashMap<>();
 
-    public PhotoUploadLimiter(Clock clock) {
+    public UploadLimiter(Clock clock) {
         this.clock = clock;
     }
 
@@ -31,7 +31,7 @@ public class PhotoUploadLimiter {
                 times.pollFirst();
             }
             if (times.size() >= MAX_UPLOADS) {
-                throw new TooManyAttemptsException((WINDOW.toMillis() - (now - times.peekFirst())) / 1000);
+                throw new TooManyUploadsException((WINDOW.toMillis() - (now - times.peekFirst())) / 1000);
             }
             times.addLast(now);
         }

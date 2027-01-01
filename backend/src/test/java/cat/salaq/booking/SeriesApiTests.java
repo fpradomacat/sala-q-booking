@@ -51,6 +51,7 @@ class SeriesApiTests {
     private static final Pattern TOKEN = Pattern.compile("\"accessToken\":\"([^\"]+)\"");
 
     @Autowired MockMvc mockMvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String adminToken;
     private String roomId;
@@ -95,12 +96,8 @@ class SeriesApiTests {
         return find(ID, body);
     }
 
-    private String newActivity() throws Exception {
-        var body =
-                send(HttpMethod.POST, "/api/admin/activities",
-                                "{\"name\":\"Series %s\",\"description\":\"d\",\"defaultCapacity\":6,\"durationMinutes\":60}".formatted(UUID.randomUUID()))
-                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        return find(ID, body);
+    private String newActivity() {
+        return TestActivities.insert(jdbc, UUID.randomUUID(), "Series " + UUID.randomUUID(), 6);
     }
 
     /** A start far from what other tests use, so they never share the room at the same time. */

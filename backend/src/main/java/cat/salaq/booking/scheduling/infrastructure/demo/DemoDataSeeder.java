@@ -72,7 +72,7 @@ class DemoDataSeeder implements ApplicationRunner {
             return; // already seeded
         }
         TEMPLATES.stream()
-                .map(t -> new Activity(t.id(), t.name(), t.description(), t.defaultCapacity(), t.duration()))
+                .map(t -> new Activity(t.id(), INSTRUCTOR, t.name(), t.description(), t.defaultCapacity(), t.duration()))
                 .distinct()
                 .forEach(activities::save);
 

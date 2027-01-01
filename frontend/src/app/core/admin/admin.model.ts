@@ -1,9 +1,13 @@
 export interface Activity {
   readonly id: string;
+  /** The instructor who owns it. */
+  readonly ownerId: string;
   readonly name: string;
   readonly description: string;
   readonly defaultCapacity: number;
   readonly durationMinutes: number;
+  /** Version of its picture; null without one. */
+  readonly photoVersion: number | null;
 }
 
 export interface Room {

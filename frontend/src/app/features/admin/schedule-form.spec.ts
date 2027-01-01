@@ -105,4 +105,31 @@ describe('ScheduleForm', () => {
     expect(request.request.body.instructorId).toBeUndefined();
     expect(root.querySelector('app-person-picker')).toBeNull();
   });
+
+  it("offers an administrator only the chosen instructor's activities", async () => {
+    const { fixture, root, form } = setup();
+    const activity = (id: string, ownerId: string, name: string) => ({
+      id,
+      ownerId,
+      name,
+      description: '',
+      defaultCapacity: 6,
+      durationMinutes: 60,
+      photoVersion: null,
+    });
+    fixture.componentRef.setInput('activities', [
+      activity('a1', 'i1', 'Yoga de la Clara'),
+      activity('a2', 'i2', 'Yoga del Pau'),
+    ]);
+    form.controls['instructorId'].setValue('i2');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const options = Array.from(root.querySelectorAll('#sch-activity option')).map((o) =>
+      o.textContent?.trim(),
+    );
+    expect(options).toContain('Yoga del Pau');
+    expect(options).not.toContain('Yoga de la Clara');
+  });
 });
