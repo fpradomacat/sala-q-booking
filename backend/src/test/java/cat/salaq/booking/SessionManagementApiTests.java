@@ -1,5 +1,6 @@
 package cat.salaq.booking;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * Running a session: who is in it, putting people in above its capacity, and changing the
  * capacity. Crosses identity, scheduling and booking.
  */
+@IntegrationTest
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, SessionManagementApiTests.RecordingMail.class})

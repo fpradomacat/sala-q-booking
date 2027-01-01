@@ -1,5 +1,6 @@
 package cat.salaq.booking;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.DriverManager;
@@ -15,6 +16,7 @@ import org.testcontainers.utility.DockerImageName;
  * Databases that already hold overlapping sessions must still migrate: the later session is
  * cancelled together with its bookings, and the database then refuses new overlaps.
  */
+@IntegrationTest
 @Testcontainers
 class OverlapMigrationTest {
 

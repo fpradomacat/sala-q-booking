@@ -1,5 +1,6 @@
 package cat.salaq.booking.booking;
 
+import cat.salaq.booking.IntegrationTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import cat.salaq.booking.TestcontainersConfiguration;
@@ -31,6 +32,7 @@ import org.springframework.transaction.support.TransactionOperations;
  * act at the same instant and the invariant must still hold. Repeated, because races
  * are not guaranteed to show up in a single run.
  */
+@IntegrationTest
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class ConcurrentBookingTests {
