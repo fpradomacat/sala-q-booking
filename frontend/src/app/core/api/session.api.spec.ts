@@ -59,6 +59,7 @@ describe('SessionApi', () => {
         activityDescription: 'Slow flow.',
         instructorName: 'Clara Vidal',
         hasInstructions: true,
+        instructorPhotoVersion: null,
         seriesId: null,
       },
     ]);

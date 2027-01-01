@@ -130,7 +130,7 @@ const ca = {
     'El responsable del tractament és el centre Acqua (Sala Q). Per exercir els teus drets, escriu a l’adreça de contacte que el centre indiqui aquí.',
   privacyDataTitle: 'Quines dades tractem',
   privacyDataBody:
-    'El teu nom, correu electrònic, telèfon (si el facilites), la contrasenya (només en forma xifrada irreversible) i l’historial de les teves reserves.',
+    'El teu nom, correu electrònic, telèfon (si el facilites), la contrasenya (només en forma xifrada irreversible) i l’historial de les teves reserves. Si puges una foto de perfil, també la guardem (es pot eliminar en qualsevol moment).',
   privacyPurposeTitle: 'Per a què les fem servir',
   privacyPurposeBody:
     'Només per gestionar el teu compte i les teves reserves a les sessions, i per enviar-te avisos relacionats amb elles (per exemple, que has passat de la llista d’espera a confirmat). No es cedeixen a tercers ni s’usen amb finalitats comercials.',
@@ -253,6 +253,13 @@ const ca = {
   proposalRejectedDone: 'Proposta rebutjada i persona instructora avisada.',
   errorProposalClosed:
     'Aquesta proposta ja no es pot decidir (potser ja s’ha resolt o ha començat).',
+  photoTitle: 'Foto de perfil',
+  photoHint:
+    'Opcional. JPEG o PNG, fins a 5 MB; la retallem en quadrat. La veuen les persones que dirigeixen les teves sessions, i totes si ets instructor.',
+  photoChange: 'Canvia la foto',
+  photoRemove: 'Elimina la foto',
+  errorPhotoType: 'Només s’accepten imatges JPEG o PNG vàlides.',
+  errorPhotoTooBig: 'La imatge és massa gran (màxim 5 MB).',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -391,7 +398,7 @@ const es: Record<TranslationKey, string> = {
     'El responsable del tratamiento es el centro Acqua (Sala Q). Para ejercer tus derechos, escribe a la dirección de contacto que el centro indique aquí.',
   privacyDataTitle: 'Qué datos tratamos',
   privacyDataBody:
-    'Tu nombre, correo electrónico, teléfono (si lo facilitas), la contraseña (solo en forma cifrada irreversible) y el historial de tus reservas.',
+    'Tu nombre, correo electrónico, teléfono (si lo facilitas), la contraseña (solo en forma cifrada irreversible) y el historial de tus reservas. Si subes una foto de perfil, también la guardamos (puedes eliminarla en cualquier momento).',
   privacyPurposeTitle: 'Para qué los usamos',
   privacyPurposeBody:
     'Solo para gestionar tu cuenta y tus reservas en las sesiones, y para enviarte avisos relacionados con ellas (por ejemplo, que has pasado de la lista de espera a confirmado). No se ceden a terceros ni se usan con fines comerciales.',
@@ -512,6 +519,13 @@ const es: Record<TranslationKey, string> = {
   proposalRejectedDone: 'Propuesta rechazada y persona instructora avisada.',
   errorProposalClosed:
     'Esta propuesta ya no se puede decidir (quizá ya se resolvió o ha empezado).',
+  photoTitle: 'Foto de perfil',
+  photoHint:
+    'Opcional. JPEG o PNG, hasta 5 MB; la recortamos en cuadrado. La ven quienes dirigen tus sesiones, y todo el mundo si eres instructor.',
+  photoChange: 'Cambiar la foto',
+  photoRemove: 'Eliminar la foto',
+  errorPhotoType: 'Solo se aceptan imágenes JPEG o PNG válidas.',
+  errorPhotoTooBig: 'La imagen es demasiado grande (máximo 5 MB).',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

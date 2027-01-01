@@ -6,11 +6,15 @@ import { AuthApi } from '../../core/auth/auth.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
+import { Avatar } from '../../shared/avatar/avatar';
+
+/** The server refuses bigger pictures; checking here saves the upload. */
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 /** The signed-in person's own data and the places they can go from here. */
 @Component({
   selector: 'app-account',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule, Avatar],
   templateUrl: './account.html',
   styleUrl: './account.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +103,64 @@ export class Account {
               ? 'errorTooManyAttempts'
               : 'errorGeneric',
         );
+      },
+    });
+  }
+
+  protected readonly uploading = signal(false);
+  protected readonly photoError = signal<TranslationKey | null>(null);
+
+  protected choosePhoto(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = ''; // so that choosing the same file again still fires
+    if (!file) {
+      return;
+    }
+    if (!['image/jpeg', 'image/png'].includes(file.type)) {
+      this.photoError.set('errorPhotoType');
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      this.photoError.set('errorPhotoTooBig');
+      return;
+    }
+    this.uploading.set(true);
+    this.photoError.set(null);
+    this.api.uploadPhoto(file).subscribe({
+      next: (user) => {
+        this.uploading.set(false);
+        this.auth.user.set(user);
+      },
+      error: (failure: unknown) => {
+        this.uploading.set(false);
+        const status = failure instanceof HttpErrorResponse ? failure.status : 0;
+        this.photoError.set(
+          status === 422
+            ? 'errorPhotoType'
+            : status === 413
+              ? 'errorPhotoTooBig'
+              : status === 429
+                ? 'errorTooManyAttempts'
+                : 'errorGeneric',
+        );
+      },
+    });
+  }
+
+  protected removePhoto(): void {
+    this.uploading.set(true);
+    this.photoError.set(null);
+    this.api.removePhoto().subscribe({
+      next: () => {
+        this.uploading.set(false);
+        const user = this.auth.user();
+        if (user) {
+          this.auth.user.set({ ...user, photoVersion: null });
+        }
+      },
+      error: () => {
+        this.uploading.set(false);
+        this.photoError.set('errorGeneric');
       },
     });
   }

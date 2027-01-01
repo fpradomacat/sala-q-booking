@@ -32,6 +32,7 @@ public class GetSessionService {
                 activities.findAllById(List.of(session.activityId())).stream()
                         .findFirst()
                         .orElseThrow(() -> new NotFoundException("Activity not found"));
+        var instructor = users.summaries(List.of(session.instructorId())).stream().findFirst();
         return new SessionSummary(
                 session.id(),
                 session.activityId(),
@@ -42,11 +43,9 @@ public class GetSessionService {
                 session.capacity(),
                 session.status(),
                 activity.description(),
-                users.summaries(List.of(session.instructorId())).stream()
-                        .findFirst()
-                        .map(UserSummary::displayName)
-                        .orElse(null),
+                instructor.map(UserSummary::displayName).orElse(null),
                 session.instructions() != null,
-                session.seriesId());
+                session.seriesId(),
+                instructor.map(UserSummary::photoVersion).orElse(null));
     }
 }

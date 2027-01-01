@@ -105,3 +105,10 @@ again. Never commit `.env`.
   in again after a reload. Refresh tokens are future work.
 - Login is rate limited per e-mail, in memory (ADR-0009).
 - The first request after the backend sleeps can time out in the browser; retrying works.
+
+## Troubleshooting
+
+- **The backend stops at start-up with a Flyway error about `session_room_no_overlap`** (older
+  builds): the database held sessions that overlap in the same room or with the same instructor.
+  Current builds resolve them in migration V10 by cancelling the later one and its bookings. If you
+  see it, update to the latest version and restart.

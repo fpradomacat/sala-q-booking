@@ -20,7 +20,7 @@ class RoleManagementServicesTest {
 
     private final IdentityFakes.Users users = new IdentityFakes.Users();
     private final ChangeUserRoleService changeRole = new ChangeUserRoleService(users);
-    private final UserDirectoryService directory = new UserDirectoryService(users);
+    private final UserDirectoryService directory = new UserDirectoryService(users, new IdentityFakes.Photos());
 
     private UserId admin;
     private UserId ana;

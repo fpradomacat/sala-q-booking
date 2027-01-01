@@ -1,3 +1,4 @@
+import { ApplicationRef } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -35,7 +36,7 @@ describe('Account', () => {
     const root = render('CLIENT');
 
     expect(root.querySelector('h1')!.textContent).toContain('Hola, Ana');
-    expect(root.querySelector('.profile__avatar')!.textContent).toBe('AV');
+    expect(root.querySelector('.profile__avatar')!.textContent!.trim()).toBe('AV');
     expect(root.textContent).toContain('ana@example.com');
     expect(root.textContent).toContain('600 000 000');
   });
@@ -130,5 +131,68 @@ describe('Account', () => {
     phone.dispatchEvent(new Event('input'));
     root.querySelectorAll('form')[0].dispatchEvent(new Event('submit'));
     http.expectNone('/api/me');
+  });
+
+  describe('photo', () => {
+    const pick = (root: HTMLElement, file: File) => {
+      const input = root.querySelector<HTMLInputElement>('#photo-file')!;
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new Event('change'));
+    };
+
+    it('sends a picture and keeps the profile the server answers with', () => {
+      const root = render('CLIENT');
+
+      pick(root, new File(['x'], 'me.jpg', { type: 'image/jpeg' }));
+
+      const request = http.expectOne('/api/me/photo');
+      expect(request.request.method).toBe('PUT');
+      expect(request.request.body instanceof FormData).toBe(true);
+      request.flush({
+        id: 'u1',
+        email: 'ana@example.com',
+        firstName: 'Ana',
+        lastName: 'Vidal',
+        displayName: 'Ana Vidal',
+        phone: '600 000 000',
+        emailVerified: true,
+        role: 'CLIENT',
+        photoVersion: 99,
+      });
+      expect(TestBed.inject(AuthService).user()!.photoVersion).toBe(99);
+    });
+
+    it('does not send what is not a JPEG or PNG, or is too big', () => {
+      const root = render('CLIENT');
+
+      pick(root, new File(['x'], 'me.gif', { type: 'image/gif' }));
+      http.expectNone('/api/me/photo');
+      TestBed.inject(ApplicationRef).tick();
+      expect(root.querySelector('[role="alert"]')!.textContent).toContain('JPEG o PNG');
+
+      pick(
+        root,
+        new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.jpg', { type: 'image/jpeg' }),
+      );
+      http.expectNone('/api/me/photo');
+    });
+
+    it('offers to remove the photo only when there is one, and removes it', () => {
+      const root = render('CLIENT');
+      const labels = () =>
+        [...root.querySelectorAll('.profile__photo button')].map((b) => b.textContent!.trim());
+      expect(labels()).toEqual(['Canvia la foto']);
+
+      TestBed.inject(AuthService).user.update((user) => ({ ...user!, photoVersion: 5 }));
+      const fixture = TestBed.createComponent(Account);
+      fixture.detectChanges();
+      const root2 = fixture.nativeElement as HTMLElement;
+      [...root2.querySelectorAll<HTMLButtonElement>('.profile__photo button')]
+        .find((b) => b.textContent!.includes('Elimina'))!
+        .click();
+
+      http.expectOne('/api/me/photo').flush(null, { status: 204, statusText: 'No Content' });
+      expect(TestBed.inject(AuthService).user()!.photoVersion).toBeNull();
+    });
   });
 });

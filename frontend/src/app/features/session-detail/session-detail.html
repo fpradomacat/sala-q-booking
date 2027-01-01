@@ -19,7 +19,16 @@
         @if (s.instructorName) {
           <div>
             <dt>{{ i18n.t('instructor') }}</dt>
-            <dd>{{ s.instructorName }}</dd>
+            <dd class="detail__instructor">
+              <app-avatar
+                [userId]="s.instructorId"
+                [version]="s.instructorPhotoVersion"
+                [name]="s.instructorName"
+                [size]="40"
+                style="--avatar-size: 2.5rem"
+              />
+              {{ s.instructorName }}
+            </dd>
           </div>
         }
         <div>

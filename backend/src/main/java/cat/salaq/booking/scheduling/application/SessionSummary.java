@@ -19,4 +19,5 @@ public record SessionSummary(
         String activityDescription,
         String instructorName,
         boolean hasInstructions,
-        UUID seriesId) {}
+        UUID seriesId,
+        Long instructorPhotoVersion) {}

@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -51,9 +52,9 @@ public class ListSessionsService {
                 activities.findAllById(activityIds).stream()
                         .collect(Collectors.toMap(Activity::id, Function.identity()));
 
-        var names =
+        Map<UUID, UserSummary> names =
                 users.summaries(found.stream().map(Session::instructorId).distinct().toList()).stream()
-                        .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
+                        .collect(Collectors.toMap(UserSummary::id, Function.identity()));
 
         return found.stream()
                 .map(
@@ -68,9 +69,14 @@ public class ListSessionsService {
                                         session.capacity(),
                                         session.status(),
                                         byId.get(session.activityId()).description(),
-                                        names.get(session.instructorId()),
+                                        nameOf(names.get(session.instructorId())),
                                         session.instructions() != null,
-                                        session.seriesId()))
+                                        session.seriesId(),
+                                        names.get(session.instructorId()) == null ? null : names.get(session.instructorId()).photoVersion()))
                 .toList();
+    }
+
+    private static String nameOf(UserSummary person) {
+        return person == null ? null : person.displayName();
     }
 }
