@@ -12,6 +12,9 @@ class ActivityEntity {
 
     @Id private UUID id;
 
+    @Column(name = "owner_id", nullable = false)
+    private UUID ownerId;
+
     @Column(nullable = false)
     private String name;
 
@@ -27,8 +30,9 @@ class ActivityEntity {
     protected ActivityEntity() {}
 
     ActivityEntity(
-            UUID id, String name, String description, int defaultCapacity, int durationMinutes) {
+            UUID id, UUID ownerId, String name, String description, int defaultCapacity, int durationMinutes) {
         this.id = id;
+        this.ownerId = ownerId;
         this.name = name;
         this.description = description;
         this.defaultCapacity = defaultCapacity;
@@ -37,6 +41,10 @@ class ActivityEntity {
 
     UUID getId() {
         return id;
+    }
+
+    UUID getOwnerId() {
+        return ownerId;
     }
 
     String getName() {

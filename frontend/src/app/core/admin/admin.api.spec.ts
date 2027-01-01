@@ -17,14 +17,10 @@ describe('AdminApi', () => {
 
   afterEach(() => http.verify());
 
-  it('creates an activity', () => {
-    const activity = { name: 'Yoga', description: '', defaultCapacity: 6, durationMinutes: 75 };
-    api.createActivity(activity).subscribe();
+  it('lists every activity for scheduling on behalf of someone', () => {
+    api.activities().subscribe();
 
-    const request = http.expectOne('/api/admin/activities');
-    expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual(activity);
-    request.flush({ id: 'a1' });
+    http.expectOne('/api/admin/activities').flush([]);
   });
 
   it('filters users by role', () => {

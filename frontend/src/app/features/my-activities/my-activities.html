@@ -1,6 +1,6 @@
 <section class="panel" aria-labelledby="activities-title">
   <div class="toolbar">
-    <h2 id="activities-title">{{ i18n.t('activities') }}</h2>
+    <h2 id="activities-title">{{ i18n.t('myActivities') }}</h2>
     <button class="primary" type="button" (click)="startNew()" [disabled]="editing() !== null">
       {{ i18n.t('newActivity') }}
     </button>
@@ -68,7 +68,7 @@
     </form>
   }
 
-  <p class="hint">{{ i18n.t('defaultPhotoHint') }}</p>
+  <p class="hint">{{ i18n.t('myActivitiesHint') }}</p>
 
   @if (activities.hasValue()) {
     @if (activities.value().length === 0) {
@@ -99,10 +99,9 @@
                 <td>
                   <app-activity-photo-editor
                     [activityId]="activity.id"
-                    scope="DEFAULT"
-                    [version]="defaultVersions().get(activity.id) ?? null"
+                    [version]="activity.photoVersion"
                     [label]="activity.name"
-                    (changed)="reloadPhotos()"
+                    (changed)="activities.reload()"
                   />
                 </td>
                 <td class="col-actions">

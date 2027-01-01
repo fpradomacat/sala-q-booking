@@ -79,6 +79,9 @@ public class ScheduleSessionService {
                 activities
                         .findById(command.activityId())
                         .orElseThrow(() -> new NotFoundException("Activity not found"));
+        if (proposal && !activity.ownerId().equals(command.instructorId())) {
+            throw new ForbiddenException("An instructor proposes sessions of their own activities only");
+        }
         Room room =
                 rooms.findById(command.roomId())
                         .orElseThrow(() -> new NotFoundException("Room not found"));

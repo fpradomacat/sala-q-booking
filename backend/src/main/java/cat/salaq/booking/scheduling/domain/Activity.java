@@ -2,13 +2,18 @@ package cat.salaq.booking.scheduling.domain;
 
 import java.time.Duration;
 import java.util.Objects;
+import java.util.UUID;
 
-/** A kind of class ("Vinyasa Yoga"). A template: it has no date. */
+/**
+ * A class an instructor teaches ("Vinyasa Yoga"): their own name, description, usual duration and
+ * capacity. A template without a date; the instructor schedules sessions of it.
+ */
 public record Activity(
-        ActivityId id, String name, String description, int defaultCapacity, Duration duration) {
+        ActivityId id, UUID ownerId, String name, String description, int defaultCapacity, Duration duration) {
 
     public Activity {
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(ownerId, "ownerId");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(duration, "duration");

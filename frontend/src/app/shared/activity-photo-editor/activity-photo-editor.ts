@@ -1,16 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
-import {
-  ActivityPhotoApi,
-  PhotoScope,
-  activityPhotoUrl,
-} from '../../core/activity-photos/activity-photo.api';
+import { ActivityPhotoApi, activityPhotoUrl } from '../../core/activity-photos/activity-photo.api';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-/** A small picture of an activity with buttons to set, replace or remove it. */
+/** A small picture of an activity with buttons to set, replace or remove it (owner only). */
 @Component({
   selector: 'app-activity-photo-editor',
   template: `
@@ -90,7 +86,6 @@ export class ActivityPhotoEditor {
   private readonly api = inject(ActivityPhotoApi);
 
   readonly activityId = input.required<string>();
-  readonly scope = input.required<PhotoScope>();
   /** Version of the picture already set, or null. */
   readonly version = input<number | null>(null);
   /** The activity's name, for the accessible name of the file picker. */
@@ -119,11 +114,11 @@ export class ActivityPhotoEditor {
       this.error.set('errorPhotoTooBig');
       return;
     }
-    this.run(this.api.upload(this.activityId(), this.scope(), file));
+    this.run(this.api.upload(this.activityId(), file));
   }
 
   protected remove(): void {
-    this.run(this.api.remove(this.activityId(), this.scope()));
+    this.run(this.api.remove(this.activityId()));
   }
 
   private run(request: ReturnType<ActivityPhotoApi['remove']>): void {

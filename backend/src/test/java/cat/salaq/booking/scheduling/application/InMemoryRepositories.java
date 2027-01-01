@@ -116,6 +116,11 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public List<Activity> findByOwner(java.util.UUID ownerId) {
+            return findAll().stream().filter(a -> a.ownerId().equals(ownerId)).toList();
+        }
+
+        @Override
         public List<Activity> findAll() {
             return stored.values().stream().sorted(Comparator.comparing(Activity::name)).toList();
         }
@@ -141,42 +146,28 @@ final class InMemoryRepositories {
     }
 
     static class Photos implements ActivityPhotos {
-        final Map<List<Object>, Stored> stored = new HashMap<>();
+        final Map<ActivityId, Stored> stored = new HashMap<>();
 
-        private static List<Object> key(ActivityId activityId, java.util.UUID owner) {
-            return List.of(activityId, owner);
+        @Override
+        public void save(ActivityId activityId, byte[] bytes, String contentType, Instant now) {
+            stored.put(activityId, new Stored(bytes, contentType, now.toEpochMilli()));
         }
 
         @Override
-        public void save(ActivityId activityId, java.util.UUID ownerId, byte[] bytes, String contentType, Instant now) {
-            stored.put(key(activityId, ownerId), new Stored(bytes, contentType, now.toEpochMilli()));
+        public Optional<Stored> find(ActivityId activityId) {
+            return Optional.ofNullable(stored.get(activityId));
         }
 
         @Override
-        public Optional<Stored> find(ActivityId activityId, java.util.UUID ownerId) {
-            return Optional.ofNullable(stored.get(key(activityId, ownerId)));
+        public void delete(ActivityId activityId) {
+            stored.remove(activityId);
         }
 
         @Override
-        public void delete(ActivityId activityId, java.util.UUID ownerId) {
-            stored.remove(key(activityId, ownerId));
-        }
-
-        @Override
-        public List<Entry> entriesOf(java.util.Collection<ActivityId> activityIds) {
-            return entries(e -> activityIds.contains(e.activityId()));
-        }
-
-        @Override
-        public List<Entry> entriesOwnedBy(java.util.UUID ownerId) {
-            return entries(e -> e.ownerId().equals(ownerId));
-        }
-
-        private List<Entry> entries(java.util.function.Predicate<Entry> filter) {
-            return stored.entrySet().stream()
-                    .map(e -> new Entry((ActivityId) e.getKey().get(0), (java.util.UUID) e.getKey().get(1), e.getValue().version()))
-                    .filter(filter)
-                    .toList();
+        public Map<ActivityId, Long> versionsOf(java.util.Collection<ActivityId> activityIds) {
+            var result = new HashMap<ActivityId, Long>();
+            activityIds.stream().filter(stored::containsKey).forEach(id -> result.put(id, stored.get(id).version()));
+            return result;
         }
     }
 

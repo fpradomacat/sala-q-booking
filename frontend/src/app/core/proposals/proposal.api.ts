@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Activity, NewSession, Room } from '../admin/admin.model';
+import { NewSession, Room } from '../admin/admin.model';
 import { Proposal } from './proposal.model';
 
 /** What an instructor proposes, and what an administrator decides. */
@@ -12,10 +12,6 @@ export class ProposalApi {
   private readonly http = inject(HttpClient);
 
   // Instructors
-  activities(): Observable<Activity[]> {
-    return this.http.get<Activity[]>('/api/instructor/proposals/activities');
-  }
-
   rooms(): Observable<Room[]> {
     return this.http.get<Room[]>('/api/instructor/proposals/rooms');
   }

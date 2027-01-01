@@ -91,8 +91,8 @@ class ActivityPhotoApiTests {
         return new Person(find(ID, body), login(email, PASSWORD));
     }
 
-    private String newActivity() throws Exception {
-        var body = call(HttpMethod.POST, "/api/admin/activities", adminToken,
+    private String newActivity(Person owner) throws Exception {
+        var body = call(HttpMethod.POST, "/api/instructor/activities", owner.token(),
                         "{\"name\":\"Pic %s\",\"description\":\"d\",\"defaultCapacity\":6,\"durationMinutes\":60}".formatted(UUID.randomUUID()))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return find(ID, body);
@@ -104,8 +104,8 @@ class ActivityPhotoApiTests {
         return out.toByteArray();
     }
 
-    private ResultActions put(String activity, String query, String token, byte[] bytes) throws Exception {
-        var request = multipart(HttpMethod.PUT, "/api/activities/" + activity + "/photo" + query)
+    private ResultActions put(String activity, String token, byte[] bytes) throws Exception {
+        var request = multipart(HttpMethod.PUT, "/api/activities/" + activity + "/photo")
                 .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", bytes));
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
@@ -126,75 +126,108 @@ class ActivityPhotoApiTests {
     // --- tests --------------------------------------------------------------------
 
     @Test
-    void changingNeedsTheRightRole_butReadingIsPublic() throws Exception {
-        var activity = newActivity();
-        var client = newPerson("CLIENT");
+    void theRoutesNeedTheRightRole_butReadingAPictureIsPublic() throws Exception {
         var coach = newPerson("INSTRUCTOR");
+        var client = newPerson("CLIENT");
+        var activity = newActivity(coach);
 
-        put(activity, "", null, jpeg()).andExpect(status().isUnauthorized());
-        put(activity, "", client.token(), jpeg()).andExpect(status().isForbidden());
-        put(activity, "?scope=DEFAULT", coach.token(), jpeg()).andExpect(status().isForbidden());
-        call(HttpMethod.GET, "/api/me/activity-photos", null, null).andExpect(status().isUnauthorized());
+        call(HttpMethod.GET, "/api/instructor/activities", null, null).andExpect(status().isUnauthorized());
+        call(HttpMethod.GET, "/api/instructor/activities", client.token(), null).andExpect(status().isForbidden());
+        call(HttpMethod.GET, "/api/instructor/activities", adminToken, null).andExpect(status().isForbidden());
+        call(HttpMethod.POST, "/api/instructor/activities", adminToken,
+                "{\"name\":\"X\",\"defaultCapacity\":4,\"durationMinutes\":60}").andExpect(status().isForbidden());
+        put(activity, null, jpeg()).andExpect(status().isUnauthorized());
+        put(activity, client.token(), jpeg()).andExpect(status().isForbidden());
+        put(activity, adminToken, jpeg()).andExpect(status().isForbidden());
         call(HttpMethod.GET, "/api/activities/" + activity + "/photo", null, null).andExpect(status().isNotFound());
     }
 
     @Test
-    void anInstructorsPictureIsPublicAndTheDefaultCoversTheOthers() throws Exception {
-        var activity = newActivity();
+    void thereIsNoCatalogueManagedByAdministrators() throws Exception {
+        call(HttpMethod.POST, "/api/admin/activities", adminToken,
+                "{\"name\":\"X\",\"defaultCapacity\":4,\"durationMinutes\":60}").andExpect(status().is4xxClientError());
+        call(HttpMethod.DELETE, "/api/admin/activities/" + UUID.randomUUID(), adminToken, null).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void anInstructorManagesOnlyTheirOwnActivities() throws Exception {
         var coach = newPerson("INSTRUCTOR");
         var other = newPerson("INSTRUCTOR");
+        var mine = newActivity(coach);
+        newActivity(other);
 
-        put(activity, "", coach.token(), jpeg()).andExpect(status().isNoContent());
-        put(activity, "?scope=DEFAULT", adminToken, jpeg()).andExpect(status().isNoContent());
+        call(HttpMethod.GET, "/api/instructor/activities", coach.token(), null)
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(mine))
+                .andExpect(jsonPath("$[0].ownerId").value(coach.id()));
+        call(HttpMethod.PUT, "/api/instructor/activities/" + mine, other.token(),
+                "{\"name\":\"Stolen\",\"defaultCapacity\":4,\"durationMinutes\":60}").andExpect(status().isForbidden());
+        call(HttpMethod.PUT, "/api/instructor/activities/" + mine, coach.token(),
+                "{\"name\":\"Renamed\",\"description\":\"x\",\"defaultCapacity\":5,\"durationMinutes\":45}").andExpect(status().isNoContent());
+        call(HttpMethod.GET, "/api/instructor/activities", coach.token(), null)
+                .andExpect(jsonPath("$[0].name").value("Renamed"))
+                .andExpect(jsonPath("$[0].durationMinutes").value(45));
+        call(HttpMethod.POST, "/api/instructor/activities", coach.token(),
+                "{\"name\":\"Too big\",\"defaultCapacity\":99,\"durationMinutes\":60}").andExpect(status().isUnprocessableEntity());
+        call(HttpMethod.POST, "/api/instructor/activities", coach.token(),
+                "{\"name\":\"\",\"defaultCapacity\":0,\"durationMinutes\":0}").andExpect(status().isBadRequest());
+        call(HttpMethod.DELETE, "/api/instructor/activities/" + mine, other.token(), null).andExpect(status().isForbidden());
+        call(HttpMethod.DELETE, "/api/instructor/activities/" + mine, coach.token(), null).andExpect(status().isNoContent());
+        call(HttpMethod.DELETE, "/api/instructor/activities/" + mine, coach.token(), null).andExpect(status().isNotFound());
+    }
 
-        var image = call(HttpMethod.GET, "/api/activities/" + activity + "/photo?instructor=" + coach.id(), null, null)
+    @Test
+    void anActivityWithSessionsCannotBeDeleted() throws Exception {
+        var coach = newPerson("INSTRUCTOR");
+        var activity = newActivity(coach);
+        sessionOf(activity, coach.id());
+
+        call(HttpMethod.DELETE, "/api/instructor/activities/" + activity, coach.token(), null)
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void theOwnersPictureIsPublicAndOnlyTheyChangeIt() throws Exception {
+        var coach = newPerson("INSTRUCTOR");
+        var other = newPerson("INSTRUCTOR");
+        var activity = newActivity(coach);
+
+        put(activity, other.token(), jpeg()).andExpect(status().isForbidden());
+        put(activity, coach.token(), jpeg()).andExpect(status().isNoContent());
+
+        var image = call(HttpMethod.GET, "/api/activities/" + activity + "/photo", null, null)
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "image/jpeg"))
                 .andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("immutable")))
                 .andReturn().getResponse().getContentAsByteArray();
         var decoded = ImageIO.read(new java.io.ByteArrayInputStream(image));
         assertThat(decoded.getWidth() * 2).isEqualTo(decoded.getHeight() * 3);
-        call(HttpMethod.GET, "/api/activities/" + activity + "/photo?instructor=" + other.id(), null, null)
-                .andExpect(status().isOk()); // the default
-        call(HttpMethod.GET, "/api/me/activity-photos", coach.token(), null)
-                .andExpect(jsonPath("$[?(@.scope=='ME')].activityId").value(activity))
-                .andExpect(jsonPath("$[?(@.scope=='DEFAULT' && @.activityId=='%s')]".formatted(activity)).isNotEmpty());
+        call(HttpMethod.GET, "/api/instructor/activities", coach.token(), null).andExpect(jsonPath("$[0].photoVersion").isNumber());
+
+        call(HttpMethod.DELETE, "/api/activities/" + activity + "/photo", other.token(), null).andExpect(status().isForbidden());
+        call(HttpMethod.DELETE, "/api/activities/" + activity + "/photo", coach.token(), null).andExpect(status().isNoContent());
+        call(HttpMethod.GET, "/api/activities/" + activity + "/photo", null, null).andExpect(status().isNotFound());
     }
 
     @Test
     void theSessionAnnouncesThePictureVersionItWillShow() throws Exception {
-        var activity = newActivity();
         var coach = newPerson("INSTRUCTOR");
+        var activity = newActivity(coach);
         var session = sessionOf(activity, coach.id());
 
         call(HttpMethod.GET, "/api/sessions/" + session, null, null).andExpect(jsonPath("$.activityPhotoVersion").doesNotExist());
 
-        put(activity, "", coach.token(), jpeg()).andExpect(status().isNoContent());
+        put(activity, coach.token(), jpeg()).andExpect(status().isNoContent());
 
         call(HttpMethod.GET, "/api/sessions/" + session, null, null).andExpect(jsonPath("$.activityPhotoVersion").isNumber());
     }
 
     @Test
-    void removingMyPictureLeavesTheDefault() throws Exception {
-        var activity = newActivity();
-        var coach = newPerson("INSTRUCTOR");
-        put(activity, "?scope=DEFAULT", adminToken, jpeg()).andExpect(status().isNoContent());
-        put(activity, "", coach.token(), jpeg()).andExpect(status().isNoContent());
-
-        call(HttpMethod.DELETE, "/api/activities/" + activity + "/photo", coach.token(), null).andExpect(status().isNoContent());
-
-        call(HttpMethod.GET, "/api/me/activity-photos", coach.token(), null)
-                .andExpect(jsonPath("$[?(@.scope=='ME')]").isEmpty());
-        call(HttpMethod.GET, "/api/activities/" + activity + "/photo?instructor=" + coach.id(), null, null)
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void whatIsNotAPictureIsRefused() throws Exception {
-        var activity = newActivity();
         var coach = newPerson("INSTRUCTOR");
+        var activity = newActivity(coach);
 
-        put(activity, "", coach.token(), "<svg/>".getBytes()).andExpect(status().isUnprocessableEntity());
-        put(UUID.randomUUID().toString(), "", coach.token(), jpeg()).andExpect(status().isNotFound());
+        put(activity, coach.token(), "<svg/>".getBytes()).andExpect(status().isUnprocessableEntity());
+        put(UUID.randomUUID().toString(), coach.token(), jpeg()).andExpect(status().isNotFound());
     }
 }

@@ -23,9 +23,9 @@ class ListSessionsServiceTest {
     private final InMemoryRepositories.Sessions sessions = new InMemoryRepositories.Sessions();
     private final InMemoryRepositories.Activities activities = new InMemoryRepositories.Activities();
     private final Activity yoga =
-            new Activity(ActivityId.newId(), "Vinyasa Yoga", "", 6, Duration.ofHours(1));
+            new Activity(ActivityId.newId(), java.util.UUID.randomUUID(), "Vinyasa Yoga", "", 6, Duration.ofHours(1));
     private final Activity breathwork =
-            new Activity(ActivityId.newId(), "Breathwork", "", 8, Duration.ofHours(1));
+            new Activity(ActivityId.newId(), java.util.UUID.randomUUID(), "Breathwork", "", 8, Duration.ofHours(1));
 
     private ListSessionsService service;
 

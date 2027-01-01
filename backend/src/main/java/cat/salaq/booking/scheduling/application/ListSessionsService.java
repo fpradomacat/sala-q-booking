@@ -59,8 +59,7 @@ public class ListSessionsService {
                 users.summaries(found.stream().map(Session::instructorId).distinct().toList()).stream()
                         .collect(Collectors.toMap(UserSummary::id, Function.identity()));
 
-        var pairs = found.stream().map(x -> new ActivityPhotoService.Key(x.activityId(), x.instructorId())).distinct().toList();
-        var photoVersions = activityPhotos.versions(pairs);
+        var photoVersions = activityPhotos.versions(found.stream().map(x -> x.activityId()).distinct().toList());
 
         return found.stream()
                 .map(
@@ -79,7 +78,7 @@ public class ListSessionsService {
                                         session.instructions() != null,
                                         session.seriesId(),
                                         names.get(session.instructorId()) == null ? null : names.get(session.instructorId()).photoVersion(),
-                                        photoVersions.get(new ActivityPhotoService.Key(session.activityId(), session.instructorId()))))
+                                        photoVersions.get(session.activityId())))
                 .toList();
     }
 

@@ -50,8 +50,6 @@ public class GetSessionService {
                 session.instructions() != null,
                 session.seriesId(),
                 instructor.map(UserSummary::photoVersion).orElse(null),
-                activityPhotos
-                        .versions(List.of(new ActivityPhotoService.Key(session.activityId(), session.instructorId())))
-                        .get(new ActivityPhotoService.Key(session.activityId(), session.instructorId())));
+                activityPhotos.versions(List.of(session.activityId())).get(session.activityId()));
     }
 }

@@ -39,79 +39,10 @@ class AdminCatalogServicesTest {
         rooms.stored.put(room.id(), room);
     }
 
-    // --- update and delete activity ----------------------------------------------
-
-    @Test
-    void updatesAnActivityKeepingItsId() {
-        var id = new CreateActivityService(activities, rooms).create(new CreateActivityCommand("Yoga", "", 6, 75));
-
-        new UpdateActivityService(activities, rooms).update(id, new CreateActivityCommand("Vinyasa", "Flow", 5, 60));
-
-        var saved = activities.stored.get(id);
-        assertThat(saved.name()).isEqualTo("Vinyasa");
-        assertThat(saved.defaultCapacity()).isEqualTo(5);
-        assertThat(activities.stored).hasSize(1);
-    }
-
-    @Test
-    void updatingAnUnknownActivityOrBeyondTheRoomFails() {
-        var update = new UpdateActivityService(activities, rooms);
-        var id = new CreateActivityService(activities, rooms).create(new CreateActivityCommand("Yoga", "", 6, 75));
-
-        assertThatThrownBy(() -> update.update(ActivityId.newId(), new CreateActivityCommand("X", "", 4, 60)))
-                .isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> update.update(id, new CreateActivityCommand("X", "", 9, 60)))
-                .isInstanceOf(RuleViolationException.class);
-    }
-
-    @Test
-    void deletesAnActivityNobodyScheduled() {
-        var id = new CreateActivityService(activities, rooms).create(new CreateActivityCommand("Yoga", "", 6, 75));
-
-        new DeleteActivityService(activities, sessions).delete(id);
-
-        assertThat(activities.stored).isEmpty();
-    }
-
-    @Test
-    void anActivityWithSessionsCannotBeDeleted() {
-        var id = new CreateActivityService(activities, rooms).create(new CreateActivityCommand("Yoga", "", 6, 75));
-        var session =
-                new Session(SessionId.newId(), id, room.id(), UUID.randomUUID(), NOW.plus(Duration.ofDays(3)), Duration.ofMinutes(75), 6, SessionStatus.SCHEDULED);
-        sessions.save(session);
-
-        assertThatThrownBy(() -> new DeleteActivityService(activities, sessions).delete(id))
-                .isInstanceOf(RuleViolationException.class)
-                .hasMessageContaining("has sessions");
-        assertThat(activities.stored).containsKey(id);
-    }
-
-    // --- create activity ---------------------------------------------------------
-
-    @Test
-    void createsAnActivityWithItsDefaults() {
-        var id = new CreateActivityService(activities, rooms).create(new CreateActivityCommand("Yoga", null, 6, 75));
-
-        var saved = activities.stored.get(id);
-        assertThat(saved.name()).isEqualTo("Yoga");
-        assertThat(saved.description()).isEmpty();
-        assertThat(saved.duration()).isEqualTo(Duration.ofMinutes(75));
-    }
-
-    @Test
-    void rejectsADefaultCapacityLargerThanAnyRoom() {
-        var service = new CreateActivityService(activities, rooms);
-
-        assertThatThrownBy(() -> service.create(new CreateActivityCommand("Big", "", 9, 60)))
-                .isInstanceOf(RuleViolationException.class)
-                .hasMessageContaining("largest room");
-        assertThat(activities.stored).isEmpty();
-    }
-
     @Test
     void listsTheCatalogOrderedByName() {
-        activities.save(new Activity(ActivityId.newId(), "Yoga", "", 6, Duration.ofHours(1)));
-        activities.save(new Activity(ActivityId.newId(), "Breathwork", "", 8, Duration.ofHours(1)));
+        activities.save(new Activity(ActivityId.newId(), java.util.UUID.randomUUID(), "Yoga", "", 6, Duration.ofHours(1)));
+        activities.save(new Activity(ActivityId.newId(), java.util.UUID.randomUUID(), "Breathwork", "", 8, Duration.ofHours(1)));
         var catalog = new ListCatalogService(activities, rooms);
 
         assertThat(catalog.activities()).extracting(Activity::name).containsExactly("Breathwork", "Yoga");

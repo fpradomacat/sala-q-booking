@@ -112,14 +112,11 @@ class SessionManagementApiTests {
 
     private String schedule(Person instructor, int capacity) throws Exception {
         var start = TestSlots.inDays(4);
-        var activity =
-                call(HttpMethod.POST, "/api/admin/activities", adminToken,
-                                "{\"name\":\"M %s\",\"defaultCapacity\":%d,\"durationMinutes\":60}".formatted(UUID.randomUUID(), capacity))
-                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var activity = TestActivities.insert(jdbc, UUID.randomUUID(), "M " + UUID.randomUUID(), capacity);
         var session =
                 call(HttpMethod.POST, "/api/admin/sessions", adminToken,
                                 "{\"activityId\":\"%s\",\"roomId\":\"%s\",\"instructorId\":\"%s\",\"startsAt\":\"%s\"}"
-                                        .formatted(find(ID, activity), roomId, instructor.id(), start))
+                                        .formatted(activity, roomId, instructor.id(), start))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return find(ID, session);
     }

@@ -7,6 +7,7 @@ import cat.salaq.booking.media.InvalidImageException;
 import cat.salaq.booking.scheduling.domain.Activity;
 import cat.salaq.booking.scheduling.domain.ActivityId;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
@@ -22,11 +23,10 @@ class ActivityPhotoServiceTest {
     private final InMemoryRepositories.Activities activities = new InMemoryRepositories.Activities();
     private final ActivityPhotoService service = InMemoryRepositories.photoService(photos, activities);
 
-    private final Activity yoga = new Activity(ActivityId.newId(), "Yoga", "", 6, Duration.ofMinutes(60));
-    private final Requester admin = new Requester(UUID.randomUUID(), true, false);
     private final Requester coach = new Requester(UUID.randomUUID(), false, true);
-    private final Requester otherCoach = new Requester(UUID.randomUUID(), false, true);
-    private final Requester client = new Requester(UUID.randomUUID(), false, false);
+    private final Requester other = new Requester(UUID.randomUUID(), false, true);
+    private final Requester admin = new Requester(UUID.randomUUID(), true, false);
+    private final Activity yoga = new Activity(ActivityId.newId(), coach.userId(), "Yoga", "", 6, Duration.ofMinutes(60));
     private byte[] picture;
 
     @BeforeEach
@@ -38,78 +38,39 @@ class ActivityPhotoServiceTest {
     }
 
     @Test
-    void anInstructorsOwnPictureIsShownOnTheirSessionsAndNotOnAnothersWhoHasNone() {
-        service.replace(yoga.id(), ActivityPhotoService.Scope.ME, picture, coach);
+    void theOwnerSetsAThreeByTwoBannerEveryoneCanSee() throws IOException {
+        service.replace(yoga.id(), picture, coach);
 
-        assertThat(service.view(yoga.id(), coach.userId())).isPresent();
-        assertThat(service.view(yoga.id(), otherCoach.userId())).isEmpty();
+        var stored = service.view(yoga.id()).orElseThrow();
+        var image = ImageIO.read(new ByteArrayInputStream(stored.bytes()));
+        assertThat(image.getWidth() * 2).isEqualTo(image.getHeight() * 3);
+        assertThat(service.versions(List.of(yoga.id()))).containsKey(yoga.id());
     }
 
     @Test
-    void theDefaultCoversInstructorsWithoutTheirOwn_andTheirOwnWins() {
-        service.replace(yoga.id(), ActivityPhotoService.Scope.DEFAULT, picture, admin);
-        var defaultVersion = photos.find(yoga.id(), ActivityPhotos.DEFAULT_OWNER).orElseThrow().version();
-        assertThat(service.view(yoga.id(), otherCoach.userId())).isPresent();
+    void onlyTheOwnerChangesIt_notAnotherInstructorNorAnAdmin() {
+        service.replace(yoga.id(), picture, coach);
 
-        service.replace(yoga.id(), ActivityPhotoService.Scope.ME, picture, coach);
-
-        var own = service.view(yoga.id(), coach.userId()).orElseThrow();
-        assertThat(own).isNotSameAs(photos.find(yoga.id(), ActivityPhotos.DEFAULT_OWNER).orElseThrow());
-        assertThat(defaultVersion).isPositive();
+        for (var intruder : List.of(other, admin)) {
+            assertThatThrownBy(() -> service.replace(yoga.id(), picture, intruder)).isInstanceOf(ForbiddenException.class);
+            assertThatThrownBy(() -> service.remove(yoga.id(), intruder)).isInstanceOf(ForbiddenException.class);
+        }
+        assertThat(service.view(yoga.id())).isPresent();
     }
 
     @Test
-    void versionsResolveToTheInstructorsPictureElseTheDefaultElseNothing() {
-        var mine = new ActivityPhotoService.Key(yoga.id(), coach.userId());
-        var theirs = new ActivityPhotoService.Key(yoga.id(), otherCoach.userId());
+    void theOwnerRemovesIt_andAnActivityWithoutOneHasNoVersion() {
+        service.replace(yoga.id(), picture, coach);
 
-        assertThat(service.versions(List.of(mine, theirs))).isEmpty();
+        service.remove(yoga.id(), coach);
 
-        service.replace(yoga.id(), ActivityPhotoService.Scope.DEFAULT, picture, admin);
-        var fallback = service.versions(List.of(mine, theirs));
-        assertThat(fallback).containsOnlyKeys(mine, theirs);
-        assertThat(fallback.get(mine)).isEqualTo(fallback.get(theirs));
-
-        service.replace(yoga.id(), ActivityPhotoService.Scope.ME, picture, coach);
-        assertThat(service.versions(List.of(mine))).containsKey(mine);
-    }
-
-    @Test
-    void onlyAdminsSetTheDefault_andClientsSetNothing() {
-        assertThatThrownBy(() -> service.replace(yoga.id(), ActivityPhotoService.Scope.DEFAULT, picture, coach))
-                .isInstanceOf(ForbiddenException.class);
-        assertThatThrownBy(() -> service.replace(yoga.id(), ActivityPhotoService.Scope.ME, picture, client))
-                .isInstanceOf(ForbiddenException.class);
-        assertThatThrownBy(() -> service.remove(yoga.id(), ActivityPhotoService.Scope.ME, client))
-                .isInstanceOf(ForbiddenException.class);
-        assertThat(photos.stored).isEmpty();
-    }
-
-    @Test
-    void removingOnlyTouchesTheCallersOwnPicture() {
-        service.replace(yoga.id(), ActivityPhotoService.Scope.ME, picture, coach);
-        service.replace(yoga.id(), ActivityPhotoService.Scope.ME, picture, otherCoach);
-
-        service.remove(yoga.id(), ActivityPhotoService.Scope.ME, coach);
-
-        assertThat(service.view(yoga.id(), coach.userId())).isEmpty();
-        assertThat(service.view(yoga.id(), otherCoach.userId())).isPresent();
+        assertThat(service.view(yoga.id())).isEmpty();
+        assertThat(service.versions(List.of(yoga.id()))).isEmpty();
     }
 
     @Test
     void anUnknownActivityAndANonPictureAreRefused() {
-        assertThatThrownBy(() -> service.replace(ActivityId.newId(), ActivityPhotoService.Scope.ME, picture, coach))
-                .isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> service.replace(yoga.id(), ActivityPhotoService.Scope.ME, "nope".getBytes(), coach))
-                .isInstanceOf(InvalidImageException.class);
-    }
-
-    @Test
-    void theStoredPictureIsAThreeByTwoBanner() throws IOException {
-        service.replace(yoga.id(), ActivityPhotoService.Scope.ME, picture, coach);
-
-        var stored = service.view(yoga.id(), coach.userId()).orElseThrow();
-        var image = ImageIO.read(new java.io.ByteArrayInputStream(stored.bytes()));
-        assertThat(image.getWidth() * 2).isEqualTo(image.getHeight() * 3);
+        assertThatThrownBy(() -> service.replace(ActivityId.newId(), picture, coach)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.replace(yoga.id(), "nope".getBytes(), coach)).isInstanceOf(InvalidImageException.class);
     }
 }

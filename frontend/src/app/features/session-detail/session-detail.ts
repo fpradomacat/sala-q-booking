@@ -49,11 +49,11 @@ export class SessionDetail {
       this.session.error() instanceof HttpErrorResponse &&
       (this.session.error() as HttpErrorResponse).status === 404,
   );
-  /** The picture of the activity as this session's instructor shows it, if there is one. */
+  /** The picture of the activity if it has one. */
   protected readonly photoUrl = computed(() => {
     const s = this.session.hasValue() ? this.session.value() : null;
     return s?.activityId && s.activityPhotoVersion
-      ? activityPhotoUrl(s.activityId, s.activityPhotoVersion, s.instructorId)
+      ? activityPhotoUrl(s.activityId, s.activityPhotoVersion)
       : null;
   });
   protected readonly mine = computed(() => this.bookings.mine().get(this.id));

@@ -7,7 +7,7 @@ import { ActivityPhotoEditor } from './activity-photo-editor';
 describe('ActivityPhotoEditor', () => {
   let http: HttpTestingController;
 
-  function setup(version: number | null, scope: 'ME' | 'DEFAULT' = 'ME') {
+  function setup(version: number | null) {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -15,7 +15,6 @@ describe('ActivityPhotoEditor', () => {
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(ActivityPhotoEditor);
     fixture.componentRef.setInput('activityId', 'a1');
-    fixture.componentRef.setInput('scope', scope);
     fixture.componentRef.setInput('version', version);
     fixture.componentRef.setInput('label', 'Yoga');
     let changes = 0;
@@ -48,14 +47,13 @@ describe('ActivityPhotoEditor', () => {
     expect(some.root.textContent).toContain('Elimina la foto');
   });
 
-  it('sends the picture with its scope and tells the parent', () => {
-    const { pick, changes } = setup(null, 'DEFAULT');
+  it('sends the picture and tells the parent', () => {
+    const { pick, changes } = setup(null);
 
     pick(picture());
 
     const request = http.expectOne((r) => r.url === '/api/activities/a1/photo');
     expect(request.request.method).toBe('PUT');
-    expect(request.request.params.get('scope')).toBe('DEFAULT');
     expect((request.request.body as FormData).get('file')).toBeInstanceOf(File);
     request.flush(null, { status: 204, statusText: 'No Content' });
     expect(changes()).toBe(1);
@@ -84,7 +82,6 @@ describe('ActivityPhotoEditor', () => {
 
     const request = http.expectOne((r) => r.url === '/api/activities/a1/photo');
     expect(request.request.method).toBe('DELETE');
-    expect(request.request.params.get('scope')).toBe('ME');
     request.flush(null, { status: 204, statusText: 'No Content' });
     expect(changes()).toBe(1);
   });

@@ -2,12 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApi } from '../../core/admin/admin.api';
 import { Activity, Recurrence, Room, SchedulingConflict } from '../../core/admin/admin.model';
@@ -31,6 +33,7 @@ export class ScheduleForm {
   private readonly api = inject(AdminApi);
   private readonly proposals = inject(ProposalApi);
 
+  /** Every activity on offer; when an administrator schedules, only the chosen instructor's show. */
   readonly activities = input<readonly Activity[]>([]);
   readonly rooms = input<readonly Room[]>([]);
   /** An instructor proposing: no instructor to pick, and it goes to an administrator for approval. */
@@ -55,6 +58,15 @@ export class ScheduleForm {
     until: [''],
   });
   /** The dates that clash, when the server refuses because the room or instructor is taken. */
+  protected readonly chosenInstructor = toSignal(this.form.controls.instructorId.valueChanges, {
+    initialValue: '',
+  });
+  /** What can be picked: all of mine when proposing, the chosen instructor's otherwise. */
+  protected readonly choices = computed(() =>
+    this.proposal()
+      ? this.activities()
+      : this.activities().filter((activity) => activity.ownerId === this.chosenInstructor()),
+  );
   protected readonly conflicts = signal<readonly SchedulingConflict[]>([]);
   protected readonly submitting = signal(false);
   protected readonly error = signal<TranslationKey | null>(null);
@@ -85,6 +97,7 @@ export class ScheduleForm {
   }
 
   protected pickInstructor(person: UserProfile | null): void {
+    this.form.controls.activityId.setValue(''); // the list depends on who leads
     this.form.controls.instructorId.setValue(person?.id ?? '');
     this.form.controls.instructorId.markAsTouched();
   }
