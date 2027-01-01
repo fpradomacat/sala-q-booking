@@ -3,6 +3,7 @@
 }
 
 .session {
+  position: relative;
   min-width: 0;
   padding: 0.875rem 0.625rem;
   border: 1px solid var(--color-border);
@@ -111,4 +112,44 @@ button:disabled {
 .session__danger {
   border-color: var(--color-danger);
   color: var(--color-danger);
+}
+
+/* The whole card opens the detail: the title link stretches over it, the buttons stay above. */
+.session__name .session__link {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-decoration: none;
+}
+
+.session__name .session__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.session__name .session__link:focus-visible {
+  outline: none;
+}
+
+.session__name .session__link:focus-visible::after {
+  outline: 3px solid var(--color-brand-deep);
+  outline-offset: 2px;
+}
+
+.session__actions {
+  position: relative;
+  z-index: 1;
+}
+
+.session__instructor {
+  font-size: 0.75rem;
+  color: var(--color-muted);
 }

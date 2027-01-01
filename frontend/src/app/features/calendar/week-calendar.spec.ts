@@ -20,6 +20,9 @@ const yoga: SessionDto = {
   endsAt: '2027-01-11T19:15:00Z',
   capacity: 6,
   status: 'SCHEDULED',
+  activityDescription: 'Slow flow.',
+  instructorName: 'Clara Vidal',
+  hasInstructions: false,
 };
 
 const breathwork: SessionDto = {

@@ -4,6 +4,8 @@ import cat.salaq.booking.scheduling.domain.Activity;
 import cat.salaq.booking.scheduling.domain.ActivityId;
 import cat.salaq.booking.scheduling.domain.RuleViolationException;
 import cat.salaq.booking.scheduling.domain.Session;
+import cat.salaq.booking.identity.UserDirectory;
+import cat.salaq.booking.identity.UserSummary;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -22,10 +24,12 @@ public class ListSessionsService {
 
     private final SessionRepository sessions;
     private final ActivityRepository activities;
+    private final UserDirectory users;
 
-    public ListSessionsService(SessionRepository sessions, ActivityRepository activities) {
+    public ListSessionsService(SessionRepository sessions, ActivityRepository activities, UserDirectory users) {
         this.sessions = sessions;
         this.activities = activities;
+        this.users = users;
     }
 
     /** Sessions starting in {@code [from, to)}, ordered by start time. */
@@ -43,6 +47,10 @@ public class ListSessionsService {
                 activities.findAllById(activityIds).stream()
                         .collect(Collectors.toMap(Activity::id, Function.identity()));
 
+        var names =
+                users.summaries(found.stream().map(Session::instructorId).distinct().toList()).stream()
+                        .collect(Collectors.toMap(UserSummary::id, UserSummary::displayName));
+
         return found.stream()
                 .map(
                         session ->
@@ -54,7 +62,10 @@ public class ListSessionsService {
                                         session.startsAt(),
                                         session.endsAt(),
                                         session.capacity(),
-                                        session.status()))
+                                        session.status(),
+                                        byId.get(session.activityId()).description(),
+                                        names.get(session.instructorId()),
+                                        session.instructions() != null))
                 .toList();
     }
 }

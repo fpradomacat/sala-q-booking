@@ -32,7 +32,8 @@ class JpaSessionRepository implements SessionRepository {
                         session.startsAt(),
                         (int) session.duration().toMinutes(),
                         session.capacity(),
-                        session.status()));
+                        session.status(),
+                        session.instructions()));
     }
 
     @Override
@@ -62,6 +63,7 @@ class JpaSessionRepository implements SessionRepository {
                 e.getStartsAt(),
                 Duration.ofMinutes(e.getDurationMinutes()),
                 e.getCapacity(),
-                e.getStatus());
+                e.getStatus(),
+                e.getInstructions());
     }
 }

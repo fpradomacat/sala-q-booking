@@ -34,7 +34,7 @@ describe('Account', () => {
   it('greets the person, shows their data and initials', () => {
     const root = render('CLIENT');
 
-    expect(root.querySelector('h1')!.textContent).toContain('Hola, Ana Vidal');
+    expect(root.querySelector('h1')!.textContent).toContain('Hola, Ana');
     expect(root.querySelector('.profile__avatar')!.textContent).toBe('AV');
     expect(root.textContent).toContain('ana@example.com');
     expect(root.textContent).toContain('600 000 000');

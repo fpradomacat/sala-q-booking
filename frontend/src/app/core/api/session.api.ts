@@ -7,6 +7,11 @@ import { CalendarSession, SessionDto, toCalendarSession } from './session.model'
 export class SessionApi {
   private readonly http = inject(HttpClient);
 
+  /** One session, public like the calendar. */
+  get(id: string): Observable<CalendarSession> {
+    return this.http.get<SessionDto>(`/api/sessions/${id}`).pipe(map(toCalendarSession));
+  }
+
   /** Sessions starting in `[from, to)`, ordered by start time. */
   list(from: Date, to: Date): Observable<CalendarSession[]> {
     const params = new HttpParams().set('from', from.toISOString()).set('to', to.toISOString());

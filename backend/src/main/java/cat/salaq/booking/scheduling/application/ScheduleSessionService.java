@@ -53,16 +53,14 @@ public class ScheduleSessionService {
         var now = clock.instant();
 
         Session session =
-                command.capacity() == null
-                        ? Session.schedule(
-                                activity, room, command.instructorId(), command.startsAt(), now)
-                        : Session.schedule(
-                                activity,
-                                room,
-                                command.instructorId(),
-                                command.startsAt(),
-                                command.capacity(),
-                                now);
+                Session.schedule(
+                        activity,
+                        room,
+                        command.instructorId(),
+                        command.startsAt(),
+                        command.capacity() == null ? activity.defaultCapacity() : command.capacity(),
+                        command.instructions(),
+                        now);
 
         sessions.save(session);
         events.publishEvent(

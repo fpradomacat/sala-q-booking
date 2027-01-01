@@ -38,6 +38,8 @@ class SessionEntity {
     @Column(nullable = false)
     private SessionStatus status;
 
+    private String instructions;
+
     protected SessionEntity() {}
 
     SessionEntity(
@@ -48,7 +50,8 @@ class SessionEntity {
             Instant startsAt,
             int durationMinutes,
             int capacity,
-            SessionStatus status) {
+            SessionStatus status,
+            String instructions) {
         this.id = id;
         this.activityId = activityId;
         this.roomId = roomId;
@@ -57,6 +60,7 @@ class SessionEntity {
         this.durationMinutes = durationMinutes;
         this.capacity = capacity;
         this.status = status;
+        this.instructions = instructions;
     }
 
     UUID getId() {
@@ -89,5 +93,9 @@ class SessionEntity {
 
     SessionStatus getStatus() {
         return status;
+    }
+
+    String getInstructions() {
+        return instructions;
     }
 }

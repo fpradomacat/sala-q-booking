@@ -3,7 +3,7 @@
     <header class="profile__header">
       <span class="profile__avatar" aria-hidden="true">{{ initials() }}</span>
       <div>
-        <h1>{{ i18n.t('profileHello', { name: user.displayName }) }}</h1>
+        <h1>{{ i18n.t('profileHello', { name: user.firstName }) }}</h1>
         <p class="profile__role">{{ i18n.t(roleKey()) }}</p>
       </div>
     </header>

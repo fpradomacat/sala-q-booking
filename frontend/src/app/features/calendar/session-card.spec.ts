@@ -14,6 +14,9 @@ const session: CalendarSession = {
   endsAt: new Date(FUTURE.getTime() + 3600 * 1000),
   capacity: 6,
   cancelled: false,
+  activityDescription: 'Slow flow.',
+  instructorName: 'Clara Vidal',
+  hasInstructions: false,
 };
 
 describe('SessionCard', () => {
@@ -96,7 +99,7 @@ describe('SessionCard', () => {
     const root = render({ authenticated: false, availability: counts(0) });
 
     expect(buttons(root)).toHaveLength(0);
-    const link = root.querySelector('a')!;
+    const link = root.querySelector('a[href^="/login"]')!;
     expect(link.textContent).toContain('Inicia la sessió per reservar');
     expect(link.getAttribute('href')).toContain('/login');
   });
@@ -184,5 +187,12 @@ describe('SessionCard', () => {
     const root = render({ canManage: true, availability: counts(1) });
 
     expect(root.querySelector('a[href="/sessions/s1"]')!.textContent).toContain('Gestiona');
+  });
+
+  it('links the title to the class detail and shows who leads it', () => {
+    const root = render({});
+
+    expect(root.querySelector('a.session__link')?.getAttribute('href')).toBe('/class/s1');
+    expect(root.textContent).toContain('Clara Vidal');
   });
 });

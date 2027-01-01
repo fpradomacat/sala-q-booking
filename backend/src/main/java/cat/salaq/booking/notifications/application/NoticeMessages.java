@@ -16,20 +16,31 @@ final class NoticeMessages {
 
     private NoticeMessages() {}
 
-    static Email compose(Kind kind, String to, String name, String activity, Instant startsAt) {
+    static Email compose(Kind kind, String to, String name, String activity, Instant startsAt, String instructions) {
         var ca = format(startsAt, "ca");
         var es = format(startsAt, "es");
+        var notes = instructions == null ? "" : instructions;
         return switch (kind) {
+            case BOOKED ->
+                    withIndications(
+                            email(to, name, "Reserva confirmada: " + activity + " / Reserva confirmada: " + activity,
+                                    "La teva reserva està confirmada: %s, %s.".formatted(activity, ca),
+                                    "Tu reserva está confirmada: %s, %s.".formatted(activity, es)),
+                            notes);
             case PROMOTED_FROM_WAITLIST ->
-                    email(to, name, "Plaça confirmada: " + activity + " / Plaza confirmada: " + activity,
-                            "S'ha alliberat una plaça i ja tens la reserva confirmada: %s, %s."
-                                    .formatted(activity, ca),
-                            "Se ha liberado una plaza y ya tienes la reserva confirmada: %s, %s."
-                                    .formatted(activity, es));
+                    withIndications(
+                            email(to, name, "Plaça confirmada: " + activity + " / Plaza confirmada: " + activity,
+                                    "S'ha alliberat una plaça i ja tens la reserva confirmada: %s, %s."
+                                            .formatted(activity, ca),
+                                    "Se ha liberado una plaza y ya tienes la reserva confirmada: %s, %s."
+                                            .formatted(activity, es)),
+                            notes);
             case ENROLLED_BY_STUDIO ->
-                    email(to, name, "T'hem apuntat a " + activity + " / Te hemos apuntado a " + activity,
-                            "El centre t'ha apuntat a %s, %s.".formatted(activity, ca),
-                            "El centro te ha apuntado a %s, %s.".formatted(activity, es));
+                    withIndications(
+                            email(to, name, "T'hem apuntat a " + activity + " / Te hemos apuntado a " + activity,
+                                    "El centre t'ha apuntat a %s, %s.".formatted(activity, ca),
+                                    "El centro te ha apuntado a %s, %s.".formatted(activity, es)),
+                            notes);
             case REMOVED_BY_STUDIO ->
                     email(to, name, "Reserva cancel·lada: " + activity + " / Reserva cancelada: " + activity,
                             "El centre ha cancel·lat la teva reserva de %s, %s.".formatted(activity, ca),
@@ -39,6 +50,15 @@ final class NoticeMessages {
                             "Sentim comunicar-te que la sessió de %s, %s s'ha cancel·lat.".formatted(activity, ca),
                             "Lamentamos comunicarte que la sesión de %s, %s se ha cancelado.".formatted(activity, es));
         };
+    }
+
+    /** Adds the instructor's indications (as written, in one language) to a confirmation. */
+    private static Email withIndications(Email email, String instructions) {
+        if (instructions.isBlank()) {
+            return email;
+        }
+        var extra = "%n%n---%n%nIndicacions de la sessió / Indicaciones de la sesión:%n%s%n".formatted(instructions);
+        return new Email(email.to(), email.subject(), email.body() + extra);
     }
 
     static Email verification(String to, String name, String link) {

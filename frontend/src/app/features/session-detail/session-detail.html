@@ -1,0 +1,97 @@
+<section class="detail">
+  <p>
+    <a routerLink="/">← {{ i18n.t('backToCalendar') }}</a>
+  </p>
+
+  @if (session.hasValue()) {
+    @let s = session.value();
+    <article class="detail__card" [class.detail__card--cancelled]="s.cancelled">
+      <h1>{{ s.activityName }}</h1>
+      <p class="detail__when">
+        <time [attr.datetime]="s.startsAt.toISOString()">{{ when(s.startsAt) }}</time>
+        · {{ i18n.t('durationShort', { minutes: minutes() }) }}
+      </p>
+      @if (s.cancelled) {
+        <p class="detail__badge">{{ i18n.t('cancelled') }}</p>
+      }
+
+      <dl class="detail__facts">
+        @if (s.instructorName) {
+          <div>
+            <dt>{{ i18n.t('instructor') }}</dt>
+            <dd>{{ s.instructorName }}</dd>
+          </div>
+        }
+        <div>
+          <dt>{{ i18n.t('capacity', { count: s.capacity }) }}</dt>
+          <dd>
+            @if (spotsLeft() !== null) {
+              {{
+                spotsLeft() === 0
+                  ? i18n.t('full')
+                  : i18n.t('spotsLeft', { count: spotsLeft() ?? 0 })
+              }}
+            }
+          </dd>
+        </div>
+      </dl>
+
+      @if (s.activityDescription) {
+        <p class="detail__description">{{ s.activityDescription }}</p>
+      }
+      @if (s.hasInstructions) {
+        <p class="detail__note">{{ i18n.t('hasInstructionsNote') }}</p>
+      }
+
+      @if (open()) {
+        <div class="detail__actions">
+          @if (!auth.isAuthenticated()) {
+            <a
+              class="detail__primary"
+              routerLink="/login"
+              [queryParams]="{ returnUrl: '/class/' + s.id }"
+              >{{ i18n.t('loginToBook') }}</a
+            >
+          } @else if (mine(); as booking) {
+            <p class="detail__status">
+              {{
+                booking.status === 'CONFIRMED' ? i18n.t('bookingConfirmed') : i18n.t('onWaitlist')
+              }}
+            </p>
+            @if (confirmingCancel()) {
+              <p>{{ i18n.t('confirmCancelQuestion') }}</p>
+              <button
+                type="button"
+                class="detail__danger"
+                [disabled]="busy()"
+                (click)="cancelBooking()"
+              >
+                {{ i18n.t('confirmCancelYes') }}
+              </button>
+              <button type="button" (click)="confirmingCancel.set(false)">
+                {{ i18n.t('confirmCancelNo') }}
+              </button>
+            } @else {
+              <button type="button" [disabled]="busy()" (click)="confirmingCancel.set(true)">
+                {{ i18n.t(booking.status === 'CONFIRMED' ? 'cancelBooking' : 'leaveWaitlist') }}
+              </button>
+            }
+          } @else {
+            <button type="button" class="detail__primary" [disabled]="busy()" (click)="reserve()">
+              {{ i18n.t(spotsLeft() === 0 ? 'joinWaitlist' : 'reserve') }}
+            </button>
+          }
+          @if (error(); as key) {
+            <p class="detail__error" role="alert">{{ i18n.t(key) }}</p>
+          }
+        </div>
+      } @else if (!s.cancelled) {
+        <p class="detail__note">{{ i18n.t('sessionPast') }}</p>
+      }
+    </article>
+  } @else if (notFound()) {
+    <p role="alert">{{ i18n.t('sessionNotFound') }}</p>
+  } @else if (session.error()) {
+    <p role="alert">{{ i18n.t('errorGeneric') }}</p>
+  }
+</section>

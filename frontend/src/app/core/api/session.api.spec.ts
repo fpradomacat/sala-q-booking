@@ -38,6 +38,9 @@ describe('SessionApi', () => {
       endsAt: '2027-01-11T19:15:00Z',
       capacity: 6,
       status: 'CANCELLED',
+      activityDescription: 'Slow flow.',
+      instructorName: 'Clara Vidal',
+      hasInstructions: true,
     };
     let result: unknown;
     api.list(new Date(), new Date()).subscribe((sessions) => (result = sessions));
@@ -53,7 +56,32 @@ describe('SessionApi', () => {
         endsAt: new Date('2027-01-11T19:15:00Z'),
         capacity: 6,
         cancelled: true,
+        activityDescription: 'Slow flow.',
+        instructorName: 'Clara Vidal',
+        hasInstructions: true,
       },
     ]);
+  });
+
+  it('reads one session by id', () => {
+    let result: { id: string; cancelled: boolean } | undefined;
+    api.get('s9').subscribe((session) => (result = session));
+
+    http.expectOne('/api/sessions/s9').flush({
+      id: 's9',
+      activityId: 'a1',
+      activityName: 'Breathwork',
+      instructorId: 'i1',
+      startsAt: '2027-01-11T18:00:00Z',
+      endsAt: '2027-01-11T19:00:00Z',
+      capacity: 6,
+      status: 'SCHEDULED',
+      activityDescription: '',
+      instructorName: null,
+      hasInstructions: false,
+    });
+
+    expect(result?.id).toBe('s9');
+    expect(result?.cancelled).toBe(false);
   });
 });
