@@ -45,14 +45,14 @@ class BookingNoticeListenerTest {
     private final BookingNoticeListener listener = new BookingNoticeListener(users, sessions, sent::add);
 
     @Test
-    void tellsAPromotedPersonTheirSpotIsConfirmedInBothLanguagesAtRoomTime() {
+    void tellsAPromotedPersonTheirSpotIsConfirmedInTheirLanguageAtRoomTime() {
         listener.handle(new BookingNotice(Kind.PROMOTED_FROM_WAITLIST, SESSION, ANA));
 
         assertThat(sent).hasSize(1);
         var email = sent.get(0);
         assertThat(email.to()).isEqualTo("ana@example.com");
-        assertThat(email.subject()).contains("Plaça confirmada").contains("Plaza confirmada").contains("Vinyasa Yoga");
-        assertThat(email.body()).contains("Hola Ana,").doesNotContain("Garcia").contains("18:30").contains("ja tens la reserva confirmada").contains("ya tienes la reserva confirmada");
+        assertThat(email.subject()).contains("Plaça confirmada").contains("Vinyasa Yoga");
+        assertThat(email.body()).contains("Hola Ana,").doesNotContain("Garcia").contains("18:30").contains("ja tens la reserva confirmada").doesNotContain("ya tienes");
     }
 
     @Test
@@ -96,5 +96,32 @@ class BookingNoticeListenerTest {
         var failing = new BookingNoticeListener(users, sessions, email -> { throw new IllegalStateException("smtp down"); });
 
         failing.on(new BookingNotice(Kind.ENROLLED_BY_STUDIO, SESSION, ANA)); // must not throw
+    }
+
+    @Test
+    void writesToEachPersonInTheirOwnLanguage() {
+        var spanishSpeaker =
+                new cat.salaq.booking.identity.UserDirectory() {
+                    @Override
+                    public boolean isEmailVerified(UUID userId) {
+                        return true;
+                    }
+
+                    @Override
+                    public boolean canLeadSessions(UUID userId) {
+                        return false;
+                    }
+
+                    @Override
+                    public List<UserSummary> summaries(Collection<UUID> ids) {
+                        return List.of(new UserSummary(ANA, "Ana Garcia", "ana@example.com", null, "Ana", "es"));
+                    }
+                };
+        var spanishListener = new BookingNoticeListener(spanishSpeaker, sessions, sent::add);
+
+        spanishListener.handle(new BookingNotice(Kind.BOOKED, SESSION, ANA));
+
+        assertThat(sent.get(0).subject()).isEqualTo("Reserva confirmada: Vinyasa Yoga");
+        assertThat(sent.get(0).body()).contains("Tu reserva está confirmada").doesNotContain("La teva");
     }
 }

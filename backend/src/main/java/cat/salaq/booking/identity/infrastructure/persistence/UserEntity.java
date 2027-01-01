@@ -46,6 +46,9 @@ class UserEntity {
     @Column(name = "email_verified", nullable = false)
     private boolean emailVerified;
 
+    @Column(nullable = false, length = 2)
+    private String language;
+
     protected UserEntity() {}
 
     UserEntity(
@@ -59,8 +62,10 @@ class UserEntity {
             String consentPolicyVersion,
             Instant consentAcceptedAt,
             Instant createdAt,
-            boolean emailVerified) {
+            boolean emailVerified,
+            String language) {
         this.id = id;
+        this.language = language;
         this.email = email;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -115,5 +120,9 @@ class UserEntity {
 
     boolean isEmailVerified() {
         return emailVerified;
+    }
+
+    String getLanguage() {
+        return language;
     }
 }

@@ -24,7 +24,7 @@
       <button
         type="button"
         [attr.aria-pressed]="i18n.locale() === locale"
-        (click)="i18n.setLocale(locale)"
+        (click)="auth.chooseLanguage(locale)"
       >
         {{ locale.toUpperCase() }}
       </button>

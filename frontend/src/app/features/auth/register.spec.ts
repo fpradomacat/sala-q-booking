@@ -87,6 +87,7 @@ describe('Register', () => {
     submit(root);
     const request = http.expectOne('/api/auth/register');
     expect(request.request.body).toEqual({
+      language: 'ca',
       email: 'ana@example.com',
       firstName: 'Ana',
       lastName: 'García',

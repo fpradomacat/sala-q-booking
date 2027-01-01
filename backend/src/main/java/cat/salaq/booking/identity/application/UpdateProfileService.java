@@ -1,5 +1,6 @@
 package cat.salaq.booking.identity.application;
 
+import cat.salaq.booking.identity.domain.User;
 import cat.salaq.booking.identity.domain.UserId;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +20,17 @@ public class UpdateProfileService {
     @Transactional
     public UserProfile update(UserId id, String firstName, String lastName, String phone) {
         var user = users.findById(id).orElseThrow(() -> new NotFoundException("User not found"));
-        var updated = user.withDetails(firstName, lastName, phone);
+        return save(user.withDetails(firstName, lastName, phone));
+    }
+
+    /** The language of the app for this person, and of the e-mails we send them. */
+    @Transactional
+    public UserProfile changeLanguage(UserId id, String language) {
+        var user = users.findById(id).orElseThrow(() -> new NotFoundException("User not found"));
+        return save(user.withLanguage(language));
+    }
+
+    private UserProfile save(User updated) {
         users.save(updated);
         return new UserProfile(
                 updated.id().value(),
@@ -30,6 +41,7 @@ public class UpdateProfileService {
                 updated.phone(),
                 updated.role(),
                 updated.emailVerified(),
-                photos.versions(java.util.List.of(updated.id().value())).get(updated.id().value()));
+                photos.versions(java.util.List.of(updated.id().value())).get(updated.id().value()),
+                updated.language());
     }
 }

@@ -30,14 +30,14 @@ class UserDirectoryService implements UserDirectory {
                 .distinct()
                 .map(id -> users.findById(new UserId(id)))
                 .flatMap(Optional::stream)
-                .map(user -> new UserSummary(user.id().value(), user.displayName(), user.email().value(), versions.get(user.id().value()), user.firstName()))
+                .map(user -> new UserSummary(user.id().value(), user.displayName(), user.email().value(), versions.get(user.id().value()), user.firstName(), user.language()))
                 .toList();
     }
 
     @Override
     public List<UserSummary> administrators() {
         return users.search(null, cat.salaq.booking.identity.domain.Role.ADMIN, 100).stream()
-                .map(user -> new UserSummary(user.id().value(), user.displayName(), user.email().value(), null, user.firstName()))
+                .map(user -> new UserSummary(user.id().value(), user.displayName(), user.email().value(), null, user.firstName(), user.language()))
                 .toList();
     }
 

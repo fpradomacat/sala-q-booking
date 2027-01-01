@@ -140,10 +140,37 @@ describe('Account', () => {
       input.dispatchEvent(new Event('change'));
     };
 
-    it('sends a picture and keeps the profile the server answers with', () => {
+    const click = (root: HTMLElement, text: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('.photo button')]
+        .find((b) => b.textContent!.includes(text))!
+        .click();
+
+    it('shows a preview first and sends nothing until the person confirms', () => {
       const root = render('CLIENT');
+      globalThis.URL.createObjectURL = () => 'blob:preview';
+      globalThis.URL.revokeObjectURL = () => undefined;
 
       pick(root, new File(['x'], 'me.jpg', { type: 'image/jpeg' }));
+      TestBed.inject(ApplicationRef).tick();
+
+      http.expectNone('/api/me/photo');
+      expect(root.querySelector<HTMLImageElement>('.photo__preview')!.getAttribute('src')).toBe(
+        'blob:preview',
+      );
+      click(root, 'Cancel·la');
+      TestBed.inject(ApplicationRef).tick();
+      expect(root.querySelector('.photo__preview')).toBeNull();
+      http.expectNone('/api/me/photo');
+    });
+
+    it('sends the confirmed picture and keeps the profile the server answers with', () => {
+      const root = render('CLIENT');
+      globalThis.URL.createObjectURL = () => 'blob:preview';
+      globalThis.URL.revokeObjectURL = () => undefined;
+
+      pick(root, new File(['x'], 'me.jpg', { type: 'image/jpeg' }));
+      TestBed.inject(ApplicationRef).tick();
+      click(root, 'Desa la foto');
 
       const request = http.expectOne('/api/me/photo');
       expect(request.request.method).toBe('PUT');
@@ -180,14 +207,14 @@ describe('Account', () => {
     it('offers to remove the photo only when there is one, and removes it', () => {
       const root = render('CLIENT');
       const labels = () =>
-        [...root.querySelectorAll('.profile__photo button')].map((b) => b.textContent!.trim());
-      expect(labels()).toEqual(['Canvia la foto']);
+        [...root.querySelectorAll('.photo button')].map((b) => b.textContent!.trim());
+      expect(labels()).toEqual(['Afegeix una foto']);
 
       TestBed.inject(AuthService).user.update((user) => ({ ...user!, photoVersion: 5 }));
       const fixture = TestBed.createComponent(Account);
       fixture.detectChanges();
       const root2 = fixture.nativeElement as HTMLElement;
-      [...root2.querySelectorAll<HTMLButtonElement>('.profile__photo button')]
+      [...root2.querySelectorAll<HTMLButtonElement>('.photo button')]
         .find((b) => b.textContent!.includes('Elimina'))!
         .click();
 

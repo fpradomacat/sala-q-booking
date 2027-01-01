@@ -31,32 +31,73 @@
       }
     </dl>
 
-    <div class="profile__photo">
-      <h2>{{ i18n.t('photoTitle') }}</h2>
-      <p class="hint">{{ i18n.t('photoHint') }}</p>
-      @if (photoError(); as key) {
-        <p class="alert" role="alert">{{ i18n.t(key) }}</p>
-      }
-      <input
-        #picker
-        id="photo-file"
-        class="visually-hidden"
-        type="file"
-        accept="image/jpeg,image/png"
-        [attr.aria-label]="i18n.t('photoChange')"
-        (change)="choosePhoto(picker)"
-      />
-      <div class="form-actions">
-        <button type="button" (click)="picker.click()" [disabled]="uploading()">
-          {{ uploading() ? i18n.t('sending') : i18n.t('photoChange') }}
-        </button>
-        @if (user.photoVersion) {
-          <button type="button" (click)="removePhoto()" [disabled]="uploading()">
-            {{ i18n.t('photoRemove') }}
-          </button>
+    <section class="photo" aria-labelledby="photo-title">
+      <div class="photo__picture">
+        @if (preview(); as pending) {
+          <img class="photo__preview" [src]="pending.url" [alt]="i18n.t('photoPreview')" />
+        } @else {
+          <app-avatar
+            class="photo__avatar"
+            [userId]="user.id"
+            [version]="user.photoVersion"
+            [name]="user.displayName"
+            [restricted]="true"
+          />
         }
       </div>
-    </div>
+      <div class="photo__body">
+        <h2 id="photo-title">{{ i18n.t('photoTitle') }}</h2>
+        <p class="photo__hint">
+          {{ preview() ? i18n.t('photoPreviewHint') : i18n.t('photoHint') }}
+        </p>
+        @if (photoError(); as key) {
+          <p class="profile__error" role="alert">{{ i18n.t(key) }}</p>
+        }
+        <input
+          #picker
+          id="photo-file"
+          class="visually-hidden"
+          type="file"
+          accept="image/jpeg,image/png"
+          [attr.aria-label]="i18n.t('photoChange')"
+          (change)="choosePhoto(picker)"
+        />
+        <div class="photo__actions">
+          @if (preview()) {
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="savePhoto()"
+              [disabled]="uploading()"
+            >
+              {{ uploading() ? i18n.t('sending') : i18n.t('photoSave') }}
+            </button>
+            <button type="button" class="btn" (click)="cancelPhoto()" [disabled]="uploading()">
+              {{ i18n.t('cancelAction') }}
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn btn--primary"
+              (click)="picker.click()"
+              [disabled]="uploading()"
+            >
+              {{ user.photoVersion ? i18n.t('photoChange') : i18n.t('photoAdd') }}
+            </button>
+            @if (user.photoVersion) {
+              <button
+                type="button"
+                class="btn btn--quiet"
+                (click)="removePhoto()"
+                [disabled]="uploading()"
+              >
+                {{ uploading() ? i18n.t('sending') : i18n.t('photoRemove') }}
+              </button>
+            }
+          }
+        </div>
+      </div>
+    </section>
 
     <nav class="profile__links" [attr.aria-label]="i18n.t('profileLinks')">
       <a routerLink="/bookings">{{ i18n.t('myBookings') }}</a>

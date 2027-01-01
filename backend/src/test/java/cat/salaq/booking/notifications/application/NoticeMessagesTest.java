@@ -12,34 +12,51 @@ class NoticeMessagesTest {
     // 18:30 in Madrid (winter time, UTC+1)
     private static final Instant STARTS = Instant.parse("2027-01-11T17:30:00Z");
 
-    @Test
-    void everyMessageCarriesPlainTextAndTheDesignedHtml() {
-        for (var kind : Kind.values()) {
-            var email = NoticeMessages.compose(kind, "ana@example.com", "Ana", "Vinyasa Yoga", STARTS, null);
+    private static Email booked(String language, String notes) {
+        return NoticeMessages.compose(Kind.BOOKED, "ana@example.com", "Ana", language, "Vinyasa Yoga", STARTS, notes);
+    }
 
-            assertThat(email.body()).as(kind.name()).startsWith("Hola Ana,").contains("Vinyasa Yoga").contains("18:30");
-            assertThat(email.html()).as(kind.name()).startsWith("<!DOCTYPE html>").contains("Sala Q").contains("Vinyasa Yoga");
+    @Test
+    void everyMessageCarriesPlainTextAndTheDesignedHtmlInEitherLanguage() {
+        for (var language : List.of("ca", "es")) {
+            for (var kind : Kind.values()) {
+                var email = NoticeMessages.compose(kind, "ana@example.com", "Ana", language, "Vinyasa Yoga", STARTS, null);
+
+                assertThat(email.body()).as(kind + language).startsWith("Hola Ana,").contains("Vinyasa Yoga").contains("18:30");
+                assertThat(email.html()).as(kind + language).startsWith("<!DOCTYPE html>").contains("Sala Q").contains("Vinyasa Yoga");
+            }
         }
     }
 
     @Test
-    void theDateAndTimeAreSetApartInBothLanguages() {
-        var html = NoticeMessages.compose(Kind.BOOKED, "a@example.com", "Ana", "Yoga", STARTS, null).html();
+    void aMessageIsInTheLanguageOfThePersonAndOnlyThatOne() {
+        var catalan = booked("ca", null);
+        var spanish = booked("es", null);
 
-        assertThat(html).contains("Dilluns 11 de gener · 18:30").contains("Lunes 11 de enero · 18:30");
+        assertThat(catalan.subject()).isEqualTo("Reserva confirmada: Vinyasa Yoga");
+        assertThat(catalan.body()).contains("La teva reserva està confirmada").contains("dilluns 11 de gener").doesNotContain("Tu reserva");
+        assertThat(catalan.html()).contains("lang=\"ca\"").contains("Data i hora").contains("Dilluns 11 de gener · 18:30").doesNotContain("Fecha y hora");
+        assertThat(spanish.body()).contains("Tu reserva está confirmada").contains("lunes 11 de enero").doesNotContain("La teva");
+        assertThat(spanish.html()).contains("lang=\"es\"").contains("Fecha y hora").contains("Lunes 11 de enero · 18:30").doesNotContain("Data i hora");
+    }
+
+    @Test
+    void anUnknownOrMissingLanguageFallsBackToCatalan() {
+        assertThat(booked(null, null).body()).contains("La teva reserva");
+        assertThat(booked("fr", null).body()).contains("La teva reserva");
     }
 
     @Test
     void aClientWhoCancelsIsToldTheirBookingWentThrough() {
-        var email = NoticeMessages.compose(Kind.CANCELLED_BY_CLIENT, "a@example.com", "Ana", "Yoga", STARTS, null);
+        var email = NoticeMessages.compose(Kind.CANCELLED_BY_CLIENT, "a@example.com", "Ana", "es", "Yoga", STARTS, null);
 
-        assertThat(email.subject()).contains("Has cancel·lat la reserva").contains("Has cancelado la reserva");
-        assertThat(email.body()).contains("Has cancel·lat la teva reserva").contains("Has cancelado tu reserva");
+        assertThat(email.subject()).isEqualTo("Has cancelado la reserva: Yoga");
+        assertThat(email.body()).contains("Has cancelado tu reserva");
     }
 
     @Test
     void anythingWrittenByAPersonIsEscapedInTheHtml() {
-        var email = NoticeMessages.compose(Kind.BOOKED, "a@example.com", "<b>Ana</b>", "Yoga & <i>co</i>", STARTS, "Bring <script>x</script>\nwater");
+        var email = NoticeMessages.compose(Kind.BOOKED, "a@example.com", "<b>Ana</b>", "ca", "Yoga & <i>co</i>", STARTS, "Bring <script>x</script>\nwater");
 
         assertThat(email.html()).doesNotContain("<b>Ana</b>").doesNotContain("<script>").doesNotContain("<i>co</i>");
         assertThat(email.html()).contains("&lt;b&gt;Ana&lt;/b&gt;").contains("Yoga &amp; &lt;i&gt;co&lt;/i&gt;").contains("water").contains("<br>");
@@ -48,39 +65,41 @@ class NoticeMessagesTest {
 
     @Test
     void indicationsAppearOnlyWhenTheInstructorWroteSome() {
-        var with = NoticeMessages.compose(Kind.BOOKED, "a@example.com", "Ana", "Yoga", STARTS, "Bring a mat");
-        var without = NoticeMessages.compose(Kind.BOOKED, "a@example.com", "Ana", "Yoga", STARTS, "  ");
+        var with = booked("es", "Bring a mat");
+        var without = booked("es", "  ");
 
-        assertThat(with.html()).contains("Bring a mat").contains("Indicacions de la sessió");
+        assertThat(with.html()).contains("Bring a mat").contains("Indicaciones de la sesión");
         assertThat(with.body()).contains("Bring a mat");
-        assertThat(without.html()).doesNotContain("Indicacions");
-        assertThat(without.body()).doesNotContain("Indicacions");
+        assertThat(without.html()).doesNotContain("Indicaciones");
+        assertThat(without.body()).doesNotContain("Indicaciones");
     }
 
     @Test
     void linkMessagesHaveAButtonAndTheLinkAlsoInThePlainText() {
         var link = "http://localhost:8081/reset-password?token=abc";
-        var email = NoticeMessages.passwordReset("a@example.com", "Ana", link);
+        var spanish = NoticeMessages.passwordReset("a@example.com", "Ana", "es", link);
+        var catalan = NoticeMessages.passwordReset("a@example.com", "Ana", "ca", link);
 
-        assertThat(email.html()).contains("<a href=\"" + link + "\"").contains("Canviar la contrasenya").contains("Cambiar la contraseña");
-        assertThat(email.body()).contains(link).contains("Hola Ana,");
+        assertThat(spanish.html()).contains("<a href=\"" + link + "\"").contains("Cambiar la contraseña").doesNotContain("Canviar");
+        assertThat(catalan.html()).contains("Canviar la contrasenya").doesNotContain("Cambiar");
+        assertThat(spanish.body()).contains(link).contains("Hola Ana,");
+        assertThat(NoticeMessages.verification("a@example.com", "Ana", "es", link).subject()).isEqualTo("Confirma tu correo");
     }
 
     @Test
     void aSeriesNamesTheFirstDateAndHowManyMore() {
-        var email = NoticeMessages.proposalResolved(
-                "a@example.com", "Clara", "Breathwork", List.of(STARTS, STARTS.plusSeconds(604800), STARTS.plusSeconds(1209600)), true, null);
+        var dates = List.of(STARTS, STARTS.plusSeconds(604800), STARTS.plusSeconds(1209600));
 
-        assertThat(email.html()).contains("i 2 sessions més").contains("y 2 sesiones más");
-        assertThat(email.body()).contains("i 2 sessions més");
+        assertThat(NoticeMessages.proposalResolved("a@example.com", "Clara", "ca", "Breathwork", dates, true, null).html()).contains("i 2 sessions més");
+        assertThat(NoticeMessages.proposalResolved("a@example.com", "Clara", "es", "Breathwork", dates, true, null).body()).contains("y 2 sesiones más");
     }
 
     @Test
     void aRejectionGivesTheReason() {
-        var email = NoticeMessages.proposalResolved("a@example.com", "Clara", "Yoga", List.of(STARTS), false, "Sala en obres");
+        var email = NoticeMessages.proposalResolved("a@example.com", "Clara", "es", "Yoga", List.of(STARTS), false, "Sala en obres");
 
-        assertThat(email.subject()).contains("rebutjada");
-        assertThat(email.html()).contains("Sala en obres").contains("Motiu");
+        assertThat(email.subject()).contains("rechazada");
+        assertThat(email.html()).contains("Sala en obres").contains("Motivo");
         assertThat(email.body()).contains("Sala en obres");
     }
 }

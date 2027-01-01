@@ -14,6 +14,8 @@ export interface UserProfile {
   readonly emailVerified: boolean;
   /** Changes whenever the profile photo is replaced; absent when there is none. */
   readonly photoVersion?: number | null;
+  /** The language the person uses; their e-mails are written in it too. */
+  readonly language?: 'ca' | 'es';
 }
 
 export interface TokenResponse {
@@ -36,6 +38,8 @@ export interface RegisterRequest {
   readonly phone: string;
   readonly password: string;
   readonly acceptsPrivacyPolicy: boolean;
+  /** The language in use while signing up; the server keeps it for e-mails. */
+  readonly language?: 'ca' | 'es';
 }
 
 /** Same rules as the backend (PasswordPolicy), so most mistakes are caught before sending. */

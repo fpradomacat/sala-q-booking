@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from './auth.service';
 import { UserProfile } from './auth.model';
+import { I18nService } from '../i18n/i18n.service';
 
 const ANA: UserProfile = {
   id: 'u1',
@@ -124,5 +125,52 @@ describe('AuthService', () => {
 
     expect(auth.isAuthenticated()).toBe(false);
     expect(auth.accessToken()).toBeNull();
+  });
+
+  describe('language', () => {
+    it('adopts the language saved in the profile when signing in', () => {
+      const i18n = TestBed.inject(I18nService);
+      i18n.setLocale('ca');
+      auth.login('ana@example.com', 'pw').subscribe();
+      http
+        .expectOne('/api/auth/login')
+        .flush({ accessToken: 'tok', tokenType: 'Bearer', expiresInSeconds: 1800 });
+      http.expectOne('/api/me').flush({ ...ANA, language: 'es' });
+
+      expect(i18n.locale()).toBe('es');
+    });
+
+    it('sends the language in use when registering', () => {
+      TestBed.inject(I18nService).setLocale('es');
+      auth
+        .register({
+          email: 'ana@example.com',
+          firstName: 'Ana',
+          lastName: 'Test',
+          phone: '600123123',
+          password: 'a-long-enough-pw',
+          acceptsPrivacyPolicy: true,
+        })
+        .subscribe();
+
+      const request = http.expectOne('/api/auth/register');
+      expect(request.request.body.language).toBe('es');
+      request.flush({ id: 'u1' }, { status: 201, statusText: 'Created' });
+      answerLogin();
+    });
+
+    it('remembers a change on the server only when someone is signed in', () => {
+      auth.chooseLanguage('es');
+      http.expectNone('/api/me/language');
+      expect(TestBed.inject(I18nService).locale()).toBe('es');
+
+      auth.login('ana@example.com', 'pw').subscribe();
+      answerLogin();
+      auth.chooseLanguage('ca');
+
+      const request = http.expectOne('/api/me/language');
+      expect(request.request.body).toEqual({ language: 'ca' });
+      request.flush(ANA);
+    });
   });
 });

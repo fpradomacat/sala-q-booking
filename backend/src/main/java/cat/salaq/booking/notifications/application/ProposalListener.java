@@ -41,7 +41,7 @@ class ProposalListener {
             for (var admin : users.administrators()) {
                 gateway.send(
                         NoticeMessages.proposalReceived(
-                                admin.email(), admin.firstName(), who, proposed.activityName(),
+                                admin.email(), admin.firstName(), admin.language(), who, proposed.activityName(),
                                 proposed.startsAt(), proposed.capacity(), reviewLink));
             }
         } catch (RuntimeException failure) {
@@ -59,7 +59,7 @@ class ProposalListener {
                             instructor ->
                                     gateway.send(
                                             NoticeMessages.proposalResolved(
-                                                    instructor.email(), instructor.firstName(), resolved.activityName(),
+                                                    instructor.email(), instructor.firstName(), instructor.language(), resolved.activityName(),
                                                     resolved.startsAt(), resolved.confirmed(), resolved.reason())));
         } catch (RuntimeException failure) {
             log.warn("Could not tell instructor {} about the decision on their proposal", resolved.instructorId(), failure);
