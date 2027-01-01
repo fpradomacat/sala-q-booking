@@ -73,7 +73,39 @@ describe('authInterceptor', () => {
     );
   });
 
-  it('signs out and goes to the login page when the token has expired', async () => {
+  it('renews an expired token with the refresh cookie and repeats the request once', () => {
+    signInWithToken();
+    let body: unknown = null;
+
+    client.get('/api/me/bookings').subscribe((b) => (body = b));
+    http.expectOne('/api/me/bookings').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: 'new-token', tokenType: 'Bearer', expiresInSeconds: 1800 });
+    const repeated = http.expectOne('/api/me/bookings');
+
+    expect(repeated.request.headers.get('Authorization')).toBe('Bearer new-token');
+    repeated.flush({ ok: true });
+    expect(body).toEqual({ ok: true });
+    expect(auth.isAuthenticated()).toBe(true);
+  });
+
+  it('asks for a new token only once when several requests find it expired together', () => {
+    signInWithToken();
+
+    client.get('/api/a').subscribe();
+    client.get('/api/b').subscribe();
+    http.expectOne('/api/a').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/b').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http
+      .expectOne('/api/auth/refresh')
+      .flush({ accessToken: 'new-token', tokenType: 'Bearer', expiresInSeconds: 1800 });
+
+    http.expectOne('/api/a').flush({});
+    http.expectOne('/api/b').flush({});
+  });
+
+  it('signs out and goes to the login page when the token cannot be renewed', async () => {
     signInWithToken();
     await router.navigateByUrl('/account');
     let status = 0;
@@ -82,6 +114,8 @@ describe('authInterceptor', () => {
       .get('/api/me/bookings')
       .subscribe({ error: (e: { status: number }) => (status = e.status) });
     http.expectOne('/api/me/bookings').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
 
     expect(status).toBe(401);
     expect(auth.isAuthenticated()).toBe(false);

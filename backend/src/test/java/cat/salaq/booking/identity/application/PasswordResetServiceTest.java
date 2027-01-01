@@ -34,8 +34,10 @@ class PasswordResetServiceTest {
 
     private PasswordResetService newService() {
         return new PasswordResetService(
-                new IdentityFakes.ResetStore(), users, hasher, new LoginAttemptLimiter(clock), events::add, clock);
+                new IdentityFakes.ResetStore(), users, hasher, new LoginAttemptLimiter(clock), events::add, clock, refresh);
     }
+
+    private final IdentityFakes.RefreshStore refresh = new IdentityFakes.RefreshStore();
 
     private String lastToken() {
         return events.stream()
@@ -93,7 +95,7 @@ class PasswordResetServiceTest {
         var token = lastToken();
         clock = Clock.offset(clock, Duration.ofMinutes(61));
         var later = new PasswordResetService(
-                tokensOf(service), users, hasher, new LoginAttemptLimiter(clock), events::add, clock);
+                tokensOf(service), users, hasher, new LoginAttemptLimiter(clock), events::add, clock, refresh);
 
         assertThatThrownBy(() -> later.reset(token, "a-brand-new-password"))
                 .isInstanceOf(InvalidVerificationTokenException.class);

@@ -45,7 +45,7 @@ class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/verify-email",
-                                                "/api/auth/forgot-password", "/api/auth/reset-password")
+                                                "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/refresh", "/api/auth/logout")
                                         .permitAll()
                                         .requestMatchers("/actuator/health", "/actuator/health/**")
                                         .permitAll()

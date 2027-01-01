@@ -32,6 +32,14 @@ class IdentityExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.UNAUTHORIZED, "Invalid credentials", e.getMessage());
     }
 
+    @ExceptionHandler(cat.salaq.booking.identity.application.InvalidRefreshTokenException.class)
+    ResponseEntity<ProblemDetail> onInvalidRefresh(cat.salaq.booking.identity.application.InvalidRefreshTokenException e) {
+        // Tell the browser to drop the cookie, so it does not keep sending a dead one.
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .header(org.springframework.http.HttpHeaders.SET_COOKIE, AuthController.clearedRefreshCookie().toString())
+                .body(problem(HttpStatus.UNAUTHORIZED, "Session expired", e.getMessage()));
+    }
+
     @ExceptionHandler(InvalidVerificationTokenException.class)
     ProblemDetail onInvalidToken(InvalidVerificationTokenException e) {
         return problem(HttpStatus.BAD_REQUEST, "Invalid verification link", e.getMessage());

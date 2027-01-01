@@ -42,6 +42,6 @@ class JwtAccessTokenIssuer implements AccessTokenIssuer {
                         .build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
         var token = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        return new AccessToken(token, expiresAt);
+        return new AccessToken(token, expiresAt, user.id());
     }
 }
