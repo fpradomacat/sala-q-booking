@@ -35,9 +35,9 @@ class NoticeMessagesTest {
 
         assertThat(catalan.subject()).isEqualTo("Reserva confirmada: Vinyasa Yoga");
         assertThat(catalan.body()).contains("La teva reserva està confirmada").contains("dilluns 11 de gener").doesNotContain("Tu reserva");
-        assertThat(catalan.html()).contains("lang=\"ca\"").contains("Data i hora").contains("Dilluns 11 de gener · 18:30").doesNotContain("Fecha y hora");
+        assertThat(catalan.html()).contains("lang=\"ca\"").contains("Data i hora").contains("Dilluns 11 de gener · 18:30 h").doesNotContain("Fecha y hora");
         assertThat(spanish.body()).contains("Tu reserva está confirmada").contains("lunes 11 de enero").doesNotContain("La teva");
-        assertThat(spanish.html()).contains("lang=\"es\"").contains("Fecha y hora").contains("Lunes 11 de enero · 18:30").doesNotContain("Data i hora");
+        assertThat(spanish.html()).contains("lang=\"es\"").contains("Fecha y hora").contains("Lunes 11 de enero · 18:30 h").doesNotContain("Data i hora");
     }
 
     @Test

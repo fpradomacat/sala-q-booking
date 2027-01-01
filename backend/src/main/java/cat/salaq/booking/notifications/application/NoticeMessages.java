@@ -188,7 +188,7 @@ final class NoticeMessages {
         boolean es = language.equals("es");
         var pattern = es ? "EEEE d 'de' MMMM" : "EEEE d MMMM";
         var day = DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag(language)).withZone(ROOM_ZONE).format(first);
-        var time = DateTimeFormatter.ofPattern("HH:mm").withZone(ROOM_ZONE).format(first);
+        var time = DateTimeFormatter.ofPattern("HH:mm").withZone(ROOM_ZONE).format(first) + " h";
         return new When(day, time, more == 0 ? null : (es ? "y %d sesiones más" : "i %d sessions més").formatted(more));
     }
 }
