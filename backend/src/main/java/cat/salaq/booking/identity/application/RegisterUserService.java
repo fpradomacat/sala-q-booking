@@ -20,11 +20,13 @@ public class RegisterUserService {
     private final UserRepository users;
     private final PasswordHasher hasher;
     private final Clock clock;
+    private final EmailVerificationService verification;
 
-    public RegisterUserService(UserRepository users, PasswordHasher hasher, Clock clock) {
+    public RegisterUserService(UserRepository users, PasswordHasher hasher, Clock clock, EmailVerificationService verification) {
         this.users = users;
         this.hasher = hasher;
         this.clock = clock;
+        this.verification = verification;
     }
 
     @Transactional
@@ -48,6 +50,7 @@ public class RegisterUserService {
                         new Consent(CURRENT_POLICY_VERSION, now),
                         now);
         users.save(user);
+        verification.issueFor(user);
         return user.id();
     }
 }

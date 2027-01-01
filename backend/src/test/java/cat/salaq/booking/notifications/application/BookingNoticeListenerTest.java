@@ -26,6 +26,11 @@ class BookingNoticeListenerTest {
     private final UserDirectory users =
             new UserDirectory() {
                 @Override
+                public boolean isEmailVerified(UUID userId) {
+                    return true;
+                }
+
+                @Override
                 public boolean canLeadSessions(UUID userId) {
                     return false;
                 }

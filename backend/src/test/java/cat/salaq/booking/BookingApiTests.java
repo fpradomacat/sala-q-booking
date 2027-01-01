@@ -43,6 +43,7 @@ class BookingApiTests {
     private static final Pattern TOKEN = Pattern.compile("\"accessToken\":\"([^\"]+)\"");
 
     @Autowired MockMvc mockMvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String adminToken;
     private String adminId;
@@ -90,6 +91,8 @@ class BookingApiTests {
                 mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"email\":\"%s\",\"displayName\":\"T\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        // Self-registered clients must confirm their e-mail before booking; do it as the link would.
+        jdbc.update("update app_user set email_verified = true where email = ?", email);
         return new Person(find(ID, body), login(email, PASSWORD));
     }
 
@@ -127,6 +130,49 @@ class BookingApiTests {
     }
 
     // --- tests ---------------------------------------------------------------------
+
+    private static String sha256(String text) throws Exception {
+        return java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void aSelfRegisteredClientCannotBookUntilTheyFollowTheEmailLink() throws Exception {
+        var sessionId = scheduleSession(inDays(5), 8);
+        var email = "fresh-" + UUID.randomUUID() + "@example.com";
+        var registered =
+                mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"email\":\"%s\",\"displayName\":\"Fresh\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
+                        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        var token = login(email, PASSWORD);
+
+        call(HttpMethod.POST, "/api/sessions/" + sessionId + "/bookings", token, null)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("EMAIL_NOT_VERIFIED"));
+        call(HttpMethod.GET, "/api/me", token, null).andExpect(jsonPath("$.emailVerified").value(false));
+
+        // The e-mail carries a secret link; store the hash of a token we know, as the service would.
+        jdbc.update(
+                "insert into email_verification_token (token_hash, user_id, created_at, expires_at) values (?, ?::uuid, now(), now() + interval '1 day')",
+                sha256("known-link-token"), find(ID, registered));
+        call(HttpMethod.POST, "/api/auth/verify-email", null, "{\"token\":\"known-link-token\"}").andExpect(status().isNoContent());
+        call(HttpMethod.POST, "/api/auth/verify-email", null, "{\"token\":\"known-link-token\"}").andExpect(status().isBadRequest());
+
+        call(HttpMethod.POST, "/api/sessions/" + sessionId + "/bookings", token, null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void anAccountCreatedByAnAdminCanBookStraightAway() throws Exception {
+        var sessionId = scheduleSession(inDays(5), 8);
+        var email = "made-" + UUID.randomUUID() + "@example.com";
+        call(HttpMethod.POST, "/api/admin/users", adminToken,
+                        "{\"email\":\"%s\",\"displayName\":\"Made\",\"password\":\"%s\",\"role\":\"CLIENT\"}".formatted(email, PASSWORD))
+                .andExpect(status().isCreated());
+        var token = login(email, PASSWORD);
+
+        call(HttpMethod.GET, "/api/me", token, null).andExpect(jsonPath("$.emailVerified").value(true));
+        call(HttpMethod.POST, "/api/sessions/" + sessionId + "/bookings", token, null).andExpect(status().isCreated());
+    }
 
     @Test
     void bookingNeedsASignedInUser() throws Exception {

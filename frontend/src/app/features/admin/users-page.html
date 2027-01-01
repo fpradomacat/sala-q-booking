@@ -1,5 +1,66 @@
 <section class="panel" aria-labelledby="users-title">
-  <h2 id="users-title">{{ i18n.t('users') }}</h2>
+  <div class="toolbar">
+    <h2 id="users-title">{{ i18n.t('users') }}</h2>
+    <button class="primary" type="button" (click)="startCreating()" [disabled]="creating()">
+      {{ i18n.t('newPerson') }}
+    </button>
+  </div>
+
+  @if (created()) {
+    <p class="success" role="status">{{ i18n.t('personCreated') }}</p>
+  }
+  @if (creating()) {
+    <form class="editor" [formGroup]="newForm" (ngSubmit)="create()" novalidate>
+      <h3>{{ i18n.t('newPerson') }}</h3>
+      @if (createError(); as key) {
+        <p class="alert" role="alert">{{ i18n.t(key, { min: 10 }) }}</p>
+      }
+      <div class="row">
+        <div class="field">
+          <label for="new-name">{{ i18n.t('displayName') }}</label>
+          <input id="new-name" type="text" formControlName="displayName" />
+          @if (newForm.controls.displayName.touched && newForm.controls.displayName.invalid) {
+            <span class="error">{{ i18n.t('errorRequired') }}</span>
+          }
+        </div>
+        <div class="field">
+          <label for="new-email">{{ i18n.t('email') }}</label>
+          <input id="new-email" type="email" formControlName="email" />
+          @if (newForm.controls.email.touched && newForm.controls.email.invalid) {
+            <span class="error">{{ i18n.t('errorEmail') }}</span>
+          }
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="new-phone">{{ i18n.t('phoneOptional') }}</label>
+          <input id="new-phone" type="tel" formControlName="phone" />
+        </div>
+        <div class="field">
+          <label for="new-role">{{ i18n.t('roleLabel') }}</label>
+          <select id="new-role" formControlName="role">
+            @for (role of roles; track role) {
+              <option [value]="role">{{ i18n.t(roleLabel(role)) }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="new-password">{{ i18n.t('initialPassword') }}</label>
+        <input id="new-password" type="text" autocomplete="off" formControlName="password" />
+        <span class="hint">{{ i18n.t('initialPasswordHint') }}</span>
+        @if (newForm.controls.password.touched && newForm.controls.password.invalid) {
+          <span class="error">{{ i18n.t('errorPasswordShort', { min: 10 }) }}</span>
+        }
+      </div>
+      <div class="form-actions">
+        <button class="primary" type="submit" [disabled]="submitting()">
+          {{ submitting() ? i18n.t('sending') : i18n.t('save') }}
+        </button>
+        <button type="button" (click)="creating.set(false)">{{ i18n.t('cancelAction') }}</button>
+      </div>
+    </form>
+  }
 
   <div class="toolbar">
     <div class="field grow">
@@ -43,7 +104,12 @@
         @for (user of users(); track user.id) {
           <tr>
             <td>{{ user.displayName }}</td>
-            <td>{{ user.email }}</td>
+            <td>
+              {{ user.email }}
+              @if (!user.emailVerified) {
+                <span class="badge" [title]="i18n.t('pendingVerification')">●</span>
+              }
+            </td>
             <td>
               <select
                 [attr.aria-label]="i18n.t('changeRole') + ': ' + user.displayName"

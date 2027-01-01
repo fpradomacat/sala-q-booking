@@ -9,6 +9,8 @@ import java.util.Objects;
  * @param phone optional; may be {@code null}
  * @param passwordHash already hashed, never the raw password
  * @param consent null for staff accounts created by the system or an admin
+ * @param emailVerified whether the person proved they own the address; accounts made by an
+ *     administrator start verified, self-registered ones do not
  */
 public record User(
         UserId id,
@@ -18,7 +20,8 @@ public record User(
         String passwordHash,
         Role role,
         Consent consent,
-        Instant createdAt) {
+        Instant createdAt,
+        boolean emailVerified) {
 
     private static final int MAX_NAME_LENGTH = 100;
     private static final int MAX_PHONE_LENGTH = 30;
@@ -55,16 +58,27 @@ public record User(
             Instant now) {
         Objects.requireNonNull(consent, "consent");
         return new User(
-                UserId.newId(), email, displayName, phone, passwordHash, Role.CLIENT, consent, now);
+                UserId.newId(), email, displayName, phone, passwordHash, Role.CLIENT, consent, now, false);
     }
 
     /** The same person with a different role. */
     public User withRole(Role newRole) {
-        return new User(id, email, displayName, phone, passwordHash, newRole, consent, createdAt);
+        return new User(id, email, displayName, phone, passwordHash, newRole, consent, createdAt, emailVerified);
     }
 
     /** An administrator created by the system (bootstrap), without self-service consent. */
     public static User admin(Email email, String displayName, String passwordHash, Instant now) {
-        return new User(UserId.newId(), email, displayName, null, passwordHash, Role.ADMIN, null, now);
+        return new User(UserId.newId(), email, displayName, null, passwordHash, Role.ADMIN, null, now, true);
+    }
+
+    /** The same person once they have proved they own the address. */
+    public User verified() {
+        return new User(id, email, displayName, phone, passwordHash, role, consent, createdAt, true);
+    }
+
+    /** An account an administrator creates for somebody: trusted, so no e-mail check is needed. */
+    public static User createdByAdmin(
+            Email email, String displayName, String phone, String passwordHash, Role role, Instant now) {
+        return new User(UserId.newId(), email, displayName, phone, passwordHash, role, null, now, true);
     }
 }

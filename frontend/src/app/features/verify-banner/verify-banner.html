@@ -1,0 +1,13 @@
+@if (!auth.isVerified()) {
+  <div class="banner" role="status">
+    <p>
+      {{ i18n.t('verifyBannerText') }}
+      @if (message(); as key) {
+        <strong>{{ i18n.t(key) }}</strong>
+      }
+    </p>
+    <button type="button" (click)="resend()" [disabled]="sending()">
+      {{ i18n.t('resendVerification') }}
+    </button>
+  </div>
+}

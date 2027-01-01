@@ -13,6 +13,9 @@ public interface UserDirectory {
     /** True when the user exists and may lead sessions (an instructor or an admin). */
     boolean canLeadSessions(UUID userId);
 
+    /** True when the user exists and has confirmed their e-mail address (or never needed to). */
+    boolean isEmailVerified(UUID userId);
+
     /** The people with these ids; unknown ids are left out. */
     List<UserSummary> summaries(Collection<UUID> userIds);
 }

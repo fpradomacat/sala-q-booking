@@ -19,4 +19,12 @@ export class AuthApi {
   me(): Observable<UserProfile> {
     return this.http.get<UserProfile>('/api/me');
   }
+
+  verifyEmail(token: string): Observable<void> {
+    return this.http.post<void>('/api/auth/verify-email', { token });
+  }
+
+  resendVerification(): Observable<void> {
+    return this.http.post<void>('/api/auth/resend-verification', null);
+  }
 }

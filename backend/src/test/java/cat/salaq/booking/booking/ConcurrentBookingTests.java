@@ -37,6 +37,14 @@ class ConcurrentBookingTests {
 
     private static final int CAPACITY = 8;
 
+    /** The clients here are bare ids with no account: treat them all as verified. */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean cat.salaq.booking.identity.UserDirectory directory;
+
+    @org.junit.jupiter.api.BeforeEach
+    void everybodyIsVerified() {
+        org.mockito.Mockito.when(directory.isEmailVerified(org.mockito.ArgumentMatchers.any())).thenReturn(true);
+    }
+
     @Autowired BookSessionService book;
     @Autowired CancelBookingService cancel;
     @Autowired SessionBookingsRepository sessions;

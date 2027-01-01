@@ -31,6 +31,7 @@ describe('MyBookings', () => {
       email: 'a@b.cc',
       displayName: 'A',
       phone: null,
+      emailVerified: true,
       role: 'CLIENT',
     });
     const fixture = TestBed.createComponent(MyBookings);

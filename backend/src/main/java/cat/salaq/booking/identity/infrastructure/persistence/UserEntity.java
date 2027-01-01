@@ -40,6 +40,9 @@ class UserEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
+
     protected UserEntity() {}
 
     UserEntity(
@@ -51,7 +54,8 @@ class UserEntity {
             Role role,
             String consentPolicyVersion,
             Instant consentAcceptedAt,
-            Instant createdAt) {
+            Instant createdAt,
+            boolean emailVerified) {
         this.id = id;
         this.email = email;
         this.displayName = displayName;
@@ -61,6 +65,7 @@ class UserEntity {
         this.consentPolicyVersion = consentPolicyVersion;
         this.consentAcceptedAt = consentAcceptedAt;
         this.createdAt = createdAt;
+        this.emailVerified = emailVerified;
     }
 
     UUID getId() {
@@ -97,5 +102,9 @@ class UserEntity {
 
     Instant getCreatedAt() {
         return createdAt;
+    }
+
+    boolean isEmailVerified() {
+        return emailVerified;
     }
 }

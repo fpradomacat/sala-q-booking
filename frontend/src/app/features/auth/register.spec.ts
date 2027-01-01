@@ -86,6 +86,7 @@ describe('Register', () => {
       email: 'ana@example.com',
       displayName: 'Ana García',
       phone: null,
+      emailVerified: true,
       role: 'CLIENT',
     });
 

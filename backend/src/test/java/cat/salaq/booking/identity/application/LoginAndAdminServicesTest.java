@@ -27,9 +27,9 @@ class LoginAndAdminServicesTest {
     @BeforeEach
     void setUp() {
         anaId =
-                new RegisterUserService(users, hasher, clock)
+                new RegisterUserService(users, hasher, clock, IdentityFakes.verification(users, clock))
                         .register(new RegisterUserCommand("ana@example.com", "Ana", null, PASSWORD, true));
-        login = new LoginService(users, hasher, new IdentityFakes.Tokens());
+        login = new LoginService(users, hasher, new IdentityFakes.Tokens(), new LoginAttemptLimiter(clock));
         hasher.matchCalls = 0;
     }
 

@@ -70,6 +70,7 @@ describe('Login', () => {
       email: 'ana@example.com',
       displayName: 'Ana',
       phone: null,
+      emailVerified: true,
       role: 'CLIENT',
     });
     fixture.detectChanges();

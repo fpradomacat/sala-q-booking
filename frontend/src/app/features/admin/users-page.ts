@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { AdminApi } from '../../core/admin/admin.api';
@@ -14,6 +15,7 @@ const PAGE = 20;
 /** People and their roles, found by typing part of a name or e-mail. */
 @Component({
   selector: 'app-users-page',
+  imports: [ReactiveFormsModule],
   templateUrl: './users-page.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +55,55 @@ export class UsersPage {
     ),
     { initialValue: [] as UserProfile[] },
   );
+
+  protected readonly creating = signal(false);
+  protected readonly submitting = signal(false);
+  protected readonly created = signal(false);
+  protected readonly createError = signal<TranslationKey | null>(null);
+  protected readonly newForm = inject(NonNullableFormBuilder).group({
+    email: ['', [Validators.required, Validators.email]],
+    displayName: ['', [Validators.required, Validators.maxLength(100)]],
+    phone: [''],
+    password: ['', [Validators.required, Validators.minLength(10)]],
+    role: ['CLIENT' as Role, Validators.required],
+  });
+
+  protected startCreating(): void {
+    this.created.set(false);
+    this.createError.set(null);
+    this.newForm.reset();
+    this.creating.set(true);
+  }
+
+  protected create(): void {
+    if (this.newForm.invalid || this.submitting()) {
+      this.newForm.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.createError.set(null);
+    const { phone, ...rest } = this.newForm.getRawValue();
+    this.api.createUser({ ...rest, ...(phone.trim() ? { phone: phone.trim() } : {}) }).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.creating.set(false);
+        this.created.set(true);
+        this.reloads.update((n) => n + 1);
+      },
+      error: (failure: unknown) => {
+        this.submitting.set(false);
+        this.createError.set(
+          !(failure instanceof HttpErrorResponse)
+            ? 'errorGeneric'
+            : failure.status === 409
+              ? 'errorEmailTaken'
+              : failure.status === 422 || failure.status === 400
+                ? 'errorPasswordShort'
+                : 'errorGeneric',
+        );
+      },
+    });
+  }
 
   protected roleLabel(role: Role): TranslationKey {
     return role === 'ADMIN' ? 'roleADMIN' : role === 'INSTRUCTOR' ? 'roleINSTRUCTOR' : 'roleCLIENT';

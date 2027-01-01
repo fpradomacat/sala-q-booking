@@ -243,4 +243,29 @@ class AuthApiTests {
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mockMvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void fiveWrongPasswordsAnswer429WithRetryAfterAndThenEvenTheRightOneIsRefused() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+
+        for (int i = 0; i < 5; i++) {
+            login(email, "not-the-password-at-all").andExpect(status().isUnauthorized());
+        }
+
+        login(email, PASSWORD)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After"));
+        // Another person is not affected.
+        var other = uniqueEmail();
+        register(other, PASSWORD, true).andExpect(status().isCreated());
+        login(other, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void resendingNeedsASignedInUserAndVerifyIsPublic() throws Exception {
+        mockMvc.perform(post("/api/auth/resend-verification")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/verify-email").contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"nope\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

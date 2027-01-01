@@ -1,6 +1,7 @@
 package cat.salaq.booking.booking.application;
 
 import cat.salaq.booking.booking.domain.Booking;
+import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.booking.domain.BookingPolicy;
 import java.time.Clock;
 import java.util.UUID;
@@ -14,16 +15,21 @@ public class BookSessionService {
     private final TransactionalRetry retry;
     private final BookingPolicy policy;
     private final Clock clock;
+    private final UserDirectory users;
 
     public BookSessionService(
-            SessionBookingsRepository sessions, TransactionalRetry retry, BookingPolicy policy, Clock clock) {
+            SessionBookingsRepository sessions, TransactionalRetry retry, BookingPolicy policy, Clock clock, UserDirectory users) {
         this.sessions = sessions;
         this.retry = retry;
         this.policy = policy;
         this.clock = clock;
+        this.users = users;
     }
 
     public Booking book(UUID sessionId, UUID clientId) {
+        if (!users.isEmailVerified(clientId)) {
+            throw new EmailNotVerifiedException();
+        }
         return retry.run(
                 () -> {
                     var session =

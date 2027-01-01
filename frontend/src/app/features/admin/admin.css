@@ -336,3 +336,9 @@ td.col-actions .button-link {
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--color-brand-deep);
 }
+
+.badge {
+  margin-left: 0.25rem;
+  color: #b07d00;
+  cursor: help;
+}

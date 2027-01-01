@@ -10,6 +10,7 @@ const person = (n: number, role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN' = 'CLIENT') =
   email: `p${n}@example.com`,
   displayName: `Person ${n}`,
   phone: null,
+  emailVerified: true,
   role,
 });
 const wait = () => new Promise((resolve) => setTimeout(resolve, 320));

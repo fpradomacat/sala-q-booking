@@ -19,6 +19,8 @@ services:
         generateValue: true # 32+ random characters
       - key: ADMIN_EMAIL
         sync: false
+      - key: PUBLIC_URL # your Netlify address, used in the confirmation e-mail link
+        sync: false
       - key: ADMIN_PASSWORD
         sync: false
       - key: MAIL_ENABLED

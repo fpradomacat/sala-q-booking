@@ -27,7 +27,25 @@ class BookingServicesTest {
     private final java.util.List<Object> events = new java.util.ArrayList<>();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final TransactionalRetry retry = new TransactionalRetry(TransactionOperations.withoutTransaction());
-    private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock);
+    private final java.util.Set<UUID> unverified = new java.util.HashSet<>();
+    private final cat.salaq.booking.identity.UserDirectory directory =
+            new cat.salaq.booking.identity.UserDirectory() {
+                @Override
+                public boolean isEmailVerified(UUID userId) {
+                    return !unverified.contains(userId);
+                }
+
+                @Override
+                public boolean canLeadSessions(UUID userId) {
+                    return false;
+                }
+
+                @Override
+                public java.util.List<cat.salaq.booking.identity.UserSummary> summaries(java.util.Collection<UUID> userIds) {
+                    return java.util.List.of();
+                }
+            };
+    private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock, directory);
     private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock, events::add);
     private final ListMyBookingsService mine = new ListMyBookingsService(
             repo, id -> java.util.Optional.of(new cat.salaq.booking.scheduling.SessionLookup.SessionInfo("Yoga", STARTS)));
@@ -44,6 +62,14 @@ class BookingServicesTest {
     }
 
     // --- the session view follows scheduling's events --------------------------------
+
+    @Test
+    void aClientWhoHasNotConfirmedTheirEmailCannotBook() {
+        unverified.add(ana);
+
+        assertThatThrownBy(() -> book.book(sessionId, ana)).isInstanceOf(EmailNotVerifiedException.class);
+        assertThat(repo.stored.get(sessionId).bookings()).isEmpty();
+    }
 
     @Test
     void scheduledSessionsBecomeBookable() {

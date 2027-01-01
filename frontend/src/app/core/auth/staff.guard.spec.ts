@@ -29,6 +29,7 @@ describe('staffGuard', () => {
       email: 'a@b.cc',
       displayName: 'A',
       phone: null,
+      emailVerified: true,
       role,
     });
   const where = (tree: unknown) => TestBed.inject(Router).serializeUrl(tree as UrlTree);

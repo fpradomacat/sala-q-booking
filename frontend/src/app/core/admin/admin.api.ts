@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Role, UserProfile } from '../auth/auth.model';
-import { Activity, NewActivity, NewSession, Room } from './admin.model';
+import { Activity, NewActivity, NewSession, NewUser, Room } from './admin.model';
 
 /** Thin client of the administration endpoints (all of them need the ADMIN role). */
 @Injectable({ providedIn: 'root' })
@@ -42,6 +42,10 @@ export class AdminApi {
       params = params.set('limit', limit);
     }
     return this.http.get<UserProfile[]>('/api/admin/users', { params });
+  }
+
+  createUser(user: NewUser): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>('/api/admin/users', user);
   }
 
   changeRole(userId: string, role: Role): Observable<void> {

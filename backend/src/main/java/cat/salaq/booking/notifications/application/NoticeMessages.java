@@ -41,6 +41,15 @@ final class NoticeMessages {
         };
     }
 
+    static Email verification(String to, String name, String link) {
+        return email(
+                to,
+                name,
+                "Confirma el teu correu / Confirma tu correo",
+                "Gràcies per crear el teu compte a Sala Q. Confirma el teu correu per poder reservar:\n%s\n\nL'enllaç caduca d'aquí a 24 hores.".formatted(link),
+                "Gracias por crear tu cuenta en Sala Q. Confirma tu correo para poder reservar:\n%s\n\nEl enlace caduca en 24 horas.".formatted(link));
+    }
+
     private static Email email(String to, String name, String subject, String catalan, String spanish) {
         var body = "Hola %s,%n%n%s%n%n---%n%n%s%n%nSala Q%n".formatted(name, catalan, spanish);
         return new Email(to, subject, body);

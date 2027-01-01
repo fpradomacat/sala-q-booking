@@ -53,6 +53,7 @@ class DemoUsersSeeder implements ApplicationRunner {
                         hasher.hash(UUID.randomUUID() + "-" + UUID.randomUUID()),
                         Role.INSTRUCTOR,
                         null,
-                        clock.instant()));
+                        clock.instant(),
+                        true));
     }
 }
