@@ -20,11 +20,10 @@ describe('ScheduleForm', () => {
       fixture.componentInstance as unknown as { form: import('@angular/forms').FormGroup }
     ).form;
     form.patchValue({
-      activityName: 'Ioga Vinyasa',
+      activityId: 'a1',
       instructorId: 'i1',
       date: '2027-03-01',
       time: '19:00',
-      endTime: '20:15',
     });
     return { http, fixture, root, form };
   }
@@ -42,34 +41,25 @@ describe('ScheduleForm', () => {
     http.verify();
   });
 
-  it('sends the activity as typed, its length from the two times, and no room', () => {
-    const { http, root, form } = setup();
-    form.patchValue({ activityName: '  Ioga Vinyasa ' });
+  it('sends the chosen activity, and neither a room nor a length', () => {
+    const { http, root } = setup();
 
     submit(root);
 
     const body = http.expectOne('/api/admin/sessions').request.body;
-    expect(body.activityName).toBe('Ioga Vinyasa');
-    expect(body.durationMinutes).toBe(75);
-    expect(body.activityId).toBeUndefined();
+    expect(body.activityId).toBe('a1');
     expect(body.roomId).toBeUndefined();
+    expect(body.activityName).toBeUndefined();
+    expect(body.durationMinutes).toBeUndefined();
   });
 
-  it('has a text field for the activity, not a list to pick from, and no room field', () => {
+  it('lets the activity be picked from a list, with no free text and no room field', () => {
     const { root } = setup();
 
-    expect(root.querySelector('input#sch-activity[type="text"]')).not.toBeNull();
-    expect(root.querySelector('select#sch-activity')).toBeNull();
+    expect(root.querySelector('select#sch-activity')).not.toBeNull();
+    expect(root.querySelector('input#sch-activity')).toBeNull();
     expect(root.querySelector('#sch-room')).toBeNull();
-  });
-
-  it('does not send a session that ends before it starts', () => {
-    const { http, root, form } = setup();
-    form.patchValue({ endTime: '18:00' });
-
-    submit(root);
-
-    http.expectNone('/api/admin/sessions');
+    expect(root.querySelector('#sch-end-time')).toBeNull();
   });
 
   it('a series with no end is the default and sends no count or date', () => {
@@ -158,7 +148,7 @@ describe('ScheduleForm', () => {
     expect(root.querySelector('app-person-picker')).toBeNull();
   });
 
-  it("suggests an administrator only the chosen instructor's activities", async () => {
+  it("offers an administrator only the chosen instructor's activities", async () => {
     const { fixture, root, form } = setup();
     const activity = (id: string, ownerId: string, name: string) => ({
       id,
@@ -178,8 +168,8 @@ describe('ScheduleForm', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const options = Array.from(root.querySelectorAll('#sch-activity-options option')).map(
-      (o) => (o as HTMLOptionElement).value,
+    const options = Array.from(root.querySelectorAll('#sch-activity option')).map((o) =>
+      o.textContent?.trim(),
     );
     expect(options).toContain('Yoga del Pau');
     expect(options).not.toContain('Yoga de la Clara');

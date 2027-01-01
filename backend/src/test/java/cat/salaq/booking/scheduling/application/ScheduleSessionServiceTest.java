@@ -305,7 +305,7 @@ class ScheduleSessionServiceTest {
         assertThat(publishedEvents.stream().filter(SessionScheduled.class::isInstance)).hasSize(3);
         assertThat(publishedEvents).anySatisfy(e -> assertThat(e).isEqualTo(
                 new cat.salaq.booking.scheduling.ProposalResolved(INSTRUCTOR, "Vinyasa Yoga",
-                        ids.stream().map(id -> sessions.stored.get(id).startsAt()).toList(), true, null, false)));
+                        ids.stream().map(id -> sessions.stored.get(id).startsAt()).toList(), true, null, false, java.time.Duration.ofMinutes(75))));
     }
 
     @Test

@@ -48,9 +48,11 @@ public class BookSessionService {
                                     .orElseThrow(() -> new NotFoundException("Session not found"));
                     var booking = session.book(clientId, clock.instant(), policy);
                     sessions.save(session);
-                    if (booking.status() == BookingStatus.CONFIRMED) {
-                        events.publishEvent(new BookingNotice(Kind.BOOKED, sessionId, clientId));
-                    }
+                    events.publishEvent(
+                            new BookingNotice(
+                                    booking.status() == BookingStatus.CONFIRMED ? Kind.BOOKED : Kind.WAITLISTED,
+                                    sessionId,
+                                    clientId));
                     return booking;
                 });
     }

@@ -93,6 +93,7 @@ public class ResolveProposalService {
                         decided.stream().map(Session::startsAt).toList(),
                         confirmed,
                         reason,
-                        first.seriesId() != null && series.find(first.seriesId()).map(SeriesRegistry.Info::openEnded).orElse(false)));
+                        first.seriesId() != null && series.find(first.seriesId()).map(SeriesRegistry.Info::openEnded).orElse(false),
+                        first.duration()));
     }
 }

@@ -27,6 +27,6 @@ class SessionLookupService implements SessionLookup {
                         session ->
                                 activities.findAllById(List.of(session.activityId())).stream()
                                         .findFirst()
-                                        .map(a -> new SessionInfo(a.name(), session.startsAt(), session.instructions())));
+                                        .map(a -> new SessionInfo(a.name(), session.startsAt(), session.instructions(), session.endsAt())));
     }
 }

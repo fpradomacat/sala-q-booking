@@ -34,6 +34,8 @@ export class SessionCard {
   readonly isAdmin = input(false);
   /** Administrators, and the instructor who leads this session. */
   readonly canManage = input(false);
+  /** The signed-in person leads this session: they do not book a place in it. */
+  readonly leads = input(false);
   readonly busy = input(false);
   readonly error = input<TranslationKey | null>(null);
 

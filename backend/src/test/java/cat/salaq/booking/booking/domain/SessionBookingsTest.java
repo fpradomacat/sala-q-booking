@@ -70,6 +70,16 @@ class SessionBookingsTest {
     }
 
     @Test
+    void theInstructorOfASessionCannotBookOrBeEnrolledInIt() {
+        var instructor = UUID.randomUUID();
+        var session = SessionBookings.open(UUID.randomUUID(), instructor, STARTS, 5, 8);
+
+        assertThatThrownBy(() -> session.book(instructor, NOW, POLICY)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> session.enrol(instructor, NOW)).isInstanceOf(RuleViolationException.class);
+        assertThat(session.bookings()).isEmpty();
+    }
+
+    @Test
     void theSameClientCannotBookTwice() {
         var session = session(5);
         var ana = client();

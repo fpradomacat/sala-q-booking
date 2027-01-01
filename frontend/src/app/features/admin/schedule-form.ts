@@ -51,11 +51,10 @@ export class ScheduleForm {
   protected readonly leaders: readonly Role[] = ['INSTRUCTOR', 'ADMIN'];
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    activityName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
+    activityId: ['', Validators.required],
     instructorId: ['', Validators.required],
     date: ['', Validators.required],
     time: ['', Validators.required],
-    endTime: ['', Validators.required],
     capacity: [null as number | null, [Validators.min(1)]],
     instructions: ['', [Validators.maxLength(2000)]],
     repeat: ['ONCE' as Recurrence['type']],
@@ -103,7 +102,7 @@ export class ScheduleForm {
   }
 
   protected pickInstructor(person: UserProfile | null): void {
-    this.form.controls.activityName.setValue(''); // the suggestions depend on who leads
+    this.form.controls.activityId.setValue(''); // the list depends on who leads
     this.form.controls.instructorId.setValue(person?.id ?? '');
     this.form.controls.instructorId.markAsTouched();
   }
@@ -114,11 +113,6 @@ export class ScheduleForm {
     return rooms.length === 0 ? null : Math.max(...rooms.map((room) => room.maxCapacity));
   }
 
-  protected endBeforeStart(): boolean {
-    const { time, endTime } = this.form.getRawValue();
-    return !!time && !!endTime && minutesOf(endTime) <= minutesOf(time);
-  }
-
   protected overCapacity(): boolean {
     const capacity = this.form.controls.capacity.value;
     const max = this.maxCapacity();
@@ -126,11 +120,11 @@ export class ScheduleForm {
   }
 
   protected submit(): void {
-    if (this.form.invalid || this.overCapacity() || this.endBeforeStart()) {
+    if (this.form.invalid || this.overCapacity()) {
       this.form.markAllAsTouched();
       return;
     }
-    const { activityName, instructorId, date, time, endTime, capacity, instructions } =
+    const { activityId, instructorId, date, time, capacity, instructions } =
       this.form.getRawValue();
     const { repeat, endsBy, count, until } = this.form.getRawValue();
     if (
@@ -144,8 +138,7 @@ export class ScheduleForm {
     this.submitting.set(true);
     this.error.set(null);
     const body = {
-      activityName: activityName.trim(),
-      durationMinutes: minutesOf(endTime) - minutesOf(time),
+      activityId,
       // What is typed is the wall clock of the room, whatever the browser's time zone is.
       startsAt: instantAt(date, minutesOf(time)).toISOString(),
       ...(capacity === null ? {} : { capacity }),

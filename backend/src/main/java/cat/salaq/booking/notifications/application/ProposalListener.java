@@ -42,7 +42,7 @@ class ProposalListener {
                 gateway.send(
                         NoticeMessages.proposalReceived(
                                 admin.email(), admin.firstName(), admin.language(), who, proposed.activityName(),
-                                proposed.startsAt(), proposed.capacity(), reviewLink, proposed.openEnded()));
+                                proposed.startsAt(), proposed.capacity(), reviewLink, proposed.openEnded(), proposed.duration()));
             }
         } catch (RuntimeException failure) {
             log.warn("Could not tell the administrators about a proposal by {}", proposed.instructorId(), failure);
@@ -60,7 +60,7 @@ class ProposalListener {
                                     gateway.send(
                                             NoticeMessages.proposalResolved(
                                                     instructor.email(), instructor.firstName(), instructor.language(), resolved.activityName(),
-                                                    resolved.startsAt(), resolved.confirmed(), resolved.reason(), resolved.openEnded())));
+                                                    resolved.startsAt(), resolved.confirmed(), resolved.reason(), resolved.openEnded(), resolved.duration())));
         } catch (RuntimeException failure) {
             log.warn("Could not tell instructor {} about the decision on their proposal", resolved.instructorId(), failure);
         }

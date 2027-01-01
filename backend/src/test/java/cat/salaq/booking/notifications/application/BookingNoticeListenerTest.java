@@ -41,8 +41,8 @@ class BookingNoticeListenerTest {
                 }
             };
     private final SessionLookup sessions =
-            id -> id.equals(SESSION) ? Optional.of(new SessionLookup.SessionInfo("Vinyasa Yoga", STARTS)) : Optional.empty();
-    private final BookingNoticeListener listener = new BookingNoticeListener(users, sessions, sent::add);
+            id -> id.equals(SESSION) ? Optional.of(new SessionLookup.SessionInfo("Vinyasa Yoga", STARTS, null, STARTS.plusSeconds(3600))) : Optional.empty();
+    private final BookingNoticeListener listener = new BookingNoticeListener(users, sessions, sent::add, "http://localhost:8081");
 
     @Test
     void tellsAPromotedPersonTheirSpotIsConfirmedInTheirLanguageAtRoomTime() {
@@ -73,7 +73,7 @@ class BookingNoticeListenerTest {
                 new BookingNoticeListener(
                         users,
                         id -> Optional.of(new SessionLookup.SessionInfo("Breathwork", STARTS, "Fill in the health form before you come.")),
-                        sent::add);
+                        sent::add, "http://localhost:8081");
 
         withNotes.handle(new BookingNotice(Kind.BOOKED, SESSION, ANA));
         listener.handle(new BookingNotice(Kind.BOOKED, SESSION, ANA));
@@ -93,7 +93,7 @@ class BookingNoticeListenerTest {
 
     @Test
     void aBrokenMailServerNeverEscapesTheListener() {
-        var failing = new BookingNoticeListener(users, sessions, email -> { throw new IllegalStateException("smtp down"); });
+        var failing = new BookingNoticeListener(users, sessions, email -> { throw new IllegalStateException("smtp down"); }, "http://localhost:8081");
 
         failing.on(new BookingNotice(Kind.ENROLLED_BY_STUDIO, SESSION, ANA)); // must not throw
     }
@@ -117,7 +117,7 @@ class BookingNoticeListenerTest {
                         return List.of(new UserSummary(ANA, "Ana Garcia", "ana@example.com", null, "Ana", "es"));
                     }
                 };
-        var spanishListener = new BookingNoticeListener(spanishSpeaker, sessions, sent::add);
+        var spanishListener = new BookingNoticeListener(spanishSpeaker, sessions, sent::add, "http://localhost:8081");
 
         spanishListener.handle(new BookingNotice(Kind.BOOKED, SESSION, ANA));
 

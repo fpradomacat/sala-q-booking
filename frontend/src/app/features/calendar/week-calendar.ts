@@ -177,6 +177,11 @@ export class WeekCalendar {
     });
   }
 
+  /** Whoever leads a session does not book it (the server enforces it too). */
+  protected leads(session: CalendarSession): boolean {
+    return this.auth.user()?.id === session.instructorId;
+  }
+
   /** Administrators only (the server checks): cancels the session and all its bookings. */
   /** Administrators manage any session; an instructor only the ones they lead. */
   protected canManage(session: CalendarSession): boolean {

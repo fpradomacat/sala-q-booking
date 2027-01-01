@@ -109,21 +109,23 @@ class BookingServicesTest {
         assertThatThrownBy(() -> book.book(UUID.randomUUID(), ana)).isInstanceOf(NotFoundException.class);
     }
 
-    /** What people were told about changes to their place, leaving out the confirmation of booking itself. */
+    /** What people were told about changes to their place, leaving out the confirmation of booking itself (or of joining the queue). */
     private java.util.List<Object> told() {
         return events.stream()
-                .filter(e -> !(e instanceof BookingNotice n && n.kind() == BookingNotice.Kind.BOOKED))
+                .filter(e -> !(e instanceof BookingNotice n && (n.kind() == BookingNotice.Kind.BOOKED || n.kind() == BookingNotice.Kind.WAITLISTED)))
                 .toList();
     }
 
     @Test
-    void aConfirmedBookingAnnouncesItselfButAWaitingListEntryDoesNot() {
+    void aConfirmedBookingAndAWaitingListEntryEachAnnounceThemselves() {
         book.book(sessionId, ana);
         book.book(sessionId, ben);
 
         assertThat(events).filteredOn(e -> e instanceof cat.salaq.booking.booking.BookingNotice)
                 .extracting(e -> ((cat.salaq.booking.booking.BookingNotice) e).kind())
-                .containsExactly(cat.salaq.booking.booking.BookingNotice.Kind.BOOKED);
+                .containsExactly(
+                        cat.salaq.booking.booking.BookingNotice.Kind.BOOKED,
+                        cat.salaq.booking.booking.BookingNotice.Kind.WAITLISTED);
     }
 
     @Test

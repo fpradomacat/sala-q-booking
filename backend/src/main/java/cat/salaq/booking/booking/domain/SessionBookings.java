@@ -75,6 +75,7 @@ public final class SessionBookings {
      */
     public Booking book(UUID clientId, Instant now, BookingPolicy policy) {
         requireBookable(now);
+        requireNotTheInstructor(clientId);
         requireNotBooked(clientId);
         boolean spotFree = confirmedCount() < capacity;
         boolean queueHonoured = hasWaiting() && promotionOpen(now, policy);
@@ -91,6 +92,7 @@ public final class SessionBookings {
      */
     public Booking enrol(UUID clientId, Instant now) {
         requireBookable(now);
+        requireNotTheInstructor(clientId);
         requireNotBooked(clientId);
         if (confirmedCount() >= roomMaxCapacity) {
             throw new RuleViolationException("The room is full: it holds at most " + roomMaxCapacity);
@@ -206,6 +208,13 @@ public final class SessionBookings {
         }
         if (!startsAt.isAfter(now)) {
             throw new RuleViolationException("The session has already started");
+        }
+    }
+
+    /** Whoever leads the session does not book a place in it: they are not one of its participants. */
+    private void requireNotTheInstructor(UUID clientId) {
+        if (clientId.equals(instructorId)) {
+            throw new RuleViolationException("The person who leads a session cannot book it");
         }
     }
 
