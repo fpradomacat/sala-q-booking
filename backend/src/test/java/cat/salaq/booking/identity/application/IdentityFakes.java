@@ -114,7 +114,7 @@ final class IdentityFakes {
     static class Tokens implements AccessTokenIssuer {
         @Override
         public AccessToken issue(User user) {
-            return new AccessToken("token-for-" + user.id().value(), Instant.parse("2027-01-10T10:30:00Z"));
+            return new AccessToken("token-for-" + user.id().value(), Instant.parse("2027-01-10T10:30:00Z"), user.id());
         }
     }
 
@@ -172,6 +172,45 @@ final class IdentityFakes {
         @Override
         public void deleteAllFor(UserId userId) {
             stored.values().removeIf(t -> t.userId().equals(userId));
+        }
+    }
+
+    static class RefreshStore implements RefreshTokens {
+        final java.util.Map<String, Stored> stored = new java.util.HashMap<>();
+
+        @Override
+        public void save(String tokenHash, UserId userId, java.time.Instant createdAt, java.time.Instant expiresAt) {
+            stored.put(tokenHash, new Stored(userId, expiresAt, null));
+        }
+
+        @Override
+        public Optional<Stored> find(String tokenHash) {
+            return Optional.ofNullable(stored.get(tokenHash));
+        }
+
+        @Override
+        public boolean markReplaced(String tokenHash, java.time.Instant at) {
+            var current = stored.get(tokenHash);
+            if (current == null || current.replacedAt() != null) {
+                return false;
+            }
+            stored.put(tokenHash, new Stored(current.userId(), current.expiresAt(), at));
+            return true;
+        }
+
+        @Override
+        public void delete(String tokenHash) {
+            stored.remove(tokenHash);
+        }
+
+        @Override
+        public void deleteAllFor(UserId userId) {
+            stored.values().removeIf(t -> t.userId().equals(userId));
+        }
+
+        @Override
+        public void deleteExpiredBefore(java.time.Instant instant) {
+            stored.values().removeIf(t -> t.expiresAt().isBefore(instant));
         }
     }
 }

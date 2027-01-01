@@ -25,6 +25,7 @@ public class PasswordResetService {
     private final LoginAttemptLimiter limiter;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final RefreshTokens refreshTokens;
 
     public PasswordResetService(
             PasswordResetTokens tokens,
@@ -32,7 +33,9 @@ public class PasswordResetService {
             PasswordHasher hasher,
             LoginAttemptLimiter limiter,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            RefreshTokens refreshTokens) {
+        this.refreshTokens = refreshTokens;
         this.tokens = tokens;
         this.users = users;
         this.hasher = hasher;
@@ -79,6 +82,8 @@ public class PasswordResetService {
         PasswordPolicy.check(newPassword);
         users.save(user.withPasswordHash(hasher.hash(newPassword)).verified());
         tokens.deleteAllFor(user.id());
+        // Whoever had the old password may be signed in somewhere: all devices start again.
+        refreshTokens.deleteAllFor(user.id());
     }
 
     private java.util.Optional<cat.salaq.booking.identity.domain.User> findUser(String rawEmail) {

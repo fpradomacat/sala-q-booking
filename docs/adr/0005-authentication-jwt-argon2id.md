@@ -49,7 +49,7 @@ whose instances sleep and restart, and it stores personal data (GDPR).
 ## Not done yet (tracked as risks)
 
 - No rate limiting or lockout on login: required before a public launch.
-- No refresh tokens: users sign in again after 30 minutes.
+- Refresh tokens: done in ADR-0014.
 - No e-mail verification: anyone can register with an address they do not own.
 - No password reset and no account deletion or data export endpoints.
 

@@ -21,6 +21,7 @@ describe('AuthService', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    localStorage.removeItem('sala-q.session');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -28,7 +29,9 @@ describe('AuthService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+  });
 
   function answerLogin(): void {
     http
@@ -122,6 +125,7 @@ describe('AuthService', () => {
     answerLogin();
 
     auth.logout();
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
 
     expect(auth.isAuthenticated()).toBe(false);
     expect(auth.accessToken()).toBeNull();
@@ -171,6 +175,53 @@ describe('AuthService', () => {
       const request = http.expectOne('/api/me/language');
       expect(request.request.body).toEqual({ language: 'ca' });
       request.flush(ANA);
+    });
+  });
+
+  describe('staying signed in', () => {
+    it('does not ask the server when this browser never had a session', () => {
+      auth.restore().subscribe();
+
+      http.expectNone('/api/auth/refresh');
+      expect(auth.isAuthenticated()).toBe(false);
+    });
+
+    it('picks the session up again after a reload', () => {
+      auth.login('ana@example.com', 'pw').subscribe();
+      answerLogin();
+      const reloaded = TestBed.inject(AuthService);
+      reloaded.user.set(null); // what a reload does: memory is gone, the hint and the cookie remain
+
+      reloaded.restore().subscribe();
+      http
+        .expectOne('/api/auth/refresh')
+        .flush({ accessToken: 'again', tokenType: 'Bearer', expiresInSeconds: 1800 });
+      http.expectOne('/api/me').flush(ANA);
+
+      expect(reloaded.user()).toEqual(ANA);
+      expect(reloaded.accessToken()).toBe('again');
+    });
+
+    it('starts signed out, quietly, when the cookie no longer works', () => {
+      localStorage.setItem('sala-q.session', '1');
+      let finished = false;
+
+      auth.restore().subscribe(() => (finished = true));
+      http.expectOne('/api/auth/refresh').flush({}, { status: 401, statusText: 'Unauthorized' });
+
+      expect(finished).toBe(true);
+      expect(auth.isAuthenticated()).toBe(false);
+      expect(localStorage.getItem('sala-q.session')).toBeNull();
+    });
+
+    it('tells the server when signing out, so the cookie stops working', () => {
+      auth.login('ana@example.com', 'pw').subscribe();
+      answerLogin();
+
+      auth.logout();
+
+      http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+      expect(localStorage.getItem('sala-q.session')).toBeNull();
     });
   });
 });

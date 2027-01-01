@@ -16,6 +16,16 @@ export class AuthApi {
     return this.http.post<TokenResponse>('/api/auth/login', { email, password });
   }
 
+  /** Trades the refresh cookie (sent by the browser, unreadable by scripts) for a new access token. */
+  refresh(): Observable<TokenResponse> {
+    return this.http.post<TokenResponse>('/api/auth/refresh', null);
+  }
+
+  /** Ends the session on the server and clears the cookie. */
+  logout(): Observable<void> {
+    return this.http.post<void>('/api/auth/logout', null);
+  }
+
   me(): Observable<UserProfile> {
     return this.http.get<UserProfile>('/api/me');
   }

@@ -14,10 +14,12 @@ import org.springframework.validation.annotation.Validated;
  * @param jwtSecret HS256 signing key, at least 32 characters, from the environment
  * @param accessTokenTtl how long an access token stays valid
  * @param issuer value of the {@code iss} claim
+ * @param refreshTokenTtl how long a person stays signed in without using the app
  */
 @Validated
 @ConfigurationProperties("salaq.security")
 public record SecurityProperties(
         @NotBlank @Size(min = 32, message = "must have at least 32 characters") String jwtSecret,
         @DefaultValue("30m") Duration accessTokenTtl,
-        @DefaultValue("sala-q") String issuer) {}
+        @DefaultValue("sala-q") String issuer,
+        @DefaultValue("30d") Duration refreshTokenTtl) {}

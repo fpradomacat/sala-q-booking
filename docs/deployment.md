@@ -101,8 +101,9 @@ again. Never commit `.env`.
 
 ## Limits worth remembering
 
-- Sessions are lost on page reload (the token lives only in memory, ADR-0005); people sign
-  in again after a reload. Refresh tokens are future work.
+- People stay signed in through a refresh cookie for 30 days of use (ADR-0014). Serve the
+  app over https and set `PUBLIC_URL` to the https address so the cookie is marked `Secure`;
+  the app and `/api` must share one origin.
 - Login is rate limited per e-mail, in memory (ADR-0009).
 - The first request after the backend sleeps can time out in the browser; retrying works.
 

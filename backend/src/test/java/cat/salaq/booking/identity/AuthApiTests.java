@@ -426,4 +426,101 @@ class AuthApiTests {
                         .content("{\"email\":\"" + uniqueEmail() + "\",\"firstName\":\"A\",\"lastName\":\"B\",\"phone\":\"6\",\"password\":\"" + PASSWORD + "\",\"acceptsPrivacyPolicy\":true,\"language\":\"fr\"}"))
                 .andExpect(status().isBadRequest());
     }
+
+    // --- staying signed in (refresh token in a cookie) ------------------------------
+
+    private static final String COOKIE = "sala_q_refresh";
+
+    private static String cookieValue(ResultActions result) throws Exception {
+        var header = result.andReturn().getResponse().getHeader("Set-Cookie");
+        assertThat(header).isNotNull().startsWith(COOKIE + "=");
+        return header.substring((COOKIE + "=").length(), header.indexOf(';'));
+    }
+
+    private ResultActions refresh(String cookie) throws Exception {
+        var request = post("/api/auth/refresh");
+        return mockMvc.perform(cookie == null ? request : request.cookie(new jakarta.servlet.http.Cookie(COOKIE, cookie)));
+    }
+
+    private String signedInCookie() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+        return cookieValue(login(email, PASSWORD).andExpect(status().isOk()));
+    }
+
+    @Test
+    void loggingInSetsAnHttpOnlyStrictCookieScopedToTheAuthRoutes() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+
+        var header = login(email, PASSWORD).andExpect(status().isOk()).andReturn().getResponse().getHeader("Set-Cookie");
+
+        assertThat(header).contains("HttpOnly").contains("SameSite=Strict").contains("Path=/api/auth").contains("Max-Age=2592000");
+    }
+
+    @Test
+    void theCookieGivesANewAccessTokenAndRotates() throws Exception {
+        var first = signedInCookie();
+
+        var result = refresh(first).andExpect(status().isOk()).andExpect(jsonPath("$.accessToken").isNotEmpty());
+        var second = cookieValue(result);
+
+        assertThat(second).isNotEqualTo(first);
+        var token = result.andReturn().getResponse().getContentAsString().replaceAll(".*\"accessToken\":\"([^\"]+)\".*", "$1");
+        mockMvc.perform(get("/api/me").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
+    }
+
+    @Test
+    void aCookieUsedTwiceIsRefusedAndEndsTheSession() throws Exception {
+        var first = signedInCookie();
+        var second = cookieValue(refresh(first).andExpect(status().isOk()));
+        Thread.sleep(10_500); // past the grace period for simultaneous requests
+
+        var reuse = refresh(first).andExpect(status().isUnauthorized()).andReturn().getResponse().getHeader("Set-Cookie");
+
+        assertThat(reuse).contains("Max-Age=0");
+        refresh(second).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void withoutACookieOrWithAnInventedOneThereIsNoSession() throws Exception {
+        refresh(null).andExpect(status().isUnauthorized());
+        refresh("made-up").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loggingOutEndsTheCookieAndClearsIt() throws Exception {
+        var cookie = signedInCookie();
+
+        var header = mockMvc.perform(post("/api/auth/logout").cookie(new jakarta.servlet.http.Cookie(COOKIE, cookie)))
+                .andExpect(status().isNoContent()).andReturn().getResponse().getHeader("Set-Cookie");
+
+        assertThat(header).contains("Max-Age=0");
+        refresh(cookie).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void twoSimultaneousRefreshesOfTheSameCookieNeverBothSucceed() throws Exception {
+        var cookie = signedInCookie();
+        var start = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(4);
+        var results = new ArrayList<Future<Integer>>();
+        for (int i = 0; i < 4; i++) {
+            results.add(pool.submit(() -> {
+                start.await();
+                return refresh(cookie).andReturn().getResponse().getStatus();
+            }));
+        }
+        start.countDown();
+        int ok = 0;
+        for (var result : results) {
+            if (result.get() == 200) {
+                ok++;
+            }
+        }
+        pool.shutdown();
+
+        assertThat(ok).isEqualTo(1);
+    }
 }
