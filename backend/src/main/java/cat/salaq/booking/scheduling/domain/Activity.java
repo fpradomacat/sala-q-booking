@@ -11,6 +11,11 @@ import java.util.UUID;
 public record Activity(
         ActivityId id, UUID ownerId, String name, String description, int defaultCapacity, Duration duration) {
 
+    /** The same activity, for sessions of another length. */
+    public Activity withDuration(Duration other) {
+        return new Activity(id, ownerId, name, description, defaultCapacity, other);
+    }
+
     public Activity {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(ownerId, "ownerId");

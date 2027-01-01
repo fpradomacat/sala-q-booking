@@ -20,6 +20,12 @@ import { TranslationKey } from '../../core/i18n/translations';
 import { instantAt, SALA_TIME_ZONE } from '../../core/time/sala-time';
 import { PersonPicker } from '../../shared/person-picker/person-picker';
 
+/** Minutes since midnight of an "HH:MM" value. */
+const minutesOf = (value: string): number => {
+  const [hours, minutes] = value.split(':').map(Number);
+  return hours * 60 + minutes;
+};
+
 /** The form that puts a session on the calendar. */
 @Component({
   selector: 'app-schedule-form',
@@ -45,15 +51,15 @@ export class ScheduleForm {
   protected readonly leaders: readonly Role[] = ['INSTRUCTOR', 'ADMIN'];
 
   protected readonly form = inject(NonNullableFormBuilder).group({
-    activityId: ['', Validators.required],
-    roomId: ['', Validators.required],
+    activityName: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     instructorId: ['', Validators.required],
     date: ['', Validators.required],
     time: ['', Validators.required],
+    endTime: ['', Validators.required],
     capacity: [null as number | null, [Validators.min(1)]],
     instructions: ['', [Validators.maxLength(2000)]],
     repeat: ['ONCE' as Recurrence['type']],
-    endsBy: ['count' as 'count' | 'until'],
+    endsBy: ['never' as 'never' | 'until' | 'count'],
     count: [4, [Validators.min(1), Validators.max(52)]],
     until: [''],
   });
@@ -97,14 +103,20 @@ export class ScheduleForm {
   }
 
   protected pickInstructor(person: UserProfile | null): void {
-    this.form.controls.activityId.setValue(''); // the list depends on who leads
+    this.form.controls.activityName.setValue(''); // the suggestions depend on who leads
     this.form.controls.instructorId.setValue(person?.id ?? '');
     this.form.controls.instructorId.markAsTouched();
   }
 
+  /** The most people the room holds (the centre has a single room). */
   protected maxCapacity(): number | null {
-    const room = this.rooms().find((candidate) => candidate.id === this.form.controls.roomId.value);
-    return room?.maxCapacity ?? null;
+    const rooms = this.rooms();
+    return rooms.length === 0 ? null : Math.max(...rooms.map((room) => room.maxCapacity));
+  }
+
+  protected endBeforeStart(): boolean {
+    const { time, endTime } = this.form.getRawValue();
+    return !!time && !!endTime && minutesOf(endTime) <= minutesOf(time);
   }
 
   protected overCapacity(): boolean {
@@ -114,31 +126,38 @@ export class ScheduleForm {
   }
 
   protected submit(): void {
-    if (this.form.invalid || this.overCapacity()) {
+    if (this.form.invalid || this.overCapacity() || this.endBeforeStart()) {
       this.form.markAllAsTouched();
       return;
     }
-    const { activityId, roomId, instructorId, date, time, capacity, instructions } =
+    const { activityName, instructorId, date, time, endTime, capacity, instructions } =
       this.form.getRawValue();
     const { repeat, endsBy, count, until } = this.form.getRawValue();
-    if (repeat !== 'ONCE' && (endsBy === 'count' ? !count || count < 1 : !until)) {
+    if (
+      repeat !== 'ONCE' &&
+      ((endsBy === 'count' && (!count || count < 1)) || (endsBy === 'until' && !until))
+    ) {
       this.form.markAllAsTouched();
       return;
     }
     this.conflicts.set([]);
-    const [hours, minutes] = time.split(':').map(Number);
     this.submitting.set(true);
     this.error.set(null);
     const body = {
-      activityId,
-      roomId,
+      activityName: activityName.trim(),
+      durationMinutes: minutesOf(endTime) - minutesOf(time),
       // What is typed is the wall clock of the room, whatever the browser's time zone is.
-      startsAt: instantAt(date, hours * 60 + minutes).toISOString(),
+      startsAt: instantAt(date, minutesOf(time)).toISOString(),
       ...(capacity === null ? {} : { capacity }),
       ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
       ...(repeat === 'ONCE'
         ? {}
-        : { recurrence: { type: repeat, ...(endsBy === 'count' ? { count } : { until }) } }),
+        : {
+            recurrence: {
+              type: repeat,
+              ...(endsBy === 'count' ? { count } : endsBy === 'until' ? { until } : {}),
+            },
+          }),
     };
     (this.proposal()
       ? this.proposals.propose(body)

@@ -22,13 +22,16 @@ public class ResolveProposalService {
     private final RoomRepository rooms;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final SeriesRegistry series;
 
     public ResolveProposalService(
             SessionRepository sessions,
             ActivityRepository activities,
             RoomRepository rooms,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            SeriesRegistry series) {
+        this.series = series;
         this.sessions = sessions;
         this.activities = activities;
         this.rooms = rooms;
@@ -89,6 +92,7 @@ public class ResolveProposalService {
                         activity.name(),
                         decided.stream().map(Session::startsAt).toList(),
                         confirmed,
-                        reason));
+                        reason,
+                        first.seriesId() != null && series.find(first.seriesId()).map(SeriesRegistry.Info::openEnded).orElse(false)));
     }
 }

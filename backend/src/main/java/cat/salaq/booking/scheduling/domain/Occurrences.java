@@ -21,20 +21,24 @@ public final class Occurrences {
 
     private Occurrences() {}
 
+    /** How far ahead an open-ended series is kept on the calendar. */
+    public static final int HORIZON_DAYS = 183;
+
     public static List<Instant> of(Instant first, Recurrence recurrence, ZoneId zone) {
-        var start = first.atZone(zone);
-        var firstDate = start.toLocalDate();
-        var time = start.toLocalTime();
+        var firstDate = first.atZone(zone).toLocalDate();
+        if (recurrence.kind() == Recurrence.Kind.ONCE) {
+            return List.of(first);
+        }
+        if (recurrence.openEnded()) {
+            return upTo(first, recurrence.kind(), firstDate.plusDays(HORIZON_DAYS), zone);
+        }
         var last = firstDate.plusDays(MAX_SPAN_DAYS);
         if (recurrence.until() != null && recurrence.until().isAfter(last)) {
             throw new RuleViolationException("A series cannot run for more than a year");
         }
-
+        var time = first.atZone(zone).toLocalTime();
         var result = new ArrayList<Instant>();
         result.add(first);
-        if (recurrence.kind() == Recurrence.Kind.ONCE) {
-            return List.copyOf(result);
-        }
         for (int step = 1; ; step++) {
             var date = next(firstDate, recurrence.kind(), step);
             if (recurrence.count() != null ? result.size() >= recurrence.count() : date.isAfter(recurrence.until())) {
@@ -44,6 +48,21 @@ public final class Occurrences {
                 throw new RuleViolationException("A series cannot run for more than a year");
             }
             result.add(ZonedDateTime.of(date, time, zone).toInstant());
+        }
+        return List.copyOf(result);
+    }
+
+    /** Every occurrence from {@code first} up to and including {@code lastDate}, with no other limit. */
+    public static List<Instant> upTo(Instant first, Recurrence.Kind kind, LocalDate lastDate, ZoneId zone) {
+        var start = first.atZone(zone);
+        var result = new ArrayList<Instant>();
+        result.add(first);
+        for (int step = 1; kind != Recurrence.Kind.ONCE; step++) {
+            var date = next(start.toLocalDate(), kind, step);
+            if (date.isAfter(lastDate)) {
+                break;
+            }
+            result.add(ZonedDateTime.of(date, start.toLocalTime(), zone).toInstant());
         }
         return List.copyOf(result);
     }

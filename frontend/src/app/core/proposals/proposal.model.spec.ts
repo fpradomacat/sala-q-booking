@@ -12,6 +12,8 @@ const proposal = (id: string, seriesId: string | null, startsAt: string): Propos
   status: 'PENDING_APPROVAL',
   instructions: null,
   rejectionReason: null,
+  repeats: 'WEEKLY',
+  openEnded: true,
 });
 
 describe('groupProposals', () => {

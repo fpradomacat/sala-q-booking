@@ -11,11 +11,13 @@ const pending = (id: string, seriesId: string | null, startsAt: string) => ({
   instructorId: 'i1',
   instructorName: 'Clara Vidal',
   startsAt,
-  endsAt: startsAt,
+  endsAt: new Date(new Date(startsAt).getTime() + 3_600_000).toISOString(),
   capacity: 3,
   status: 'PENDING_APPROVAL',
-  instructions: 'Fill in the health form',
+  instructions: 'Fill in the health form\nInfo: https://example.com/form.',
   rejectionReason: null,
+  repeats: 'WEEKLY',
+  openEnded: true,
 });
 
 describe('ProposalsPage', () => {
@@ -42,18 +44,40 @@ describe('ProposalsPage', () => {
   const button = (root: HTMLElement, text: string) =>
     [...root.querySelectorAll('button')].find((b) => b.textContent!.includes(text))!;
 
-  it('shows a series once, and says the instructor decided the capacity', async () => {
+  it('shows a series once, as labelled facts: who, when, how it repeats, how many', async () => {
     const { root } = await render([
       pending('a', 's1', '2027-03-01T18:00:00Z'),
       pending('b', 's1', '2027-03-08T18:00:00Z'),
     ]);
 
     expect(root.querySelectorAll('.proposal')).toHaveLength(1);
-    expect(root.querySelectorAll('.proposal__dates li')).toHaveLength(2);
-    expect(root.querySelector('.proposal__capacity')!.textContent).toContain(
-      'decidit per Clara Vidal',
+    const facts = new Map(
+      [...root.querySelectorAll('.facts > div')].map((row) => [
+        row.querySelector('dt')!.textContent!.trim(),
+        row.querySelector('dd')!.textContent!.trim(),
+      ]),
     );
-    expect(root.textContent).toContain('Fill in the health form');
+    expect(facts.get('Activitat')).toBe('Breathwork');
+    expect(facts.get('Instructor')).toBe('Clara Vidal');
+    expect(facts.get('Dia i hora')).toBe('Dilluns · 19:00 – 20:00 (1 h)');
+    expect(facts.get('Repetició')).toBe('Cada setmana · des del 1 de març · sense data de fi');
+    expect(facts.get('Aforament')).toBe('3 persones');
+    expect(root.textContent).not.toContain('decidit per');
+  });
+
+  it('puts the indications below and turns web addresses into links', async () => {
+    const { root } = await render([pending('a', null, '2027-03-01T18:00:00Z')]);
+
+    const link = root.querySelector<HTMLAnchorElement>('.facts__wide a')!;
+    expect(link.getAttribute('href')).toBe('https://example.com/form');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(root.querySelector('.facts__wide')!.textContent).toContain('Fill in the health form');
+  });
+
+  it('gives the confirm button the accent colour', async () => {
+    const { root } = await render([pending('a', null, '2027-03-01T18:00:00Z')]);
+
+    expect(button(root, 'Confirma').classList.contains('accent')).toBe(true);
   });
 
   it('confirms the whole proposal and reloads the list', async () => {

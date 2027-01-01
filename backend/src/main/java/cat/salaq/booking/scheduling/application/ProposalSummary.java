@@ -20,4 +20,6 @@ public record ProposalSummary(
         int capacity,
         SessionStatus status,
         String instructions,
-        String rejectionReason) {}
+        String rejectionReason,
+        cat.salaq.booking.scheduling.domain.Recurrence.Kind repeats,
+        boolean openEnded) {}

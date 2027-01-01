@@ -12,6 +12,9 @@ export interface Proposal {
   readonly status: 'PENDING_APPROVAL' | 'REJECTED';
   readonly instructions: string | null;
   readonly rejectionReason: string | null;
+  readonly repeats: 'ONCE' | 'WEEKLY' | 'MONTHLY';
+  /** A series that goes on until somebody cancels it (only the next months are listed). */
+  readonly openEnded: boolean;
 }
 
 /** The sessions of one proposal: a single one, or a whole series decided as one. */
@@ -25,6 +28,9 @@ export interface ProposalGroup {
   readonly instructions: string | null;
   readonly rejectionReason: string | null;
   readonly startsAt: readonly Date[];
+  readonly endsAt: Date;
+  readonly repeats: Proposal['repeats'];
+  readonly openEnded: boolean;
 }
 
 /** Puts the sessions of each series together, keeping the order of the first of each. */
@@ -45,6 +51,9 @@ export function groupProposals(proposals: readonly Proposal[]): ProposalGroup[] 
       instructions: first.instructions,
       rejectionReason: first.rejectionReason,
       startsAt: members.map((m) => new Date(m.startsAt)),
+      endsAt: new Date(first.endsAt),
+      repeats: first.repeats,
+      openEnded: first.openEnded,
     };
   });
 }

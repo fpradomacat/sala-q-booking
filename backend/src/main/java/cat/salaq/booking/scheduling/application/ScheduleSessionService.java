@@ -4,11 +4,13 @@ import cat.salaq.booking.identity.UserDirectory;
 import cat.salaq.booking.scheduling.SessionScheduled;
 import cat.salaq.booking.scheduling.SessionsProposed;
 import cat.salaq.booking.scheduling.domain.Activity;
+import cat.salaq.booking.scheduling.domain.ActivityId;
 import cat.salaq.booking.scheduling.domain.Room;
 import cat.salaq.booking.scheduling.domain.RuleViolationException;
 import cat.salaq.booking.scheduling.domain.Session;
 import cat.salaq.booking.scheduling.domain.SessionId;
 import java.time.Clock;
+import java.time.Duration;
 import org.springframework.context.ApplicationEventPublisher;
 import cat.salaq.booking.scheduling.domain.Occurrences;
 import java.util.UUID;
@@ -24,6 +26,7 @@ public class ScheduleSessionService {
 
     /** Recurring sessions keep the same wall-clock time all year. */
     static final ZoneId VENUE_ZONE = ZoneId.of("Europe/Madrid");
+    private static final int MAX_ACTIVITY_NAME = 100;
 
     private final SessionRepository sessions;
     private final ActivityRepository activities;
@@ -31,6 +34,7 @@ public class ScheduleSessionService {
     private final ApplicationEventPublisher events;
     private final UserDirectory userDirectory;
     private final Clock clock;
+    private final SeriesRegistry series;
 
     public ScheduleSessionService(
             SessionRepository sessions,
@@ -38,7 +42,9 @@ public class ScheduleSessionService {
             RoomRepository rooms,
             ApplicationEventPublisher events,
             UserDirectory userDirectory,
-            Clock clock) {
+            Clock clock,
+            SeriesRegistry series) {
+        this.series = series;
         this.sessions = sessions;
         this.activities = activities;
         this.rooms = rooms;
@@ -75,22 +81,15 @@ public class ScheduleSessionService {
     }
 
     private List<SessionId> create(ScheduleSessionCommand command, boolean proposal) {
-        Activity activity =
-                activities
-                        .findById(command.activityId())
-                        .orElseThrow(() -> new NotFoundException("Activity not found"));
-        if (proposal && !activity.ownerId().equals(command.instructorId())) {
-            throw new ForbiddenException("An instructor proposes sessions of their own activities only");
-        }
-        Room room =
-                rooms.findById(command.roomId())
-                        .orElseThrow(() -> new NotFoundException("Room not found"));
         if (!userDirectory.canLeadSessions(command.instructorId())) {
             throw new RuleViolationException("The instructor does not exist or cannot lead sessions");
         }
+        Room room = roomFor(command);
+        Activity activity = activityFor(command, room, proposal);
         var now = clock.instant();
         var starts = Occurrences.of(command.startsAt(), command.recurrence(), VENUE_ZONE);
-        var seriesId = starts.size() > 1 ? UUID.randomUUID() : null;
+        var openEnded = command.recurrence().openEnded();
+        var seriesId = starts.size() > 1 || openEnded ? UUID.randomUUID() : null;
         int capacity = command.capacity() == null ? activity.defaultCapacity() : command.capacity();
 
         List<Session> created =
@@ -103,13 +102,17 @@ public class ScheduleSessionService {
         rejectClashes(created, room, command.instructorId());
 
         sessions.saveAll(created);
+        if (seriesId != null) {
+            series.register(new SeriesRegistry.Info(seriesId, command.recurrence().kind(), openEnded, starts.getFirst()));
+        }
         if (proposal) {
             events.publishEvent(
                     new SessionsProposed(
                             command.instructorId(),
                             activity.name(),
                             created.stream().map(Session::startsAt).toList(),
-                            capacity));
+                            capacity,
+                            openEnded));
             return created.stream().map(Session::id).toList();
         }
         created.forEach(
@@ -122,6 +125,53 @@ public class ScheduleSessionService {
                                         session.capacity(),
                                         room.maxCapacity())));
         return created.stream().map(Session::id).toList();
+    }
+
+    /** The room asked for or, while the centre has just one, that one. */
+    private Room roomFor(ScheduleSessionCommand command) {
+        if (command.roomId() != null) {
+            return rooms.findById(command.roomId()).orElseThrow(() -> new NotFoundException("Room not found"));
+        }
+        var all = rooms.findAll();
+        if (all.size() != 1) {
+            throw new RuleViolationException("Say which room");
+        }
+        return all.getFirst();
+    }
+
+    /**
+     * An existing activity, or the instructor's own one with the typed name (created on the spot
+     * when there is none). Sessions last as long as asked, whatever the activity's usual length.
+     */
+    private Activity activityFor(ScheduleSessionCommand command, Room room, boolean proposal) {
+        Activity activity;
+        if (command.activityId() != null) {
+            activity = activities.findById(command.activityId()).orElseThrow(() -> new NotFoundException("Activity not found"));
+            if (proposal && !activity.ownerId().equals(command.instructorId())) {
+                throw new ForbiddenException("An instructor proposes sessions of their own activities only");
+            }
+        } else {
+            var name = command.activityName() == null ? "" : command.activityName().strip();
+            if (name.isEmpty() || name.length() > MAX_ACTIVITY_NAME) {
+                throw new RuleViolationException("The activity needs a name of up to %d characters".formatted(MAX_ACTIVITY_NAME));
+            }
+            activity =
+                    activities.findByOwner(command.instructorId()).stream()
+                            .filter(own -> own.name().equalsIgnoreCase(name))
+                            .findFirst()
+                            .orElseGet(() -> createActivity(command, room, name));
+        }
+        var minutes = command.durationMinutes();
+        return minutes == null || minutes == activity.duration().toMinutes() ? activity : activity.withDuration(Duration.ofMinutes(minutes));
+    }
+
+    private Activity createActivity(ScheduleSessionCommand command, Room room, String name) {
+        int capacity = command.capacity() == null ? room.maxCapacity() : command.capacity();
+        int minutes = command.durationMinutes() == null ? 60 : command.durationMinutes();
+        var created =
+                new Activity(ActivityId.newId(), command.instructorId(), name, "", Math.min(capacity, room.maxCapacity()), Duration.ofMinutes(minutes));
+        activities.save(created);
+        return created;
     }
 
     private void rejectClashes(List<Session> created, Room room, UUID instructorId) {

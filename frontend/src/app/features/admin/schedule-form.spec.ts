@@ -20,11 +20,11 @@ describe('ScheduleForm', () => {
       fixture.componentInstance as unknown as { form: import('@angular/forms').FormGroup }
     ).form;
     form.patchValue({
-      activityId: 'a1',
-      roomId: 'r1',
+      activityName: 'Ioga Vinyasa',
       instructorId: 'i1',
       date: '2027-03-01',
       time: '19:00',
+      endTime: '20:15',
     });
     return { http, fixture, root, form };
   }
@@ -40,6 +40,58 @@ describe('ScheduleForm', () => {
     const request = http.expectOne('/api/admin/sessions');
     expect(request.request.body.recurrence).toBeUndefined();
     http.verify();
+  });
+
+  it('sends the activity as typed, its length from the two times, and no room', () => {
+    const { http, root, form } = setup();
+    form.patchValue({ activityName: '  Ioga Vinyasa ' });
+
+    submit(root);
+
+    const body = http.expectOne('/api/admin/sessions').request.body;
+    expect(body.activityName).toBe('Ioga Vinyasa');
+    expect(body.durationMinutes).toBe(75);
+    expect(body.activityId).toBeUndefined();
+    expect(body.roomId).toBeUndefined();
+  });
+
+  it('has a text field for the activity, not a list to pick from, and no room field', () => {
+    const { root } = setup();
+
+    expect(root.querySelector('input#sch-activity[type="text"]')).not.toBeNull();
+    expect(root.querySelector('select#sch-activity')).toBeNull();
+    expect(root.querySelector('#sch-room')).toBeNull();
+  });
+
+  it('does not send a session that ends before it starts', () => {
+    const { http, root, form } = setup();
+    form.patchValue({ endTime: '18:00' });
+
+    submit(root);
+
+    http.expectNone('/api/admin/sessions');
+  });
+
+  it('a series with no end is the default and sends no count or date', () => {
+    const { http, root, form } = setup();
+    form.patchValue({ repeat: 'WEEKLY' });
+
+    submit(root);
+
+    expect(http.expectOne('/api/admin/sessions').request.body.recurrence).toEqual({
+      type: 'WEEKLY',
+    });
+  });
+
+  it('a series has three ways to end, never first', () => {
+    const { fixture, root, form } = setup();
+    form.patchValue({ repeat: 'WEEKLY' });
+    fixture.detectChanges();
+
+    const options = [...root.querySelectorAll('#sch-ends-by option')].map(
+      (o) => (o as HTMLOptionElement).value,
+    );
+    expect(options).toEqual(['never', 'until', 'count']);
   });
 
   it('sends a weekly series that ends after a number of sessions', () => {
@@ -106,7 +158,7 @@ describe('ScheduleForm', () => {
     expect(root.querySelector('app-person-picker')).toBeNull();
   });
 
-  it("offers an administrator only the chosen instructor's activities", async () => {
+  it("suggests an administrator only the chosen instructor's activities", async () => {
     const { fixture, root, form } = setup();
     const activity = (id: string, ownerId: string, name: string) => ({
       id,
@@ -126,8 +178,8 @@ describe('ScheduleForm', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const options = Array.from(root.querySelectorAll('#sch-activity option')).map((o) =>
-      o.textContent?.trim(),
+    const options = Array.from(root.querySelectorAll('#sch-activity-options option')).map(
+      (o) => (o as HTMLOptionElement).value,
     );
     expect(options).toContain('Yoga del Pau');
     expect(options).not.toContain('Yoga de la Clara');

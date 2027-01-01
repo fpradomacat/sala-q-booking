@@ -15,33 +15,26 @@
     }
   }
 
-  <div class="row">
-    <div class="field">
-      <label for="sch-activity">{{ i18n.t('activity') }}</label>
-      <select id="sch-activity" formControlName="activityId">
-        <option value="">
-          {{ i18n.t(!proposal() && !chosenInstructor() ? 'chooseInstructorFirst' : 'choose') }}
-        </option>
-        @for (activity of choices(); track activity.id) {
-          <option [value]="activity.id">{{ activity.name }}</option>
-        }
-      </select>
-      @if (form.controls.activityId.touched && form.controls.activityId.invalid) {
-        <span class="error">{{ i18n.t('errorRequired') }}</span>
+  <div class="field">
+    <label for="sch-activity">{{ i18n.t('activity') }}</label>
+    <input
+      id="sch-activity"
+      type="text"
+      maxlength="100"
+      autocomplete="off"
+      list="sch-activity-options"
+      formControlName="activityName"
+      aria-describedby="sch-activity-hint"
+    />
+    <datalist id="sch-activity-options">
+      @for (activity of choices(); track activity.id) {
+        <option [value]="activity.name"></option>
       }
-    </div>
-    <div class="field">
-      <label for="sch-room">{{ i18n.t('room') }}</label>
-      <select id="sch-room" formControlName="roomId">
-        <option value="">{{ i18n.t('choose') }}</option>
-        @for (room of rooms(); track room.id) {
-          <option [value]="room.id">{{ room.name }}</option>
-        }
-      </select>
-      @if (form.controls.roomId.touched && form.controls.roomId.invalid) {
-        <span class="error">{{ i18n.t('errorRequired') }}</span>
-      }
-    </div>
+    </datalist>
+    <span class="hint" id="sch-activity-hint">{{ i18n.t('activityNameHint') }}</span>
+    @if (form.controls.activityName.touched && form.controls.activityName.invalid) {
+      <span class="error">{{ i18n.t('errorRequired') }}</span>
+    }
   </div>
 
   @if (!proposal()) {
@@ -68,10 +61,19 @@
       }
     </div>
     <div class="field">
-      <label for="sch-time">{{ i18n.t('startTime') }}</label>
+      <label for="sch-time">{{ i18n.t('startTimeShort') }}</label>
       <input id="sch-time" type="time" formControlName="time" />
       @if (form.controls.time.touched && form.controls.time.invalid) {
         <span class="error">{{ i18n.t('errorRequired') }}</span>
+      }
+    </div>
+    <div class="field">
+      <label for="sch-end-time">{{ i18n.t('endTime') }}</label>
+      <input id="sch-end-time" type="time" formControlName="endTime" />
+      @if (form.controls.endTime.touched && form.controls.endTime.invalid) {
+        <span class="error">{{ i18n.t('errorRequired') }}</span>
+      } @else if (endBeforeStart()) {
+        <span class="error">{{ i18n.t('errorEndBeforeStart') }}</span>
       }
     </div>
     <div class="field">
@@ -104,8 +106,9 @@
       <div class="field">
         <label for="sch-ends-by">{{ i18n.t('repeatEnds') }}</label>
         <select id="sch-ends-by" formControlName="endsBy">
-          <option value="count">{{ i18n.t('repeatEndsCount') }}</option>
+          <option value="never">{{ i18n.t('repeatEndsNever') }}</option>
           <option value="until">{{ i18n.t('repeatEndsUntil') }}</option>
+          <option value="count">{{ i18n.t('repeatEndsCount') }}</option>
         </select>
       </div>
       @if (form.controls.endsBy.value === 'count') {
@@ -113,7 +116,7 @@
           <label for="sch-count">{{ i18n.t('repeatCount') }}</label>
           <input id="sch-count" type="number" min="1" max="52" formControlName="count" />
         </div>
-      } @else {
+      } @else if (form.controls.endsBy.value === 'until') {
         <div class="field">
           <label for="sch-until">{{ i18n.t('repeatUntil') }}</label>
           <input id="sch-until" type="date" formControlName="until" />
@@ -134,7 +137,7 @@
       formControlName="instructions"
       [attr.aria-describedby]="'sch-instructions-hint'"
     ></textarea>
-    <span class="hint" id="sch-instructions-hint">{{ i18n.t('instructionsHint') }}</span>
+    <span class="hint" id="sch-instructions-hint">{{ i18n.t('instructionsHintLinks') }}</span>
   </div>
 
   <div class="form-actions">

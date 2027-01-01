@@ -166,10 +166,20 @@ class SeriesApiTests {
     }
 
     @Test
-    void aSeriesMustStateHowItEnds() throws Exception {
+    void aSeriesCannotHaveBothACountAndALastDate() throws Exception {
         send(HttpMethod.POST, "/api/admin/sessions",
-                        body(newActivity(), newInstructor(), uniqueStart(), "{\"type\":\"WEEKLY\"}"))
+                        body(newActivity(), newInstructor(), uniqueStart(), "{\"type\":\"WEEKLY\",\"count\":3,\"until\":\"2099-01-01\"}"))
                 .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void aSeriesWithNoEndGoesOnUntilCancelledAndOnlyTheHorizonIsScheduled() throws Exception {
+        var response = send(HttpMethod.POST, "/api/admin/sessions",
+                        body(newActivity(), newInstructor(), uniqueStart(), "{\"type\":\"WEEKLY\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+
+        assertThat(response.split("\",\"", -1).length).isBetween(20, 40);
+        assertThat(response.chars().filter(c -> c == ',').count()).isBetween(25L, 30L);
     }
 
     /** Two requests for the same room and time at the same instant: the database lets one through. */

@@ -1,18 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MyActivitiesApi } from '../../core/activities/my-activities.api';
-import { RouterLink } from '@angular/router';
 import { ScheduleForm } from '../admin/schedule-form';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { ProposalApi } from '../../core/proposals/proposal.api';
-import { groupProposals } from '../../core/proposals/proposal.model';
-import { SALA_TIME_ZONE } from '../../core/time/sala-time';
+import { ProposalGroup, groupProposals } from '../../core/proposals/proposal.model';
+import { summariseSchedule } from '../../core/proposals/schedule-summary';
+import { LinkedText } from '../../shared/linked-text/linked-text';
 
 /** An instructor's proposals: send new ones, follow what is pending, read why one was rejected. */
 @Component({
   selector: 'app-my-proposals',
-  imports: [ScheduleForm, RouterLink],
+  imports: [ScheduleForm, LinkedText],
   templateUrl: './my-proposals.html',
   styleUrl: '../admin/admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,15 +33,12 @@ export class MyProposals {
   protected readonly message = signal<TranslationKey | null>(null);
   protected readonly error = signal<TranslationKey | null>(null);
 
-  protected when(instant: Date): string {
-    return new Intl.DateTimeFormat(this.i18n.intlLocale(), {
-      timeZone: SALA_TIME_ZONE,
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(instant);
+  protected summary(group: ProposalGroup) {
+    return summariseSchedule(
+      group,
+      (key, params) => this.i18n.t(key, params),
+      this.i18n.intlLocale(),
+    );
   }
 
   protected onProposed(): void {

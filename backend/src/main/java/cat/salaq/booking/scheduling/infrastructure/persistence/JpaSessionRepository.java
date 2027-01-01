@@ -57,6 +57,11 @@ class JpaSessionRepository implements SessionRepository {
     }
 
     @Override
+    public Optional<Session> findLastInSeries(UUID seriesId) {
+        return jpa.findFirstBySeriesIdOrderByStartsAtDesc(seriesId).map(JpaSessionRepository::toDomain);
+    }
+
+    @Override
     public List<Session> findByStatus(cat.salaq.booking.scheduling.domain.SessionStatus status, Instant from) {
         return jpa.findByStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(status, from).stream()
                 .map(JpaSessionRepository::toDomain)

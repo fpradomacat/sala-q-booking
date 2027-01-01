@@ -17,6 +17,8 @@ const item = (id: string, status: string, reason: string | null) => ({
   status,
   instructions: null,
   rejectionReason: reason,
+  repeats: 'WEEKLY',
+  openEnded: true,
 });
 
 describe('MyProposals', () => {
@@ -42,11 +44,12 @@ describe('MyProposals', () => {
     return { http, root: fixture.nativeElement as HTMLElement, settle };
   }
 
-  it('sends an instructor with no activity to create one first', async () => {
-    const { root } = await render([]);
+  it('shows a proposal as labelled facts, not as sentences', async () => {
+    const { root } = await render([item('a', 'PENDING_APPROVAL', null)]);
 
-    expect(root.textContent).toContain('Primer has de crear una activitat');
-    expect(root.querySelector('a[href="/activities"]')).not.toBeNull();
+    const labels = [...root.querySelectorAll('.facts dt')].map((dt) => dt.textContent!.trim());
+    expect(labels).toEqual(['Activitat', 'Dia i hora', 'Repetició', 'Aforament']);
+    expect(root.querySelector('.facts')!.textContent).toContain('sense data de fi');
   });
 
   it('says a proposal is pending and lets the instructor withdraw it', async () => {

@@ -75,11 +75,11 @@ final class NoticeMessages {
                                             "Lamentamos comunicarte que esta sesión se ha cancelado."));
                 };
         boolean withNotes = kind == Kind.BOOKED || kind == Kind.PROMOTED_FROM_WAITLIST || kind == Kind.ENROLLED_BY_STUDIO;
-        return build(language, to, firstName, message, activity, List.of(startsAt), null, withNotes ? instructions : null, null);
+        return build(language, to, firstName, message, activity, List.of(startsAt), null, withNotes ? instructions : null, null, false);
     }
 
     static Email proposalReceived(
-            String to, String firstName, String language, String instructor, String activity, List<Instant> dates, int capacity, String link) {
+            String to, String firstName, String language, String instructor, String activity, List<Instant> dates, int capacity, String link, boolean openEnded) {
         var message =
                 new Message(
                         p("Proposta de sessió: " + activity, "Propuesta de sesión: " + activity),
@@ -88,11 +88,11 @@ final class NoticeMessages {
                                         .formatted(instructor, capacity),
                                 "%s propone esta sesión. El aforo de %d personas lo ha decidido la persona instructora. Revísalo y confírmalo o recházalo."
                                         .formatted(instructor, capacity)));
-        return build(language, to, firstName, message, activity, dates, new Action(link, p("Revisar la proposta", "Revisar la propuesta").in(isSpanish(language))), null, null);
+        return build(language, to, firstName, message, activity, dates, new Action(link, p("Revisar la proposta", "Revisar la propuesta").in(isSpanish(language))), null, null, openEnded);
     }
 
     static Email proposalResolved(
-            String to, String firstName, String language, String activity, List<Instant> dates, boolean confirmed, String reason) {
+            String to, String firstName, String language, String activity, List<Instant> dates, boolean confirmed, String reason, boolean openEnded) {
         if (confirmed) {
             var message =
                     new Message(
@@ -100,14 +100,14 @@ final class NoticeMessages {
                             p("Proposta confirmada", "Propuesta confirmada"),
                             p("S'ha confirmat la teva proposta. Ja és al calendari i es pot reservar.",
                                     "Se ha confirmado tu propuesta. Ya está en el calendario y se puede reservar."));
-            return build(language, to, firstName, message, activity, dates, null, null, null);
+            return build(language, to, firstName, message, activity, dates, null, null, null, openEnded);
         }
         var message =
                 new Message(
                         p("Proposta rebutjada: " + activity, "Propuesta rechazada: " + activity),
                         p("Proposta rebutjada", "Propuesta rechazada"),
                         p("S'ha rebutjat la teva proposta.", "Se ha rechazado tu propuesta."));
-        return build(language, to, firstName, message, activity, dates, null, null, reason);
+        return build(language, to, firstName, message, activity, dates, null, null, reason, openEnded);
     }
 
     static Email verification(String to, String firstName, String language, String link) {
@@ -117,7 +117,7 @@ final class NoticeMessages {
                         p("Confirma el teu correu", "Confirma tu correo"),
                         p("Gràcies per crear el teu compte a Sala Q. Confirma el teu correu per poder reservar. L'enllaç caduca d'aquí a 24 hores.",
                                 "Gracias por crear tu cuenta en Sala Q. Confirma tu correo para poder reservar. El enlace caduca en 24 horas."));
-        return build(language, to, firstName, message, null, null, new Action(link, p("Confirmar el correu", "Confirmar el correo").in(isSpanish(language))), null, null);
+        return build(language, to, firstName, message, null, null, new Action(link, p("Confirmar el correu", "Confirmar el correo").in(isSpanish(language))), null, null, false);
     }
 
     static Email passwordReset(String to, String firstName, String language, String link) {
@@ -127,7 +127,7 @@ final class NoticeMessages {
                         p("Restableix la contrasenya", "Restablece tu contraseña"),
                         p("Hem rebut una sol·licitud per canviar la contrasenya de Sala Q. L'enllaç caduca d'aquí a 1 hora. Si no l'has demanat tu, ignora aquest missatge.",
                                 "Hemos recibido una solicitud para cambiar tu contraseña de Sala Q. El enlace caduca en 1 hora. Si no la has pedido tú, ignora este mensaje."));
-        return build(language, to, firstName, message, null, null, new Action(link, p("Canviar la contrasenya", "Cambiar la contraseña").in(isSpanish(language))), null, null);
+        return build(language, to, firstName, message, null, null, new Action(link, p("Canviar la contrasenya", "Cambiar la contraseña").in(isSpanish(language))), null, null, false);
     }
 
     private static boolean isSpanish(String language) {
@@ -140,10 +140,10 @@ final class NoticeMessages {
      * @param reason why a proposal was rejected, or null
      */
     private static Email build(
-            String language, String to, String name, Message message, String activity, List<Instant> dates, Action action, String notes, String reason) {
+            String language, String to, String name, Message message, String activity, List<Instant> dates, Action action, String notes, String reason, boolean openEnded) {
         boolean es = isSpanish(language);
         var lang = es ? "es" : "ca";
-        var when = dates == null ? null : when(dates, lang);
+        var when = dates == null ? null : when(dates, lang, openEnded);
         var words = new Words(message.heading().in(es), message.text().in(es));
         var noteTitle = reason != null ? (es ? "Motivo" : "Motiu") : (es ? "Indicaciones de la sesión" : "Indicacions de la sessió");
         var note = reason != null ? reason : (notes == null || notes.isBlank() ? null : notes);
@@ -182,13 +182,16 @@ final class NoticeMessages {
     }
 
     /** The first date, and how many more when it is a series. */
-    private static When when(List<Instant> dates, String language) {
+    private static When when(List<Instant> dates, String language, boolean openEnded) {
         var first = dates.getFirst();
         var more = dates.size() - 1;
         boolean es = language.equals("es");
         var pattern = es ? "EEEE d 'de' MMMM" : "EEEE d MMMM";
         var day = DateTimeFormatter.ofPattern(pattern, Locale.forLanguageTag(language)).withZone(ROOM_ZONE).format(first);
         var time = DateTimeFormatter.ofPattern("HH:mm").withZone(ROOM_ZONE).format(first) + " h";
+        if (openEnded) {
+            return new When(day, time, es ? "y se repite, sin fecha de fin" : "i es repeteix, sense data de fi");
+        }
         return new When(day, time, more == 0 ? null : (es ? "y %d sesiones más" : "i %d sessions més").formatted(more));
     }
 }
