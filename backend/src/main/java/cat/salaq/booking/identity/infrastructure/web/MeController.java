@@ -31,6 +31,8 @@ class MeController {
             @NotBlank @Size(max = 100) String lastName,
             @NotBlank @Size(max = 30) String phone) {}
 
+    record LanguageRequest(@NotBlank @jakarta.validation.constraints.Pattern(regexp = "ca|es") String language) {}
+
     private final CurrentUserService currentUser;
     private final ChangePasswordService changePassword;
     private final UpdateProfileService updateProfile;
@@ -53,7 +55,13 @@ class MeController {
                 new UserId(UUID.fromString(jwt.getSubject())), request.firstName(), request.lastName(), request.phone());
     }
 
+    @PutMapping("/language")
+    UserProfile changeLanguage(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody LanguageRequest request) {
+        return updateProfile.changeLanguage(new UserId(UUID.fromString(jwt.getSubject())), request.language());
+    }
+
     @PutMapping("/password")
+
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changePassword(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ChangePasswordRequest request) {
         changePassword.change(new UserId(UUID.fromString(jwt.getSubject())), request.currentPassword(), request.newPassword());

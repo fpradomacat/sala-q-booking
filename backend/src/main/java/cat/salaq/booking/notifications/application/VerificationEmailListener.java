@@ -36,6 +36,6 @@ class VerificationEmailListener {
 
     void send(EmailVerificationRequested request) {
         var link = publicUrl + "/verify?token=" + request.token();
-        gateway.send(NoticeMessages.verification(request.email(), request.firstName(), link));
+        gateway.send(NoticeMessages.verification(request.email(), request.firstName(), request.language(), link));
     }
 }

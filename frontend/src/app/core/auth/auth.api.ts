@@ -24,6 +24,10 @@ export class AuthApi {
     return this.http.put<UserProfile>('/api/me', details);
   }
 
+  changeLanguage(language: 'ca' | 'es'): Observable<UserProfile> {
+    return this.http.put<UserProfile>('/api/me/language', { language });
+  }
+
   /** Sends a JPEG or PNG; the server crops it square and shrinks it. */
   uploadPhoto(file: File): Observable<UserProfile> {
     const body = new FormData();

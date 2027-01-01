@@ -1,5 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthApi } from '../../core/auth/auth.api';
@@ -24,6 +31,10 @@ export class Account {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly api = inject(AuthApi);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.setPreview(null));
+  }
 
   protected readonly detailsForm = inject(NonNullableFormBuilder).group({
     firstName: [
@@ -110,6 +121,9 @@ export class Account {
   protected readonly uploading = signal(false);
   protected readonly photoError = signal<TranslationKey | null>(null);
 
+  /** The picture chosen but not yet sent, shown to the person so they can confirm it. */
+  protected readonly preview = signal<{ file: File; url: string } | null>(null);
+
   protected choosePhoto(input: HTMLInputElement): void {
     const file = input.files?.[0];
     input.value = ''; // so that choosing the same file again still fires
@@ -124,12 +138,27 @@ export class Account {
       this.photoError.set('errorPhotoTooBig');
       return;
     }
+    this.photoError.set(null);
+    this.setPreview({ file, url: URL.createObjectURL(file) });
+  }
+
+  protected cancelPhoto(): void {
+    this.photoError.set(null);
+    this.setPreview(null);
+  }
+
+  protected savePhoto(): void {
+    const pending = this.preview();
+    if (!pending) {
+      return;
+    }
     this.uploading.set(true);
     this.photoError.set(null);
-    this.api.uploadPhoto(file).subscribe({
+    this.api.uploadPhoto(pending.file).subscribe({
       next: (user) => {
         this.uploading.set(false);
         this.auth.user.set(user);
+        this.setPreview(null);
       },
       error: (failure: unknown) => {
         this.uploading.set(false);
@@ -145,6 +174,14 @@ export class Account {
         );
       },
     });
+  }
+
+  private setPreview(next: { file: File; url: string } | null): void {
+    const previous = this.preview();
+    if (previous) {
+      URL.revokeObjectURL(previous.url);
+    }
+    this.preview.set(next);
   }
 
   protected removePhoto(): void {

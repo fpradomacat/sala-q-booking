@@ -369,4 +369,61 @@ class AuthApiTests {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.phone").value("611222333"))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.email").value(email));
     }
+
+    // --- language ------------------------------------------------------------------
+
+    private String registerWithLanguage(String email, String language) throws Exception {
+        var json = """
+                {"email":"%s","firstName":"Ana","lastName":"García","phone":"600123123","password":"%s","acceptsPrivacyPolicy":true,"language":%s}
+                """.formatted(email, PASSWORD, language);
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isCreated());
+        return loginToken(email);
+    }
+
+    private ResultActions me(String token) throws Exception {
+        return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/me")
+                .header("Authorization", "Bearer " + token));
+    }
+
+    @Test
+    void theLanguageIsCatalanByDefaultAndRegistrationCanSetIt() throws Exception {
+        var plain = uniqueEmail();
+        register(plain, PASSWORD, true).andExpect(status().isCreated());
+        var spanish = registerWithLanguage(uniqueEmail(), "\"es\"");
+
+        me(loginToken(plain)).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.language").value("ca"));
+        me(spanish).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.language").value("es"));
+    }
+
+    @Test
+    void aSignedInPersonChangesTheirLanguageAndItSticks() throws Exception {
+        var token = registerWithLanguage(uniqueEmail(), "null");
+        var put = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me/language")
+                .contentType(MediaType.APPLICATION_JSON);
+
+        mockMvc.perform(put.content("{\"language\":\"es\"}")).andExpect(status().isUnauthorized());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me/language")
+                        .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"language\":\"es\"}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.language").value("es"));
+
+        me(token).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.language").value("es"));
+    }
+
+    @Test
+    void onlyCatalanAndSpanishAreAccepted() throws Exception {
+        var token = registerWithLanguage(uniqueEmail(), "null");
+
+        for (var bad : new String[] {"fr", "", "ES", "ca;drop"}) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me/language")
+                            .header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"language\":\"" + bad + "\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + uniqueEmail() + "\",\"firstName\":\"A\",\"lastName\":\"B\",\"phone\":\"6\",\"password\":\"" + PASSWORD + "\",\"acceptsPrivacyPolicy\":true,\"language\":\"fr\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

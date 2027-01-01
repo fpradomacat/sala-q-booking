@@ -30,7 +30,8 @@ public class CurrentUserService {
                                         user.phone(),
                                         user.role(),
                                         user.emailVerified(),
-                                        photos.versions(java.util.List.of(user.id().value())).get(user.id().value())))
+                                        photos.versions(java.util.List.of(user.id().value())).get(user.id().value()),
+                                        user.language()))
                 .orElseThrow(() -> new NotFoundException("User not found"));
     }
 }

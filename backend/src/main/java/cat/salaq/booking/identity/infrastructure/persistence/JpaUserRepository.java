@@ -73,7 +73,8 @@ class JpaUserRepository implements UserRepository {
                 consent == null ? null : consent.policyVersion(),
                 consent == null ? null : consent.acceptedAt(),
                 user.createdAt(),
-                user.emailVerified());
+                user.emailVerified(),
+                user.language());
     }
 
     private static User toDomain(UserEntity e) {
@@ -91,6 +92,7 @@ class JpaUserRepository implements UserRepository {
                 e.getRole(),
                 consent,
                 e.getCreatedAt(),
-                e.isEmailVerified());
+                e.isEmailVerified(),
+                e.getLanguage());
     }
 }

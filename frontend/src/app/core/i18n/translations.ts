@@ -268,6 +268,11 @@ const ca = {
     'Són les classes que impartiu: cada instructor té les seves, amb el seu nom, descripció i foto. Quan proposes una sessió, tries una d’aquestes.',
   noActivitiesPropose: 'Primer has de crear una activitat a',
   chooseInstructorFirst: 'Tria primer la persona instructora',
+  photoAdd: 'Afegeix una foto',
+  photoSave: 'Desa la foto',
+  photoPreview: 'Vista prèvia de la foto',
+  photoPreviewHint:
+    'Així es veurà la teva foto. Desa-la per confirmar-ho o cancel·la per triar-ne una altra.',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -542,6 +547,10 @@ const es: Record<TranslationKey, string> = {
     'Son las clases que impartes: cada instructor tiene las suyas, con su nombre, descripción y foto. Cuando propones una sesión, eliges una de estas.',
   noActivitiesPropose: 'Primero tienes que crear una actividad en',
   chooseInstructorFirst: 'Elige primero a la persona instructora',
+  photoAdd: 'Añadir una foto',
+  photoSave: 'Guardar la foto',
+  photoPreview: 'Vista previa de la foto',
+  photoPreviewHint: 'Así se verá tu foto. Guárdala para confirmar o cancela para elegir otra.',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

@@ -49,7 +49,8 @@ public class RegisterUserService {
                         command.phone(),
                         hasher.hash(command.password()),
                         new Consent(CURRENT_POLICY_VERSION, now),
-                        now);
+                        now,
+                        command.language());
         users.save(user);
         verification.issueFor(user);
         return user.id();
