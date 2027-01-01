@@ -3,6 +3,13 @@
 
   @if (error(); as key) {
     <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+    @if (conflicts().length > 0) {
+      <ul class="conflicts">
+        @for (conflict of conflicts(); track conflict.startsAt + conflict.cause) {
+          <li>{{ conflictLine(conflict) }}</li>
+        }
+      </ul>
+    }
   }
 
   <div class="row">
@@ -74,6 +81,40 @@
       }
     </div>
   </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="sch-repeat">{{ i18n.t('repeat') }}</label>
+      <select id="sch-repeat" formControlName="repeat">
+        <option value="ONCE">{{ i18n.t('repeatOnce') }}</option>
+        <option value="WEEKLY">{{ i18n.t('repeatWeekly') }}</option>
+        <option value="MONTHLY">{{ i18n.t('repeatMonthly') }}</option>
+      </select>
+    </div>
+    @if (form.controls.repeat.value !== 'ONCE') {
+      <div class="field">
+        <label for="sch-ends-by">{{ i18n.t('repeatEnds') }}</label>
+        <select id="sch-ends-by" formControlName="endsBy">
+          <option value="count">{{ i18n.t('repeatEndsCount') }}</option>
+          <option value="until">{{ i18n.t('repeatEndsUntil') }}</option>
+        </select>
+      </div>
+      @if (form.controls.endsBy.value === 'count') {
+        <div class="field">
+          <label for="sch-count">{{ i18n.t('repeatCount') }}</label>
+          <input id="sch-count" type="number" min="1" max="52" formControlName="count" />
+        </div>
+      } @else {
+        <div class="field">
+          <label for="sch-until">{{ i18n.t('repeatUntil') }}</label>
+          <input id="sch-until" type="date" formControlName="until" />
+        </div>
+      }
+    }
+  </div>
+  @if (form.controls.repeat.value !== 'ONCE') {
+    <p class="hint">{{ i18n.t('repeatHint') }}</p>
+  }
 
   <div class="field">
     <label for="sch-instructions">{{ i18n.t('instructionsLabel') }}</label>

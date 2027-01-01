@@ -1,3 +1,4 @@
+import { SessionScope } from '../../core/admin/admin.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,7 +39,7 @@ export class SessionCard {
 
   readonly reserve = output<void>();
   readonly cancelBooking = output<void>();
-  readonly cancelSession = output<void>();
+  readonly cancelSession = output<SessionScope>();
 
   protected readonly confirmingCancel = signal(false);
   protected readonly confirmingSessionCancel = signal(false);
@@ -61,9 +62,9 @@ export class SessionCard {
     }).format(instant);
   }
 
-  protected confirmSessionCancel(): void {
+  protected confirmSessionCancel(scope: SessionScope = 'THIS'): void {
     this.confirmingSessionCancel.set(false);
-    this.cancelSession.emit();
+    this.cancelSession.emit(scope);
   }
 
   protected confirmCancel(): void {

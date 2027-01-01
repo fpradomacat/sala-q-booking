@@ -40,6 +40,12 @@ class SessionEntity {
 
     private String instructions;
 
+    @Column(name = "ends_at", nullable = false)
+    private Instant endsAt;
+
+    @Column(name = "series_id")
+    private UUID seriesId;
+
     protected SessionEntity() {}
 
     SessionEntity(
@@ -51,7 +57,9 @@ class SessionEntity {
             int durationMinutes,
             int capacity,
             SessionStatus status,
-            String instructions) {
+            String instructions,
+            Instant endsAt,
+            UUID seriesId) {
         this.id = id;
         this.activityId = activityId;
         this.roomId = roomId;
@@ -61,6 +69,8 @@ class SessionEntity {
         this.capacity = capacity;
         this.status = status;
         this.instructions = instructions;
+        this.endsAt = endsAt;
+        this.seriesId = seriesId;
     }
 
     UUID getId() {
@@ -97,5 +107,9 @@ class SessionEntity {
 
     String getInstructions() {
         return instructions;
+    }
+
+    UUID getSeriesId() {
+        return seriesId;
     }
 }

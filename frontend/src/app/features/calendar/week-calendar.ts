@@ -1,3 +1,4 @@
+import { SessionScope } from '../../core/admin/admin.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
@@ -183,10 +184,10 @@ export class WeekCalendar {
     return this.auth.isAdmin() || (user?.role === 'INSTRUCTOR' && user.id === session.instructorId);
   }
 
-  protected cancelSession(session: CalendarSession): void {
+  protected cancelSession(session: CalendarSession, scope: SessionScope = 'THIS'): void {
     this.run(
       session,
-      this.adminApi.cancelSession(session.id),
+      this.adminApi.cancelSession(session.id, scope),
       (error) =>
         error.status === 403
           ? 'errorNoPermission'

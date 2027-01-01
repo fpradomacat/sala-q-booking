@@ -28,6 +28,31 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public void saveAll(java.util.Collection<Session> sessions) {
+            sessions.forEach(this::save);
+        }
+
+        @Override
+        public List<Session> findLiveOverlapping(
+                cat.salaq.booking.scheduling.domain.RoomId room, java.util.UUID instructorId, Instant from, Instant to) {
+            return stored.values().stream()
+                    .filter(s -> s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED)
+                    .filter(s -> s.startsAt().isBefore(to) && s.endsAt().isAfter(from))
+                    .filter(s -> s.roomId().equals(room) || s.instructorId().equals(instructorId))
+                    .sorted(Comparator.comparing(Session::startsAt))
+                    .toList();
+        }
+
+        @Override
+        public List<Session> findLiveInSeriesFrom(java.util.UUID seriesId, Instant from) {
+            return stored.values().stream()
+                    .filter(s -> seriesId.equals(s.seriesId()) && !s.startsAt().isBefore(from))
+                    .filter(s -> s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED)
+                    .sorted(Comparator.comparing(Session::startsAt))
+                    .toList();
+        }
+
+        @Override
         public Optional<Session> findById(SessionId id) {
             return Optional.ofNullable(stored.get(id));
         }

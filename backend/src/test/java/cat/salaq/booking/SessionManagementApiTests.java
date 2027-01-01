@@ -111,7 +111,7 @@ class SessionManagementApiTests {
     }
 
     private String schedule(Person instructor, int capacity) throws Exception {
-        var start = Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofDays(4));
+        var start = TestSlots.inDays(4);
         var activity =
                 call(HttpMethod.POST, "/api/admin/activities", adminToken,
                                 "{\"name\":\"M %s\",\"defaultCapacity\":%d,\"durationMinutes\":60}".formatted(UUID.randomUUID(), capacity))

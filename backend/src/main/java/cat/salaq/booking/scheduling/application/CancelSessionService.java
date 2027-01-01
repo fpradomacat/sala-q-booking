@@ -23,8 +23,16 @@ public class CancelSessionService {
 
     @Transactional
     public void cancel(SessionId id) {
+        cancel(id, SessionScope.THIS);
+    }
+
+    /** Cancels the session, and with {@code THIS_AND_FOLLOWING} every later one of its series. */
+    @Transactional
+    public void cancel(SessionId id, SessionScope scope) {
         var session = sessions.findById(id).orElseThrow(() -> new NotFoundException("Session not found"));
-        sessions.save(session.cancel(clock.instant()));
-        events.publishEvent(new SessionCancelled(id.value()));
+        for (var target : scope.targets(sessions, session)) {
+            sessions.save(target.cancel(clock.instant()));
+            events.publishEvent(new SessionCancelled(target.id().value()));
+        }
     }
 }

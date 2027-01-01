@@ -8,6 +8,7 @@ import cat.salaq.booking.scheduling.domain.SessionId;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
@@ -23,7 +24,39 @@ class JpaSessionRepository implements SessionRepository {
 
     @Override
     public void save(Session session) {
-        jpa.save(
+        jpa.save(toEntity(session));
+    }
+
+    @Override
+    public void saveAll(java.util.Collection<Session> sessions) {
+        try {
+            jpa.saveAllAndFlush(sessions.stream().map(JpaSessionRepository::toEntity).toList());
+        } catch (org.springframework.dao.DataIntegrityViolationException clash) {
+            // Another request took the room or the instructor between our check and the insert.
+            throw new cat.salaq.booking.scheduling.application.SchedulingConflictException(List.of());
+        }
+    }
+
+    @Override
+    public List<Session> findLiveOverlapping(
+            cat.salaq.booking.scheduling.domain.RoomId room, UUID instructorId, Instant from, Instant to) {
+        return jpa.findOverlapping(cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED, from, to, room.value(), instructorId)
+                .stream()
+                .map(JpaSessionRepository::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Session> findLiveInSeriesFrom(UUID seriesId, Instant from) {
+        return jpa.findBySeriesIdAndStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(
+                        seriesId, cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED, from)
+                .stream()
+                .map(JpaSessionRepository::toDomain)
+                .toList();
+    }
+
+    private static SessionEntity toEntity(Session session) {
+        return
                 new SessionEntity(
                         session.id().value(),
                         session.activityId().value(),
@@ -33,7 +66,9 @@ class JpaSessionRepository implements SessionRepository {
                         (int) session.duration().toMinutes(),
                         session.capacity(),
                         session.status(),
-                        session.instructions()));
+                        session.instructions(),
+                        session.endsAt(),
+                        session.seriesId());
     }
 
     @Override
@@ -64,6 +99,7 @@ class JpaSessionRepository implements SessionRepository {
                 Duration.ofMinutes(e.getDurationMinutes()),
                 e.getCapacity(),
                 e.getStatus(),
-                e.getInstructions());
+                e.getInstructions(),
+                e.getSeriesId());
     }
 }

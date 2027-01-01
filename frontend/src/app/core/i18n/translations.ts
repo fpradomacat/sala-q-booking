@@ -209,6 +209,26 @@ const ca = {
   sessionNotFound: "No s'ha trobat aquesta sessió.",
   sessionPast: 'Aquesta sessió ja no admet reserves.',
   viewDetails: 'Detalls',
+  cancelOnlyThis: 'Cancel·la només aquesta',
+  cancelThisAndFollowing: 'Cancel·la aquesta i les següents',
+  applyToFollowing: 'Aplica-ho també a les sessions següents de la sèrie',
+  saveInstructions: 'Desa les indicacions',
+  instructionsSaved: 'Indicacions desades.',
+  repeat: 'Repetició',
+  repeatOnce: 'Sessió única',
+  repeatWeekly: 'Cada setmana',
+  repeatMonthly: 'Cada mes (mateix dia de la setmana)',
+  repeatEnds: 'Acaba',
+  repeatEndsCount: 'Després de N sessions',
+  repeatEndsUntil: 'En una data',
+  repeatCount: 'Nombre de sessions',
+  repeatUntil: 'Darrer dia',
+  repeatHint:
+    'Si alguna data coincideix amb una altra sessió de la sala o de la persona instructora, no es crea cap sessió.',
+  errorSchedulingConflict:
+    'La sala o la persona instructora ja són ocupades en aquestes dates. No s’ha creat res:',
+  conflictRoom: 'sala ocupada',
+  conflictInstructor: 'instructor/a ocupat/da',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -425,6 +445,26 @@ const es: Record<TranslationKey, string> = {
   sessionNotFound: 'No se ha encontrado esta sesión.',
   sessionPast: 'Esta sesión ya no admite reservas.',
   viewDetails: 'Detalles',
+  cancelOnlyThis: 'Cancelar solo esta',
+  cancelThisAndFollowing: 'Cancelar esta y las siguientes',
+  applyToFollowing: 'Aplicarlo también a las sesiones siguientes de la serie',
+  saveInstructions: 'Guardar las indicaciones',
+  instructionsSaved: 'Indicaciones guardadas.',
+  repeat: 'Repetición',
+  repeatOnce: 'Sesión única',
+  repeatWeekly: 'Cada semana',
+  repeatMonthly: 'Cada mes (mismo día de la semana)',
+  repeatEnds: 'Termina',
+  repeatEndsCount: 'Tras N sesiones',
+  repeatEndsUntil: 'En una fecha',
+  repeatCount: 'Número de sesiones',
+  repeatUntil: 'Último día',
+  repeatHint:
+    'Si alguna fecha coincide con otra sesión de la sala o de la persona instructora, no se crea ninguna sesión.',
+  errorSchedulingConflict:
+    'La sala o la persona instructora ya están ocupadas en estas fechas. No se ha creado nada:',
+  conflictRoom: 'sala ocupada',
+  conflictInstructor: 'instructor/a ocupado/a',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

@@ -24,7 +24,8 @@ public record Session(
         Duration duration,
         int capacity,
         SessionStatus status,
-        String instructions) {
+        String instructions,
+        UUID seriesId) {
 
     private static final int MAX_INSTRUCTIONS_LENGTH = 2000;
 
@@ -38,7 +39,21 @@ public record Session(
             Duration duration,
             int capacity,
             SessionStatus status) {
-        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, null);
+        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, null, null);
+    }
+
+    /** A session that does not belong to a series. */
+    public Session(
+            SessionId id,
+            ActivityId activityId,
+            RoomId roomId,
+            UUID instructorId,
+            Instant startsAt,
+            Duration duration,
+            int capacity,
+            SessionStatus status,
+            String instructions) {
+        this(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, instructions, null);
     }
 
     public Session {
@@ -91,6 +106,19 @@ public record Session(
             int capacity,
             String instructions,
             Instant now) {
+        return schedule(activity, room, instructorId, startsAt, capacity, instructions, null, now);
+    }
+
+    /** Schedules one session of a series; {@code seriesId} ties together the sessions created together. */
+    public static Session schedule(
+            Activity activity,
+            Room room,
+            UUID instructorId,
+            Instant startsAt,
+            int capacity,
+            String instructions,
+            UUID seriesId,
+            Instant now) {
         Objects.requireNonNull(activity, "activity");
         Objects.requireNonNull(room, "room");
         Objects.requireNonNull(startsAt, "startsAt");
@@ -112,7 +140,8 @@ public record Session(
                 activity.duration(),
                 capacity,
                 SessionStatus.SCHEDULED,
-                instructions);
+                instructions,
+                seriesId);
     }
 
     /**
@@ -126,7 +155,7 @@ public record Session(
         if (!startsAt.isAfter(now)) {
             throw new RuleViolationException("A session that has already started cannot be cancelled");
         }
-        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED, instructions);
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, SessionStatus.CANCELLED, instructions, seriesId);
     }
 
     /**
@@ -147,7 +176,18 @@ public record Session(
             throw new RuleViolationException(
                     "Capacity %d exceeds the room maximum of %d".formatted(newCapacity, room.maxCapacity()));
         }
-        return new Session(id, activityId, roomId, instructorId, startsAt, duration, newCapacity, status, instructions);
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, newCapacity, status, instructions, seriesId);
+    }
+
+    /** The same session with other special indications (or none, with {@code null}). */
+    public Session withInstructions(String newInstructions, Instant now) {
+        if (status == SessionStatus.CANCELLED) {
+            throw new RuleViolationException("The session is cancelled");
+        }
+        if (!startsAt.isAfter(now)) {
+            throw new RuleViolationException("A session that has already started cannot be changed");
+        }
+        return new Session(id, activityId, roomId, instructorId, startsAt, duration, capacity, status, newInstructions, seriesId);
     }
 
     public Instant endsAt() {

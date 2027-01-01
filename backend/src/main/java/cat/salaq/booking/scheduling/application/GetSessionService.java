@@ -42,6 +42,7 @@ public class GetSessionService {
                         .findFirst()
                         .map(UserSummary::displayName)
                         .orElse(null),
-                session.instructions() != null);
+                session.instructions() != null,
+                session.seriesId());
     }
 }

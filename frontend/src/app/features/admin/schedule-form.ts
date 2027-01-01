@@ -2,11 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApi } from '../../core/admin/admin.api';
-import { Activity, Room } from '../../core/admin/admin.model';
+import { Activity, Recurrence, Room, SchedulingConflict } from '../../core/admin/admin.model';
 import { Role, UserProfile } from '../../core/auth/auth.model';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
-import { instantAt } from '../../core/time/sala-time';
+import { instantAt, SALA_TIME_ZONE } from '../../core/time/sala-time';
 import { PersonPicker } from '../../shared/person-picker/person-picker';
 
 /** The form that puts a session on the calendar. */
@@ -37,9 +37,27 @@ export class ScheduleForm {
     time: ['', Validators.required],
     capacity: [null as number | null, [Validators.min(1)]],
     instructions: ['', [Validators.maxLength(2000)]],
+    repeat: ['ONCE' as Recurrence['type']],
+    endsBy: ['count' as 'count' | 'until'],
+    count: [4, [Validators.min(1), Validators.max(52)]],
+    until: [''],
   });
+  /** The dates that clash, when the server refuses because the room or instructor is taken. */
+  protected readonly conflicts = signal<readonly SchedulingConflict[]>([]);
   protected readonly submitting = signal(false);
   protected readonly error = signal<TranslationKey | null>(null);
+
+  protected conflictLine(conflict: SchedulingConflict): string {
+    const when = new Intl.DateTimeFormat(this.i18n.intlLocale(), {
+      timeZone: SALA_TIME_ZONE,
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(conflict.startsAt));
+    return `${when} · ${this.i18n.t(conflict.cause === 'ROOM' ? 'conflictRoom' : 'conflictInstructor')}`;
+  }
 
   protected pickInstructor(person: UserProfile | null): void {
     this.form.controls.instructorId.setValue(person?.id ?? '');
@@ -64,6 +82,12 @@ export class ScheduleForm {
     }
     const { activityId, roomId, instructorId, date, time, capacity, instructions } =
       this.form.getRawValue();
+    const { repeat, endsBy, count, until } = this.form.getRawValue();
+    if (repeat !== 'ONCE' && (endsBy === 'count' ? !count || count < 1 : !until)) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.conflicts.set([]);
     const [hours, minutes] = time.split(':').map(Number);
     this.submitting.set(true);
     this.error.set(null);
@@ -76,6 +100,9 @@ export class ScheduleForm {
         startsAt: instantAt(date, hours * 60 + minutes).toISOString(),
         ...(capacity === null ? {} : { capacity }),
         ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
+        ...(repeat === 'ONCE'
+          ? {}
+          : { recurrence: { type: repeat, ...(endsBy === 'count' ? { count } : { until }) } }),
       })
       .subscribe({
         next: () => {
@@ -84,6 +111,11 @@ export class ScheduleForm {
         },
         error: (failure: unknown) => {
           this.submitting.set(false);
+          if (failure instanceof HttpErrorResponse && failure.status === 409) {
+            this.conflicts.set(failure.error?.conflicts ?? []);
+            this.error.set('errorSchedulingConflict');
+            return;
+          }
           this.error.set(
             !(failure instanceof HttpErrorResponse)
               ? 'errorGeneric'

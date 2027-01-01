@@ -1,3 +1,4 @@
+import { SessionScope } from '../admin/admin.model';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -17,8 +18,29 @@ export class ManagementApi {
     return this.http.get<Roster>(`/api/sessions/${sessionId}/roster`);
   }
 
-  changeCapacity(sessionId: string, capacity: number): Observable<void> {
-    return this.http.put<void>(`/api/sessions/${sessionId}/capacity`, { capacity });
+  changeCapacity(
+    sessionId: string,
+    capacity: number,
+    scope: SessionScope = 'THIS',
+  ): Observable<void> {
+    return this.http.put<void>(
+      `/api/sessions/${sessionId}/capacity`,
+      { capacity },
+      { params: scope === 'THIS' ? {} : { scope } },
+    );
+  }
+
+  /** An empty text removes the indications. */
+  changeInstructions(
+    sessionId: string,
+    instructions: string,
+    scope: SessionScope = 'THIS',
+  ): Observable<void> {
+    return this.http.put<void>(
+      `/api/sessions/${sessionId}/instructions`,
+      { instructions },
+      { params: scope === 'THIS' ? {} : { scope } },
+    );
   }
 
   /** Administrators can remove anybody, at any time (R9); the queue then moves up. */

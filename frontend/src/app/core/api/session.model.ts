@@ -12,6 +12,8 @@ export interface SessionDto {
   readonly instructorName: string | null;
   /** The instructor wrote special indications; they are e-mailed when a place is confirmed. */
   readonly hasInstructions: boolean;
+  /** Sessions created together by a recurrence share this id; null for a single session. */
+  readonly seriesId?: string | null;
 }
 
 /** A session ready for the UI, with real dates instead of strings. */
@@ -26,6 +28,8 @@ export interface CalendarSession {
   readonly activityDescription: string;
   readonly instructorName: string | null;
   readonly hasInstructions: boolean;
+  /** Sessions created together by a recurrence share this id; null for a single session. */
+  readonly seriesId?: string | null;
 }
 
 export function toCalendarSession(dto: SessionDto): CalendarSession {
@@ -40,5 +44,6 @@ export function toCalendarSession(dto: SessionDto): CalendarSession {
     activityDescription: dto.activityDescription,
     instructorName: dto.instructorName,
     hasInstructions: dto.hasInstructions,
+    seriesId: dto.seriesId ?? null,
   };
 }

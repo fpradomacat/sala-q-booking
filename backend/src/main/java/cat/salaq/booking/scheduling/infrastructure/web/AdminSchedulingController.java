@@ -21,6 +21,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.web.bind.annotation.RequestParam;
+import cat.salaq.booking.scheduling.application.SessionScope;
+import cat.salaq.booking.scheduling.domain.Recurrence;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -50,7 +54,19 @@ class AdminSchedulingController {
             @NotNull UUID instructorId,
             @NotNull Instant startsAt,
             @Min(1) Integer capacity,
-            @Size(max = 2000) String instructions) {}
+            @Size(max = 2000) String instructions,
+            @Valid RecurrenceRequest recurrence) {}
+
+    /** {@code type} is ONCE, WEEKLY or MONTHLY; a repeating series gives a count or a last date. */
+    record RecurrenceRequest(@NotNull Recurrence.Kind type, @Min(1) @Max(Recurrence.MAX_OCCURRENCES) Integer count, LocalDate until) {
+
+        Recurrence toDomain() {
+            return new Recurrence(type, count, until);
+        }
+    }
+
+    /** {@code id} is the first session; {@code ids} are all of them, in date order. */
+    record ScheduledResponse(UUID id, List<UUID> ids) {}
 
     record IdResponse(UUID id) {}
 
@@ -125,22 +141,24 @@ class AdminSchedulingController {
 
     @PostMapping("/sessions")
     @ResponseStatus(HttpStatus.CREATED)
-    IdResponse scheduleSession(@Valid @RequestBody ScheduleSessionRequest request) {
-        var id =
-                scheduleSession.schedule(
+    ScheduledResponse scheduleSession(@Valid @RequestBody ScheduleSessionRequest request) {
+        var ids =
+                scheduleSession.scheduleAll(
                         new ScheduleSessionCommand(
                                 new ActivityId(request.activityId()),
                                 new RoomId(request.roomId()),
                                 request.instructorId(),
                                 request.startsAt(),
                                 request.capacity(),
-                                request.instructions()));
-        return new IdResponse(id.value());
+                                request.instructions(),
+                                request.recurrence() == null ? null : request.recurrence().toDomain()));
+        var values = ids.stream().map(SessionId::value).toList();
+        return new ScheduledResponse(values.getFirst(), values);
     }
 
     @PostMapping("/sessions/{id}/cancel")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void cancelSession(@PathVariable UUID id) {
-        cancelSession.cancel(new SessionId(id));
+    void cancelSession(@PathVariable UUID id, @RequestParam(defaultValue = "THIS") SessionScope scope) {
+        cancelSession.cancel(new SessionId(id), scope);
     }
 }

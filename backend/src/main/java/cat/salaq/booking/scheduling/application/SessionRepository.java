@@ -11,6 +11,19 @@ public interface SessionRepository {
 
     void save(Session session);
 
+    /** Saves all or none, and reports a clash with an existing session before returning. */
+    void saveAll(java.util.Collection<Session> sessions);
+
+    /**
+     * Live (not cancelled) sessions that overlap {@code [from, to)} and either use the room or
+     * are led by the instructor.
+     */
+    List<Session> findLiveOverlapping(
+            cat.salaq.booking.scheduling.domain.RoomId room, java.util.UUID instructorId, Instant from, Instant to);
+
+    /** Live sessions of the series starting at or after {@code from}, in order. */
+    List<Session> findLiveInSeriesFrom(java.util.UUID seriesId, Instant from);
+
     Optional<Session> findById(SessionId id);
 
     /** Sessions starting in {@code [from, to)}, ordered by start time. */

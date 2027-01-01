@@ -65,7 +65,8 @@ public class ListSessionsService {
                                         session.status(),
                                         byId.get(session.activityId()).description(),
                                         names.get(session.instructorId()),
-                                        session.instructions() != null))
+                                        session.instructions() != null,
+                                        session.seriesId()))
                 .toList();
     }
 }
