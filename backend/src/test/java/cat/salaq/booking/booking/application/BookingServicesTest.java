@@ -212,22 +212,25 @@ class BookingServicesTest {
     }
 
     @Test
-    void thePersonWhoMovesUpFromTheWaitingListIsToldAndNobodyElse() {
+    void thePersonWhoMovesUpFromTheWaitingListIsToldAndTheOneWhoCancelledToo() {
         var anas = book.book(sessionId, ana);
         book.book(sessionId, ben);
 
         cancel.cancel(anas.id(), new Requester(ana, false));
 
-        assertThat(told()).containsExactly(notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben));
+        assertThat(told())
+                .containsExactlyInAnyOrder(
+                        notice(BookingNotice.Kind.PROMOTED_FROM_WAITLIST, sessionId, ben),
+                        notice(BookingNotice.Kind.CANCELLED_BY_CLIENT, sessionId, ana));
     }
 
     @Test
-    void aPersonWhoCancelsThemselvesIsNotToldAboutIt() {
+    void aPersonWhoCancelsThemselvesIsToldItWentThrough() {
         var anas = book.book(sessionId, ana);
 
         cancel.cancel(anas.id(), new Requester(ana, false));
 
-        assertThat(told()).isEmpty();
+        assertThat(told()).containsExactly(notice(BookingNotice.Kind.CANCELLED_BY_CLIENT, sessionId, ana));
     }
 
     @Test

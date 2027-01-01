@@ -1,5 +1,5 @@
 <header class="app-header">
-  <a class="app-header__brand" href="/">{{ i18n.t('appTitle') }}</a>
+  <a class="app-header__brand" routerLink="/">{{ i18n.t('appTitle') }}</a>
   <nav class="app-header__nav" [attr.aria-label]="i18n.t('account')">
     @if (auth.user(); as user) {
       @if (auth.isStaff()) {

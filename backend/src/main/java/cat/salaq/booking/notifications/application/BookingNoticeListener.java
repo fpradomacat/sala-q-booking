@@ -51,7 +51,7 @@ class BookingNoticeListener {
                 NoticeMessages.compose(
                         notice.kind(),
                         person.get().email(),
-                        person.get().displayName(),
+                        person.get().firstName(),
                         session.get().activityName(),
                         session.get().startsAt(),
                         session.get().instructions()));

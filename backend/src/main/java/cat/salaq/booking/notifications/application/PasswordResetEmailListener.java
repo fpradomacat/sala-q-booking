@@ -36,6 +36,6 @@ class PasswordResetEmailListener {
 
     void send(PasswordResetRequested request) {
         var link = publicUrl + "/reset-password?token=" + request.token();
-        gateway.send(NoticeMessages.passwordReset(request.email(), request.displayName(), link));
+        gateway.send(NoticeMessages.passwordReset(request.email(), request.firstName(), link));
     }
 }

@@ -36,7 +36,7 @@ public class EmailVerificationService {
         var now = clock.instant();
         tokens.save(hash(token), user.id(), now, now.plus(VALID_FOR));
         events.publishEvent(
-                new EmailVerificationRequested(user.id().value(), user.email().value(), user.displayName(), token));
+                new EmailVerificationRequested(user.id().value(), user.email().value(), user.firstName(), token));
     }
 
     /** @throws InvalidVerificationTokenException when the link is unknown, used or expired */

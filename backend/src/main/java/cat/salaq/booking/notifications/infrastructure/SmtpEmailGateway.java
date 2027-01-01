@@ -4,8 +4,10 @@ import cat.salaq.booking.notifications.application.Email;
 import cat.salaq.booking.notifications.application.EmailGateway;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.mail.SimpleMailMessage;
+import jakarta.mail.MessagingException;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 /** Sends through the SMTP server configured with {@code spring.mail.*}. */
@@ -23,11 +25,20 @@ class SmtpEmailGateway implements EmailGateway {
 
     @Override
     public void send(Email email) {
-        var message = new SimpleMailMessage();
-        message.setFrom(from);
-        message.setTo(email.to());
-        message.setSubject(email.subject());
-        message.setText(email.body());
+        var message = sender.createMimeMessage();
+        try {
+            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(from);
+            helper.setTo(email.to());
+            helper.setSubject(email.subject());
+            if (email.html() == null) {
+                helper.setText(email.body(), false);
+            } else {
+                helper.setText(email.body(), email.html()); // plain text first, HTML as the preferred part
+            }
+        } catch (MessagingException failure) {
+            throw new MailPreparationException("Could not build the e-mail", failure);
+        }
         sender.send(message);
     }
 }

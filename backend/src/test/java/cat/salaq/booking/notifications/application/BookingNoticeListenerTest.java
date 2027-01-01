@@ -37,7 +37,7 @@ class BookingNoticeListenerTest {
 
                 @Override
                 public List<UserSummary> summaries(Collection<UUID> ids) {
-                    return ids.contains(ANA) ? List.of(new UserSummary(ANA, "Ana", "ana@example.com")) : List.of();
+                    return ids.contains(ANA) ? List.of(new UserSummary(ANA, "Ana Garcia", "ana@example.com")) : List.of();
                 }
             };
     private final SessionLookup sessions =
@@ -52,7 +52,7 @@ class BookingNoticeListenerTest {
         var email = sent.get(0);
         assertThat(email.to()).isEqualTo("ana@example.com");
         assertThat(email.subject()).contains("Plaça confirmada").contains("Plaza confirmada").contains("Vinyasa Yoga");
-        assertThat(email.body()).contains("Hola Ana").contains("18:30").contains("ja tens la reserva confirmada").contains("ya tienes la reserva confirmada");
+        assertThat(email.body()).contains("Hola Ana,").doesNotContain("Garcia").contains("18:30").contains("ja tens la reserva confirmada").contains("ya tienes la reserva confirmada");
     }
 
     @Test
