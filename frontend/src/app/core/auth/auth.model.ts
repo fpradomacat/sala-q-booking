@@ -12,6 +12,8 @@ export interface UserProfile {
   readonly role: Role;
   /** False until the person follows the link in the e-mail; they cannot book before. */
   readonly emailVerified: boolean;
+  /** Changes whenever the profile photo is replaced; absent when there is none. */
+  readonly photoVersion?: number | null;
 }
 
 export interface TokenResponse {

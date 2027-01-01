@@ -10,9 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class CurrentUserService {
 
     private final UserRepository users;
+    private final UserPhotos photos;
 
-    public CurrentUserService(UserRepository users) {
+    public CurrentUserService(UserRepository users, UserPhotos photos) {
         this.users = users;
+        this.photos = photos;
     }
 
     public UserProfile profileOf(UserId id) {
@@ -27,7 +29,8 @@ public class CurrentUserService {
                                         user.displayName(),
                                         user.phone(),
                                         user.role(),
-                                        user.emailVerified()))
+                                        user.emailVerified(),
+                                        photos.versions(java.util.List.of(user.id().value())).get(user.id().value())))
                 .orElseThrow(() -> new NotFoundException("User not found"));
     }
 }

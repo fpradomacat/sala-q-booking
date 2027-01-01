@@ -1,3 +1,4 @@
+import { Avatar } from '../../shared/avatar/avatar';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -14,7 +15,7 @@ import { SALA_TIME_ZONE } from '../../core/time/sala-time';
 /** One class in full: when, who leads it, what it is, how many places are left, and booking. */
 @Component({
   selector: 'app-session-detail',
-  imports: [RouterLink],
+  imports: [Avatar, RouterLink],
   templateUrl: './session-detail.html',
   styleUrl: './session-detail.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

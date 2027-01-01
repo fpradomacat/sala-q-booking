@@ -14,6 +14,42 @@ final class IdentityFakes {
 
     private IdentityFakes() {}
 
+    /** Puts a user with this role in the store and returns their id. */
+    static cat.salaq.booking.identity.domain.UserId addUser(Users users, String email, cat.salaq.booking.identity.domain.Role role) {
+        var clock = java.time.Clock.fixed(java.time.Instant.parse("2027-01-01T10:00:00Z"), java.time.ZoneOffset.UTC);
+        var id =
+                new RegisterUserService(users, new Hasher(), clock, verification(users, clock))
+                        .register(new RegisterUserCommand(email, "Pat", "Test", "600123123", "a-long-enough-password", true));
+        users.save(users.stored.get(id).withRole(role));
+        return id;
+    }
+
+    static class Photos implements UserPhotos {
+        final java.util.Map<java.util.UUID, Stored> stored = new java.util.HashMap<>();
+
+        @Override
+        public void save(UserId userId, byte[] bytes, String contentType, java.time.Instant now) {
+            stored.put(userId.value(), new Stored(bytes, contentType, now.toEpochMilli()));
+        }
+
+        @Override
+        public java.util.Optional<Stored> find(UserId userId) {
+            return java.util.Optional.ofNullable(stored.get(userId.value()));
+        }
+
+        @Override
+        public void delete(UserId userId) {
+            stored.remove(userId.value());
+        }
+
+        @Override
+        public java.util.Map<java.util.UUID, Long> versions(java.util.Collection<java.util.UUID> userIds) {
+            var result = new java.util.HashMap<java.util.UUID, Long>();
+            userIds.stream().filter(stored::containsKey).forEach(id -> result.put(id, stored.get(id).version()));
+            return result;
+        }
+    }
+
     static class Users implements UserRepository {
         final Map<UserId, User> stored = new HashMap<>();
 

@@ -73,7 +73,7 @@ class LoginAndAdminServicesTest {
 
     @Test
     void currentUserSeesTheirProfileWithoutTheHash() {
-        var profile = new CurrentUserService(users).profileOf(anaId);
+        var profile = new CurrentUserService(users, new IdentityFakes.Photos()).profileOf(anaId);
 
         assertThat(profile.email()).isEqualTo("ana@example.com");
         assertThat(profile.role()).isEqualTo(Role.CLIENT);
@@ -82,7 +82,7 @@ class LoginAndAdminServicesTest {
 
     @Test
     void currentUserFailsWhenTheAccountNoLongerExists() {
-        var service = new CurrentUserService(users);
+        var service = new CurrentUserService(users, new IdentityFakes.Photos());
 
         assertThatThrownBy(() -> service.profileOf(new UserId(UUID.randomUUID())))
                 .isInstanceOf(NotFoundException.class);

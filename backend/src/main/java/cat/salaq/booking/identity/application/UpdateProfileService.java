@@ -9,9 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class UpdateProfileService {
 
     private final UserRepository users;
+    private final UserPhotos photos;
 
-    public UpdateProfileService(UserRepository users) {
+    public UpdateProfileService(UserRepository users, UserPhotos photos) {
         this.users = users;
+        this.photos = photos;
     }
 
     @Transactional
@@ -27,6 +29,7 @@ public class UpdateProfileService {
                 updated.displayName(),
                 updated.phone(),
                 updated.role(),
-                updated.emailVerified());
+                updated.emailVerified(),
+                photos.versions(java.util.List.of(updated.id().value())).get(updated.id().value()));
     }
 }

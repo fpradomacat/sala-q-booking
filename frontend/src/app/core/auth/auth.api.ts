@@ -24,6 +24,17 @@ export class AuthApi {
     return this.http.put<UserProfile>('/api/me', details);
   }
 
+  /** Sends a JPEG or PNG; the server crops it square and shrinks it. */
+  uploadPhoto(file: File): Observable<UserProfile> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.put<UserProfile>('/api/me/photo', body);
+  }
+
+  removePhoto(): Observable<void> {
+    return this.http.delete<void>('/api/me/photo');
+  }
+
   forgotPassword(email: string): Observable<void> {
     return this.http.post<void>('/api/auth/forgot-password', { email });
   }

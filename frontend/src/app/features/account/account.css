@@ -23,16 +23,17 @@
 }
 
 .profile__avatar {
-  display: grid;
-  flex: none;
-  width: 3.5rem;
-  height: 3.5rem;
-  place-items: center;
-  border: 2px solid var(--color-cream);
-  border-radius: 50%;
+  --avatar-size: 3.5rem;
   font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .profile__role {

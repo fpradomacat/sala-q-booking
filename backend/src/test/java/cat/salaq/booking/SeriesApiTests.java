@@ -139,7 +139,7 @@ class SeriesApiTests {
 
         assertThat(countOf(activity, start.minusSeconds(60), start.plus(Duration.ofDays(29)))).isEqualTo(3);
 
-        var rejected = send(HttpMethod.POST, "/api/admin/sessions", body(activity, coach, start.plus(Duration.ofDays(7)), WEEKLY_3))
+        var rejected = send(HttpMethod.POST, "/api/admin/sessions", body(activity, coach, start, WEEKLY_3))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.conflicts").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();

@@ -16,18 +16,21 @@ import org.springframework.transaction.annotation.Transactional;
 class UserDirectoryService implements UserDirectory {
 
     private final UserRepository users;
+    private final UserPhotos photos;
 
-    UserDirectoryService(UserRepository users) {
+    UserDirectoryService(UserRepository users, UserPhotos photos) {
         this.users = users;
+        this.photos = photos;
     }
 
     @Override
     public List<UserSummary> summaries(Collection<UUID> userIds) {
+        var versions = photos.versions(userIds);
         return userIds.stream()
                 .distinct()
                 .map(id -> users.findById(new UserId(id)))
                 .flatMap(Optional::stream)
-                .map(user -> new UserSummary(user.id().value(), user.displayName(), user.email().value()))
+                .map(user -> new UserSummary(user.id().value(), user.displayName(), user.email().value(), versions.get(user.id().value())))
                 .toList();
     }
 

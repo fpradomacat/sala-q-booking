@@ -1,7 +1,13 @@
 @if (auth.user(); as user) {
   <section class="profile">
     <header class="profile__header">
-      <span class="profile__avatar" aria-hidden="true">{{ initials() }}</span>
+      <app-avatar
+        class="profile__avatar"
+        [userId]="user.id"
+        [version]="user.photoVersion"
+        [name]="user.displayName"
+        [restricted]="true"
+      />
       <div>
         <h1>{{ i18n.t('profileHello', { name: user.firstName }) }}</h1>
         <p class="profile__role">{{ i18n.t(roleKey()) }}</p>
@@ -24,6 +30,33 @@
         </div>
       }
     </dl>
+
+    <div class="profile__photo">
+      <h2>{{ i18n.t('photoTitle') }}</h2>
+      <p class="hint">{{ i18n.t('photoHint') }}</p>
+      @if (photoError(); as key) {
+        <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+      }
+      <input
+        #picker
+        id="photo-file"
+        class="visually-hidden"
+        type="file"
+        accept="image/jpeg,image/png"
+        [attr.aria-label]="i18n.t('photoChange')"
+        (change)="choosePhoto(picker)"
+      />
+      <div class="form-actions">
+        <button type="button" (click)="picker.click()" [disabled]="uploading()">
+          {{ uploading() ? i18n.t('sending') : i18n.t('photoChange') }}
+        </button>
+        @if (user.photoVersion) {
+          <button type="button" (click)="removePhoto()" [disabled]="uploading()">
+            {{ i18n.t('photoRemove') }}
+          </button>
+        }
+      </div>
+    </div>
 
     <nav class="profile__links" [attr.aria-label]="i18n.t('profileLinks')">
       <a routerLink="/bookings">{{ i18n.t('myBookings') }}</a>

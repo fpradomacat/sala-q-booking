@@ -31,8 +31,10 @@ class JpaSessionRepository implements SessionRepository {
     public void saveAll(java.util.Collection<Session> sessions) {
         try {
             jpa.saveAllAndFlush(sessions.stream().map(JpaSessionRepository::toEntity).toList());
-        } catch (org.springframework.dao.DataIntegrityViolationException clash) {
-            // Another request took the room or the instructor between our check and the insert.
+        } catch (org.springframework.dao.DataIntegrityViolationException
+                | org.springframework.dao.ConcurrencyFailureException clash) {
+            // Another request took the room or the instructor between our check and the insert
+            // (or PostgreSQL broke a deadlock between two racing requests by aborting this one).
             throw new cat.salaq.booking.scheduling.application.SchedulingConflictException(List.of());
         }
     }
