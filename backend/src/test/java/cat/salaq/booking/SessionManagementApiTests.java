@@ -99,7 +99,7 @@ class SessionManagementApiTests {
         var email = "person-" + UUID.randomUUID() + "@example.com";
         var body =
                 mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"email\":\"%s\",\"displayName\":\"Person Name\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
+                                .content("{\"email\":\"%s\",\"firstName\":\"Person\",\"lastName\":\"Name\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         var id = find(ID, body);
         jdbc.update("update app_user set email_verified = true where email = ?", email);

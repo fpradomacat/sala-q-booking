@@ -27,13 +27,13 @@ public class CreateUserByAdminService {
     }
 
     @Transactional
-    public UserId create(String rawEmail, String displayName, String phone, String password, Role role) {
+    public UserId create(String rawEmail, String firstName, String lastName, String phone, String password, Role role) {
         var email = new Email(rawEmail);
         PasswordPolicy.check(password);
         if (users.existsByEmail(email)) {
             throw new EmailAlreadyRegisteredException();
         }
-        var user = User.createdByAdmin(email, displayName, phone, hasher.hash(password), role, clock.instant());
+        var user = User.createdByAdmin(email, firstName, lastName, phone, hasher.hash(password), role, clock.instant());
         users.save(user);
         return user.id();
     }

@@ -26,7 +26,7 @@ public class ListUsersService {
     public List<UserProfile> list(Role roleFilter, String text, int limit) {
         int capped = Math.max(1, Math.min(limit, MAX_RESULTS));
         return users.search(text, roleFilter, capped).stream()
-                .map(user -> new UserProfile(user.id().value(), user.email().value(), user.displayName(), user.phone(), user.role(), user.emailVerified()))
+                .map(user -> new UserProfile(user.id().value(), user.email().value(), user.firstName(), user.lastName(), user.displayName(), user.phone(), user.role(), user.emailVerified()))
                 .toList();
     }
 }

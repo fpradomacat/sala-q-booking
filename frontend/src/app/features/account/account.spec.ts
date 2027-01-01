@@ -18,6 +18,8 @@ describe('Account', () => {
     TestBed.inject(AuthService).user.set({
       id: 'u1',
       email: 'ana@example.com',
+      firstName: 'Ana',
+      lastName: 'Vidal',
       displayName: 'Ana Vidal',
       phone: '600 000 000',
       emailVerified: true,

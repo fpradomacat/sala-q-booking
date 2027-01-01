@@ -65,6 +65,8 @@ describe('SessionManagement', () => {
     TestBed.inject(AuthService).user.set({
       id: 'i1',
       email: 'me@example.com',
+      firstName: 'Me',
+      lastName: 'Test',
       displayName: 'Me',
       phone: null,
       emailVerified: true,
@@ -282,6 +284,8 @@ describe('SessionManagement', () => {
     TestBed.inject(AuthService).user.set({
       id: 'x',
       email: 'x@x.cc',
+      firstName: 'X',
+      lastName: 'Test',
       displayName: 'X',
       phone: null,
       emailVerified: true,

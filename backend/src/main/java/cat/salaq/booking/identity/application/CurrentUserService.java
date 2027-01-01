@@ -22,6 +22,8 @@ public class CurrentUserService {
                                 new UserProfile(
                                         user.id().value(),
                                         user.email().value(),
+                                        user.firstName(),
+                                        user.lastName(),
                                         user.displayName(),
                                         user.phone(),
                                         user.role(),

@@ -27,6 +27,8 @@ describe('adminGuard', () => {
     TestBed.inject(AuthService).user.set({
       id: 'u',
       email: 'a@b.cc',
+      firstName: 'A',
+      lastName: 'Test',
       displayName: 'A',
       phone: null,
       emailVerified: true,

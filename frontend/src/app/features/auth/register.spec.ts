@@ -22,14 +22,22 @@ describe('Register', () => {
 
   function fill(
     root: HTMLElement,
-    values: { name?: string; email?: string; phone?: string; password?: string; consent?: boolean },
+    values: {
+      first?: string;
+      last?: string;
+      email?: string;
+      phone?: string;
+      password?: string;
+      consent?: boolean;
+    },
   ): void {
     const type = (selector: string, value: string) => {
       const input = root.querySelector<HTMLInputElement>(selector)!;
       input.value = value;
       input.dispatchEvent(new Event('input'));
     };
-    type('#reg-name', values.name ?? 'Ana García');
+    type('#reg-first', values.first ?? 'Ana');
+    type('#reg-last', values.last ?? 'García');
     type('#reg-email', values.email ?? 'ana@example.com');
     type('#reg-phone', values.phone ?? '');
     type('#reg-password', values.password ?? 'a-long-enough-pw');
@@ -65,6 +73,13 @@ describe('Register', () => {
     http.expectNone('/api/auth/register');
   });
 
+  it('does not send the form without a last name', () => {
+    const { root } = setup();
+    fill(root, { last: '' });
+    submit(root);
+    http.expectNone('/api/auth/register');
+  });
+
   it('registers, signs in and goes home; a blank phone is not sent', () => {
     const { root, navigate } = setup();
     fill(root, {});
@@ -73,7 +88,8 @@ describe('Register', () => {
     const request = http.expectOne('/api/auth/register');
     expect(request.request.body).toEqual({
       email: 'ana@example.com',
-      displayName: 'Ana García',
+      firstName: 'Ana',
+      lastName: 'García',
       password: 'a-long-enough-pw',
       acceptsPrivacyPolicy: true,
     });
@@ -84,6 +100,8 @@ describe('Register', () => {
     http.expectOne('/api/me').flush({
       id: 'u1',
       email: 'ana@example.com',
+      firstName: 'Ana',
+      lastName: 'García',
       displayName: 'Ana García',
       phone: null,
       emailVerified: true,

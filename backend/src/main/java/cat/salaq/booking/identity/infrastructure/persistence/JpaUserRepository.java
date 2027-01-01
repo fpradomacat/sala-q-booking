@@ -65,7 +65,8 @@ class JpaUserRepository implements UserRepository {
         return new UserEntity(
                 user.id().value(),
                 user.email().value(),
-                user.displayName(),
+                user.firstName(),
+                user.lastName(),
                 user.phone(),
                 user.passwordHash(),
                 user.role(),
@@ -83,7 +84,8 @@ class JpaUserRepository implements UserRepository {
         return new User(
                 new UserId(e.getId()),
                 new Email(e.getEmail()),
-                e.getDisplayName(),
+                e.getFirstName(),
+                e.getLastName(),
                 e.getPhone(),
                 e.getPasswordHash(),
                 e.getRole(),

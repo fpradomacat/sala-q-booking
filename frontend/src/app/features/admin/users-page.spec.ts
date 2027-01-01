@@ -9,6 +9,8 @@ import { UsersPage } from './users-page';
 const person = (n: number, role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN' = 'CLIENT') => ({
   id: `u${n}`,
   email: `p${n}@example.com`,
+  firstName: 'Person',
+  lastName: `${n}`,
   displayName: `Person ${n}`,
   phone: null,
   emailVerified: true,
@@ -107,7 +109,8 @@ describe('UsersPage', () => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
     };
-    fill('#new-name', 'Nou');
+    fill('#new-first', 'Nou');
+    fill('#new-last', 'Test');
     fill('#new-email', 'nou@example.com');
     fill('#new-password', 'a-long-password');
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -116,7 +119,8 @@ describe('UsersPage', () => {
     expect(post.request.method).toBe('POST');
     expect(post.request.body).toEqual({
       email: 'nou@example.com',
-      displayName: 'Nou',
+      firstName: 'Nou',
+      lastName: 'Test',
       password: 'a-long-password',
       role: 'CLIENT',
     });

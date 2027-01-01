@@ -8,7 +8,8 @@ package cat.salaq.booking.identity.application;
  */
 public record RegisterUserCommand(
         String email,
-        String displayName,
+        String firstName,
+        String lastName,
         String phone,
         String password,
         boolean acceptsPrivacyPolicy) {}

@@ -48,7 +48,8 @@ class DemoUsersSeeder implements ApplicationRunner {
                 new User(
                         DEMO_INSTRUCTOR,
                         new Email("instructor@sala-q.local"),
-                        "Instructor demo",
+                        "Instructor",
+                        "Demo",
                         null,
                         hasher.hash(UUID.randomUUID() + "-" + UUID.randomUUID()),
                         Role.INSTRUCTOR,

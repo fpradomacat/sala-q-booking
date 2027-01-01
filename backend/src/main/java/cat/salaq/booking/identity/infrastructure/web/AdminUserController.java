@@ -35,7 +35,8 @@ class AdminUserController {
 
     record CreateUserRequest(
             @NotBlank @Email @Size(max = 254) String email,
-            @NotBlank @Size(max = 100) String displayName,
+            @NotBlank @Size(max = 100) String firstName,
+            @NotBlank @Size(max = 100) String lastName,
             @Size(max = 30) String phone,
             @NotBlank @Size(max = 200) String password,
             @NotNull Role role) {}
@@ -65,7 +66,7 @@ class AdminUserController {
     @ResponseStatus(HttpStatus.CREATED)
     IdResponse create(@Valid @RequestBody CreateUserRequest request) {
         return new IdResponse(
-                createUser.create(request.email(), request.displayName(), request.phone(), request.password(), request.role()).value());
+                createUser.create(request.email(), request.firstName(), request.lastName(), request.phone(), request.password(), request.role()).value());
     }
 
     @PutMapping("/{id}/role")

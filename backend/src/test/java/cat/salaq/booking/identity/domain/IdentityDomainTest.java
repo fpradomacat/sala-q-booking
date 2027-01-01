@@ -57,10 +57,10 @@ class IdentityDomainTest {
     @Test
     void selfRegistrationAlwaysCreatesAClientWithConsent() {
         var user =
-                User.register(new Email("ana@example.com"), " Ana ", "  ", "{hash}", CONSENT, NOW);
+                User.register(new Email("ana@example.com"), " Ana ", "Test", "  ", "{hash}", CONSENT, NOW);
 
         assertThat(user.role()).isEqualTo(Role.CLIENT);
-        assertThat(user.displayName()).isEqualTo("Ana");
+        assertThat(user.displayName()).isEqualTo("Ana Test");
         assertThat(user.phone()).isNull();
         assertThat(user.consent()).isEqualTo(CONSENT);
         assertThat(user.createdAt()).isEqualTo(NOW);
@@ -69,7 +69,7 @@ class IdentityDomainTest {
     @Test
     void selfRegistrationWithoutConsentIsRejected() {
         assertThatThrownBy(
-                        () -> User.register(new Email("ana@example.com"), "Ana", null, "{hash}", null, NOW))
+                        () -> User.register(new Email("ana@example.com"), "Ana", "Test", null, "{hash}", null, NOW))
                 .isInstanceOf(NullPointerException.class);
     }
 
@@ -78,13 +78,13 @@ class IdentityDomainTest {
         assertThatThrownBy(
                         () ->
                                 User.register(
-                                        new Email("ana@example.com"), "   ", null, "{hash}", CONSENT, NOW))
+                                        new Email("ana@example.com"), "   ", "Test", null, "{hash}", CONSENT, NOW))
                 .isInstanceOf(RuleViolationException.class);
     }
 
     @Test
     void adminAccountsAreCreatedWithoutConsent() {
-        var admin = User.admin(new Email("admin@example.com"), "Admin", "{hash}", NOW);
+        var admin = User.admin(new Email("admin@example.com"), "Admin", "Test", "{hash}", NOW);
 
         assertThat(admin.role()).isEqualTo(Role.ADMIN);
         assertThat(admin.consent()).isNull();
@@ -93,5 +93,24 @@ class IdentityDomainTest {
     @Test
     void consentNeedsAPolicyVersion() {
         assertThatThrownBy(() -> new Consent(" ", NOW)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void aNewAccountNeedsALastNameAndShowsFirstThenLast() {
+        var email = new Email("ana@example.com");
+        for (var missing : new String[] {null, "", "  "}) {
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> User.register(email, "Ana", missing, null, "{hash}", CONSENT, NOW))
+                    .isInstanceOf(RuleViolationException.class);
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> User.createdByAdmin(email, "Ana", missing, null, "{hash}", Role.CLIENT, NOW))
+                    .isInstanceOf(RuleViolationException.class);
+        }
+
+        var user = User.register(email, " Ana ", " García López ", null, "{hash}", CONSENT, NOW);
+
+        assertThat(user.firstName()).isEqualTo("Ana");
+        assertThat(user.lastName()).isEqualTo("García López");
+        assertThat(user.displayName()).isEqualTo("Ana García López");
     }
 }

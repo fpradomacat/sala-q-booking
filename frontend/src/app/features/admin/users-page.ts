@@ -62,7 +62,8 @@ export class UsersPage {
   protected readonly createError = signal<TranslationKey | null>(null);
   protected readonly newForm = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
-    displayName: ['', [Validators.required, Validators.maxLength(100)]],
+    firstName: ['', [Validators.required, Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, Validators.maxLength(100)]],
     phone: [''],
     password: ['', [Validators.required, Validators.minLength(10)]],
     role: ['CLIENT' as Role, Validators.required],

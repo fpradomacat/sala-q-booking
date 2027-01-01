@@ -28,7 +28,7 @@ class PasswordResetServiceTest {
     @BeforeEach
     void setUp() {
         ana = new RegisterUserService(users, hasher, clock, IdentityFakes.verification(users, clock))
-                .register(new RegisterUserCommand("ana@example.com", "Ana", null, PASSWORD, true));
+                .register(new RegisterUserCommand("ana@example.com", "Ana", "Test", null, PASSWORD, true));
         service = newService();
     }
 

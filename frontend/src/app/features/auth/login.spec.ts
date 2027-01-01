@@ -68,6 +68,8 @@ describe('Login', () => {
     http.expectOne('/api/me').flush({
       id: 'u',
       email: 'ana@example.com',
+      firstName: 'Ana',
+      lastName: 'Test',
       displayName: 'Ana',
       phone: null,
       emailVerified: true,

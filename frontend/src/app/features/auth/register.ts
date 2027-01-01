@@ -29,7 +29,8 @@ export class Register {
       '',
       [Validators.required, Validators.pattern(EMAIL_PATTERN), Validators.maxLength(254)],
     ],
-    displayName: ['', [Validators.required, Validators.maxLength(100)]],
+    firstName: ['', [Validators.required, Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, Validators.maxLength(100)]],
     phone: ['', [Validators.maxLength(30)]],
     password: [
       '',
