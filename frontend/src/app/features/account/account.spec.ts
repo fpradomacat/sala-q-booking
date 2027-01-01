@@ -18,6 +18,7 @@ describe('Account', () => {
       email: 'ana@example.com',
       displayName: 'Ana Vidal',
       phone: '600 000 000',
+      emailVerified: true,
       role,
     });
     const fixture = TestBed.createComponent(Account);

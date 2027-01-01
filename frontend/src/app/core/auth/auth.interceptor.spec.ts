@@ -35,9 +35,14 @@ describe('authInterceptor', () => {
     http
       .expectOne('/api/auth/login')
       .flush({ accessToken: 'secret-token', tokenType: 'Bearer', expiresInSeconds: 1800 });
-    http
-      .expectOne('/api/me')
-      .flush({ id: 'u', email: 'a@b.cc', displayName: 'A', phone: null, role: 'CLIENT' });
+    http.expectOne('/api/me').flush({
+      id: 'u',
+      email: 'a@b.cc',
+      displayName: 'A',
+      phone: null,
+      role: 'CLIENT',
+      emailVerified: true,
+    });
   }
 
   it('sends no credentials when signed out', () => {

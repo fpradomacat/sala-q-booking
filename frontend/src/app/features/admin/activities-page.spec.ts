@@ -29,6 +29,7 @@ describe('ActivitiesPage', () => {
       email: 'boss@example.com',
       displayName: 'Boss',
       phone: null,
+      emailVerified: true,
       role: 'ADMIN',
     });
     http = TestBed.inject(HttpTestingController);

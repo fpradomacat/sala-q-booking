@@ -11,6 +11,7 @@ const person = (n: number, role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN' = 'CLIENT') =
   email: `p${n}@example.com`,
   displayName: `Person ${n}`,
   phone: null,
+  emailVerified: true,
   role,
 });
 
@@ -93,5 +94,54 @@ describe('UsersPage', () => {
     fixture.detectChanges();
 
     expect(root.textContent).toContain('Rol actualitzat');
+  });
+
+  it('creates an account for somebody, verified from the start, and refreshes the list', async () => {
+    const { fixture, root } = await setup();
+    Array.from(root.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Nova persona'))!
+      .click();
+    fixture.detectChanges();
+    const fill = (id: string, value: string) => {
+      const input = root.querySelector<HTMLInputElement>(id)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    fill('#new-name', 'Nou');
+    fill('#new-email', 'nou@example.com');
+    fill('#new-password', 'a-long-password');
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    const post = http.expectOne('/api/admin/users');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({
+      email: 'nou@example.com',
+      displayName: 'Nou',
+      password: 'a-long-password',
+      role: 'CLIENT',
+    });
+    post.flush({ id: 'u9' }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+    TestBed.tick();
+    await wait();
+    http.expectOne((r) => r.url === '/api/admin/users' && r.method === 'GET').flush([person(9)]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(root.textContent).toContain('Persona creada');
+  });
+
+  it('does not send a password that is too short', async () => {
+    const { fixture, root } = await setup();
+    Array.from(root.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Nova persona'))!
+      .click();
+    fixture.detectChanges();
+    const input = root.querySelector<HTMLInputElement>('#new-password')!;
+    input.value = 'short';
+    input.dispatchEvent(new Event('input'));
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    http.expectNone('/api/admin/users');
   });
 });

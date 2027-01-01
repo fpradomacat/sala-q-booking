@@ -46,7 +46,9 @@ export class Login {
         this.error.set(
           failure instanceof HttpErrorResponse && failure.status === 401
             ? 'errorInvalidCredentials'
-            : 'errorGeneric',
+            : failure instanceof HttpErrorResponse && failure.status === 429
+              ? 'errorTooManyAttempts'
+              : 'errorGeneric',
         );
       },
     });

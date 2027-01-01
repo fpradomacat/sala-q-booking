@@ -36,6 +36,7 @@ services:
       # By default mail goes to Mailpit, which catches it instead of sending it (read it at
       # http://localhost:8025): nothing reaches a real inbox. To send real e-mail, put the SMTP
       # settings in a .env file next to this one (see .env.example).
+      PUBLIC_URL: http://localhost:8081
       MAIL_ENABLED: "true"
       MAIL_HOST: ${MAIL_HOST:-mailpit}
       MAIL_PORT: ${MAIL_PORT:-1025}

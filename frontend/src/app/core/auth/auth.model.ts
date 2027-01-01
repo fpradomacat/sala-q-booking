@@ -7,6 +7,8 @@ export interface UserProfile {
   readonly displayName: string;
   readonly phone: string | null;
   readonly role: Role;
+  /** False until the person follows the link in the e-mail; they cannot book before. */
+  readonly emailVerified: boolean;
 }
 
 export interface TokenResponse {

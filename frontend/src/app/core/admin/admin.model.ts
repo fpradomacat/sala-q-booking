@@ -28,3 +28,13 @@ export interface NewSession {
   /** Leave out to use the activity's default. */
   readonly capacity?: number;
 }
+
+/** An account an administrator creates: verified from the start. */
+export interface NewUser {
+  readonly email: string;
+  readonly displayName: string;
+  readonly phone?: string;
+  /** The initial password; the administrator hands it to the person. */
+  readonly password: string;
+  readonly role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN';
+}

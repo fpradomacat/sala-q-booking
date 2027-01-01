@@ -88,6 +88,10 @@ again. Never commit `.env`.
 
 ## 5. Before real clients use it
 
+- Set `PUBLIC_URL` on Render to your Netlify address: it is the base of the link in the
+  confirmation e-mail. Without working e-mail (step 4) nobody but admin-created accounts can
+  book, because new clients must confirm their address first.
+
 - [ ] Complete and review the privacy policy text (`/privacy` is a draft).
 - [ ] Change the admin password you used for the first deploy if it was ever shared.
 - [ ] Make sure `JWT_SECRET` is the generated one and the demo profile is off.
@@ -99,5 +103,5 @@ again. Never commit `.env`.
 
 - Sessions are lost on page reload (the token lives only in memory, ADR-0005); people sign
   in again after a reload. Refresh tokens are future work.
-- There is no rate limiting on login yet. Treat the public site as a pilot until it exists.
+- Login is rate limited per e-mail, in memory (ADR-0009).
 - The first request after the backend sleeps can time out in the browser; retrying works.

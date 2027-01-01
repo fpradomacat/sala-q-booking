@@ -39,7 +39,14 @@ describe('BookingService', () => {
   afterEach(() => http.verify());
 
   function signIn(): void {
-    auth.user.set({ id: 'u', email: 'a@b.cc', displayName: 'A', phone: null, role: 'CLIENT' });
+    auth.user.set({
+      id: 'u',
+      email: 'a@b.cc',
+      displayName: 'A',
+      phone: null,
+      role: 'CLIENT',
+      emailVerified: true,
+    });
     TestBed.tick();
   }
 

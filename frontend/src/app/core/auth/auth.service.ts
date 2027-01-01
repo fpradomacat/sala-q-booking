@@ -19,6 +19,14 @@ export class AuthService {
   /** Administrators and instructors run sessions. */
   readonly isStaff = computed(() => this.isAdmin() || this.user()?.role === 'INSTRUCTOR');
 
+  /** Whoever is signed in has confirmed their e-mail (or never needed to). */
+  readonly isVerified = computed(() => this.user()?.emailVerified ?? true);
+
+  /** Reads the profile again, e.g. after following the e-mail link in another tab. */
+  refreshUser(): Observable<UserProfile> {
+    return this.api.me().pipe(tap((user) => this.user.set(user)));
+  }
+
   /** For the HTTP interceptor. */
   accessToken(): string | null {
     return this.token();

@@ -1,0 +1,20 @@
+<section class="auth">
+  <h1>{{ i18n.t('appTitle') }}</h1>
+  @switch (state()) {
+    @case ('working') {
+      <p role="status">{{ i18n.t('verifyWorking') }}</p>
+    }
+    @case ('done') {
+      <p class="auth__hint" role="status">{{ i18n.t('verifyDone') }}</p>
+      <p>
+        <a routerLink="/">{{ i18n.t('backToCalendar') }}</a>
+      </p>
+    }
+    @case ('failed') {
+      <p class="auth__alert" role="alert">{{ i18n.t('verifyFailed') }}</p>
+      <p>
+        <a routerLink="/login">{{ i18n.t('login') }}</a>
+      </p>
+    }
+  }
+</section>

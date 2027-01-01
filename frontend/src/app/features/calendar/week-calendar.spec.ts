@@ -209,6 +209,7 @@ describe('WeekCalendar', () => {
         email: 'ana@example.com',
         displayName: 'Ana',
         phone: null,
+        emailVerified: true,
         role: 'CLIENT',
       });
     }
@@ -319,6 +320,7 @@ describe('WeekCalendar', () => {
         email: 'x@example.com',
         displayName: 'X',
         phone: null,
+        emailVerified: true,
         role,
       });
       fixture.detectChanges();
@@ -339,6 +341,7 @@ describe('WeekCalendar', () => {
         email: 'boss@example.com',
         displayName: 'Boss',
         phone: null,
+        emailVerified: true,
         role: 'ADMIN',
       });
       fixture.detectChanges();

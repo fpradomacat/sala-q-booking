@@ -41,6 +41,7 @@ const PEOPLE = [1, 2, 3, 4].map((n) => ({
   email: `p${n}@example.com`,
   displayName: `Person ${n}`,
   phone: null,
+  emailVerified: true,
   role: 'CLIENT' as const,
 }));
 
@@ -66,6 +67,7 @@ describe('SessionManagement', () => {
       email: 'me@example.com',
       displayName: 'Me',
       phone: null,
+      emailVerified: true,
       role,
     });
     const fixture = TestBed.createComponent(SessionManagement);
@@ -282,6 +284,7 @@ describe('SessionManagement', () => {
       email: 'x@x.cc',
       displayName: 'X',
       phone: null,
+      emailVerified: true,
       role: 'INSTRUCTOR',
     });
     const fixture = TestBed.createComponent(SessionManagement);

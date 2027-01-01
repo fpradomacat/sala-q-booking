@@ -131,7 +131,9 @@ export class WeekCalendar {
         ? 'errorAlreadyBooked'
         : error.status === 422
           ? 'errorSessionClosed'
-          : 'errorGeneric',
+          : error.status === 403
+            ? 'errorEmailNotVerified'
+            : 'errorGeneric',
     );
   }
 

@@ -30,6 +30,7 @@ describe('authGuard', () => {
       email: 'a@b.cc',
       displayName: 'A',
       phone: null,
+      emailVerified: true,
       role: 'CLIENT',
     });
 

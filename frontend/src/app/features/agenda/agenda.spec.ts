@@ -34,6 +34,7 @@ describe('Agenda', () => {
       email: 'a@b.cc',
       displayName: 'Me',
       phone: null,
+      emailVerified: true,
       role,
     });
     const fixture = TestBed.createComponent(Agenda);
