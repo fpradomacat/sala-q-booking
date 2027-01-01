@@ -24,7 +24,8 @@ public class CurrentUserService {
                                         user.email().value(),
                                         user.displayName(),
                                         user.phone(),
-                                        user.role()))
+                                        user.role(),
+                                        user.emailVerified()))
                 .orElseThrow(() -> new NotFoundException("User not found"));
     }
 }

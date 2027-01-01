@@ -81,4 +81,41 @@ final class IdentityFakes {
             return new AccessToken("token-for-" + user.id().value(), Instant.parse("2027-01-10T10:30:00Z"));
         }
     }
+
+    /** In-memory verification tokens. */
+    static class VerificationStore implements VerificationTokens {
+        final java.util.Map<String, Stored> stored = new java.util.HashMap<>();
+
+        @Override
+        public void save(String tokenHash, UserId userId, java.time.Instant createdAt, java.time.Instant expiresAt) {
+            stored.put(tokenHash, new Stored(userId, createdAt, expiresAt));
+        }
+
+        @Override
+        public Optional<Stored> find(String tokenHash) {
+            return Optional.ofNullable(stored.get(tokenHash));
+        }
+
+        @Override
+        public Optional<java.time.Instant> latestCreatedAt(UserId userId) {
+            return stored.values().stream()
+                    .filter(t -> t.userId().equals(userId))
+                    .map(Stored::createdAt)
+                    .max(java.util.Comparator.naturalOrder());
+        }
+
+        @Override
+        public void deleteAllFor(UserId userId) {
+            stored.values().removeIf(t -> t.userId().equals(userId));
+        }
+    }
+
+    /** A verification service whose published events (with the secret token) land in {@code events}. */
+    static EmailVerificationService verification(Users users, java.time.Clock clock, java.util.List<Object> events) {
+        return new EmailVerificationService(new VerificationStore(), users, events::add, clock);
+    }
+
+    static EmailVerificationService verification(Users users, java.time.Clock clock) {
+        return verification(users, clock, new java.util.ArrayList<>());
+    }
 }

@@ -32,6 +32,11 @@ class UserDirectoryService implements UserDirectory {
     }
 
     @Override
+    public boolean isEmailVerified(UUID userId) {
+        return users.findById(new UserId(userId)).map(user -> user.emailVerified()).orElse(false);
+    }
+
+    @Override
     public boolean canLeadSessions(UUID userId) {
         return users.findById(new UserId(userId))
                 .map(user -> user.role() == Role.INSTRUCTOR || user.role() == Role.ADMIN)

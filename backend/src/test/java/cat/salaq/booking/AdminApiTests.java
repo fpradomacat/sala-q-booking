@@ -155,6 +155,7 @@ class AdminApiTests {
             {"POST", "/api/admin/sessions", "{}"},
             {"POST", "/api/admin/sessions/" + anyId + "/cancel", null},
             {"GET", "/api/admin/users", null},
+            {"POST", "/api/admin/users", "{\"email\":\"x@example.com\",\"displayName\":\"X\",\"password\":\"a-long-enough-password\",\"role\":\"CLIENT\"}"},
             {"PUT", "/api/admin/users/" + anyId + "/role", "{\"role\":\"INSTRUCTOR\"}"},
         };
     }

@@ -1,6 +1,7 @@
 package cat.salaq.booking.booking.infrastructure.web;
 
 import cat.salaq.booking.booking.application.ConcurrentBookingUpdateException;
+import cat.salaq.booking.booking.application.EmailNotVerifiedException;
 import cat.salaq.booking.booking.application.ForbiddenException;
 import cat.salaq.booking.booking.application.NotFoundException;
 import cat.salaq.booking.booking.domain.AlreadyBookedException;
@@ -27,6 +28,13 @@ class BookingExceptionHandler {
     @ExceptionHandler(ForbiddenException.class)
     ProblemDetail onForbidden(ForbiddenException e) {
         return problem(HttpStatus.FORBIDDEN, "Forbidden", e.getMessage());
+    }
+
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    ProblemDetail onEmailNotVerified(EmailNotVerifiedException e) {
+        var problem = problem(HttpStatus.FORBIDDEN, "E-mail not verified", e.getMessage());
+        problem.setProperty("code", "EMAIL_NOT_VERIFIED"); // the UI shows a specific message
+        return problem;
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

@@ -54,6 +54,11 @@ class ScheduleSessionServiceTest {
                         publishedEvents::add,
                         new UserDirectory() {
                             @Override
+                            public boolean isEmailVerified(UUID userId) {
+                                return true;
+                            }
+
+                            @Override
                             public boolean canLeadSessions(UUID userId) {
                                 return instructors.contains(userId);
                             }

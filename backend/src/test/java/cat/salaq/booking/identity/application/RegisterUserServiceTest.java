@@ -17,7 +17,8 @@ class RegisterUserServiceTest {
 
     private final IdentityFakes.Users users = new IdentityFakes.Users();
     private final RegisterUserService service =
-            new RegisterUserService(users, new IdentityFakes.Hasher(), Clock.fixed(NOW, ZoneOffset.UTC));
+            new RegisterUserService(
+                    users, new IdentityFakes.Hasher(), Clock.fixed(NOW, ZoneOffset.UTC), IdentityFakes.verification(users, Clock.fixed(NOW, ZoneOffset.UTC)));
 
     private static RegisterUserCommand command(String email, String password, boolean consent) {
         return new RegisterUserCommand(email, "Ana García", "600123123", password, consent);

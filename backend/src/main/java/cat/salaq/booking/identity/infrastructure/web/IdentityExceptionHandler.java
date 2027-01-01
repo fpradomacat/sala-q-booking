@@ -2,6 +2,9 @@ package cat.salaq.booking.identity.infrastructure.web;
 
 import cat.salaq.booking.identity.application.EmailAlreadyRegisteredException;
 import cat.salaq.booking.identity.application.InvalidCredentialsException;
+import cat.salaq.booking.identity.application.InvalidVerificationTokenException;
+import cat.salaq.booking.identity.application.TooManyAttemptsException;
+import org.springframework.http.ResponseEntity;
 import cat.salaq.booking.identity.application.NotFoundException;
 import cat.salaq.booking.identity.domain.RuleViolationException;
 import org.springframework.http.HttpStatus;
@@ -27,6 +30,18 @@ class IdentityExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail onInvalidCredentials(InvalidCredentialsException e) {
         return problem(HttpStatus.UNAUTHORIZED, "Invalid credentials", e.getMessage());
+    }
+
+    @ExceptionHandler(InvalidVerificationTokenException.class)
+    ProblemDetail onInvalidToken(InvalidVerificationTokenException e) {
+        return problem(HttpStatus.BAD_REQUEST, "Invalid verification link", e.getMessage());
+    }
+
+    @ExceptionHandler(TooManyAttemptsException.class)
+    ResponseEntity<ProblemDetail> onTooMany(TooManyAttemptsException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.retryAfterSeconds()))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts", e.getMessage()));
     }
 
     @ExceptionHandler(NotFoundException.class)

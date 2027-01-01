@@ -55,6 +55,7 @@ class SessionManagementApiTests {
     }
 
     @Autowired MockMvc mockMvc;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private String adminToken;
     private String roomId;
@@ -101,6 +102,7 @@ class SessionManagementApiTests {
                                 .content("{\"email\":\"%s\",\"displayName\":\"Person Name\",\"password\":\"%s\",\"acceptsPrivacyPolicy\":true}".formatted(email, PASSWORD)))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         var id = find(ID, body);
+        jdbc.update("update app_user set email_verified = true where email = ?", email);
         if (!role.equals("CLIENT")) {
             call(HttpMethod.PUT, "/api/admin/users/" + id + "/role", adminToken, "{\"role\":\"" + role + "\"}")
                     .andExpect(status().isNoContent());

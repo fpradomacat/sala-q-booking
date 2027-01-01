@@ -31,7 +31,7 @@ class RoleManagementServicesTest {
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         new BootstrapAdminService(users, hasher, clock).ensureAdmin("admin@example.com", PASSWORD);
         admin = users.stored.values().iterator().next().id();
-        ana = new RegisterUserService(users, hasher, clock)
+        ana = new RegisterUserService(users, hasher, clock, IdentityFakes.verification(users, clock))
                 .register(new RegisterUserCommand("ana@example.com", "Ana", null, PASSWORD, true));
     }
 
