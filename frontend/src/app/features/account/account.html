@@ -35,6 +35,32 @@
       }
     </nav>
 
+    <form class="profile__password" [formGroup]="detailsForm" (ngSubmit)="saveDetails()" novalidate>
+      <h2>{{ i18n.t('myDetails') }}</h2>
+      @if (detailsError(); as key) {
+        <p class="profile__error" role="alert">{{ i18n.t(key) }}</p>
+      }
+      @if (detailsMessage(); as key) {
+        <p class="profile__ok" role="status">{{ i18n.t(key) }}</p>
+      }
+      <label for="det-first">{{ i18n.t('firstName') }}</label>
+      <input id="det-first" type="text" autocomplete="given-name" formControlName="firstName" />
+      @if (detailsForm.controls.firstName.touched && detailsForm.controls.firstName.invalid) {
+        <span class="profile__error">{{ i18n.t('errorRequired') }}</span>
+      }
+      <label for="det-last">{{ i18n.t('lastName') }}</label>
+      <input id="det-last" type="text" autocomplete="family-name" formControlName="lastName" />
+      @if (detailsForm.controls.lastName.touched && detailsForm.controls.lastName.invalid) {
+        <span class="profile__error">{{ i18n.t('errorRequired') }}</span>
+      }
+      <label for="det-phone">{{ i18n.t('phone') }}</label>
+      <input id="det-phone" type="tel" autocomplete="tel" formControlName="phone" />
+      @if (detailsForm.controls.phone.touched && detailsForm.controls.phone.invalid) {
+        <span class="profile__error">{{ i18n.t('errorRequired') }}</span>
+      }
+      <button type="submit" [disabled]="savingDetails()">{{ i18n.t('saveChanges') }}</button>
+    </form>
+
     <form
       class="profile__password"
       [formGroup]="passwordForm"

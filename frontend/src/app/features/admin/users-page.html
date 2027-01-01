@@ -40,8 +40,11 @@
       </div>
       <div class="row">
         <div class="field">
-          <label for="new-phone">{{ i18n.t('phoneOptional') }}</label>
+          <label for="new-phone">{{ i18n.t('phone') }}</label>
           <input id="new-phone" type="tel" formControlName="phone" />
+          @if (newForm.controls.phone.touched && newForm.controls.phone.invalid) {
+            <span class="error">{{ i18n.t('errorRequired') }}</span>
+          }
         </div>
         <div class="field">
           <label for="new-role">{{ i18n.t('roleLabel') }}</label>

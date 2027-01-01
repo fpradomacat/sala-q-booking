@@ -34,7 +34,7 @@ export interface NewUser {
   readonly email: string;
   readonly firstName: string;
   readonly lastName: string;
-  readonly phone?: string;
+  readonly phone: string;
   /** The initial password; the administrator hands it to the person. */
   readonly password: string;
   readonly role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN';

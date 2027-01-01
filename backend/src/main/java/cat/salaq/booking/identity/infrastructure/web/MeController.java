@@ -2,6 +2,7 @@ package cat.salaq.booking.identity.infrastructure.web;
 
 import cat.salaq.booking.identity.application.ChangePasswordService;
 import cat.salaq.booking.identity.application.CurrentUserService;
+import cat.salaq.booking.identity.application.UpdateProfileService;
 import cat.salaq.booking.identity.application.UserProfile;
 import cat.salaq.booking.identity.domain.UserId;
 import jakarta.validation.Valid;
@@ -25,10 +26,18 @@ class MeController {
 
     record ChangePasswordRequest(@NotBlank String currentPassword, @NotBlank @Size(max = 200) String newPassword) {}
 
+    record UpdateProfileRequest(
+            @NotBlank @Size(max = 100) String firstName,
+            @NotBlank @Size(max = 100) String lastName,
+            @NotBlank @Size(max = 30) String phone) {}
+
     private final CurrentUserService currentUser;
     private final ChangePasswordService changePassword;
+    private final UpdateProfileService updateProfile;
 
-    MeController(CurrentUserService currentUser, ChangePasswordService changePassword) {
+    MeController(
+            CurrentUserService currentUser, ChangePasswordService changePassword, UpdateProfileService updateProfile) {
+        this.updateProfile = updateProfile;
         this.currentUser = currentUser;
         this.changePassword = changePassword;
     }
@@ -36,6 +45,12 @@ class MeController {
     @GetMapping
     UserProfile me(@AuthenticationPrincipal Jwt jwt) {
         return currentUser.profileOf(new UserId(UUID.fromString(jwt.getSubject())));
+    }
+
+    @PutMapping
+    UserProfile update(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody UpdateProfileRequest request) {
+        return updateProfile.update(
+                new UserId(UUID.fromString(jwt.getSubject())), request.firstName(), request.lastName(), request.phone());
     }
 
     @PutMapping("/password")

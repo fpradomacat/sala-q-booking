@@ -37,7 +37,7 @@ class AdminUserController {
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(max = 100) String firstName,
             @NotBlank @Size(max = 100) String lastName,
-            @Size(max = 30) String phone,
+            @NotBlank @Size(max = 30) String phone,
             @NotBlank @Size(max = 200) String password,
             @NotNull Role role) {}
 

@@ -60,7 +60,7 @@ describe('Account', () => {
     };
     fill('#pw-current', 'old-password-123');
     fill('#pw-new', 'new-password-456');
-    root.querySelector('.profile__password')!.dispatchEvent(new Event('submit'));
+    root.querySelectorAll('form')[1].dispatchEvent(new Event('submit'));
 
     const put = http.expectOne('/api/me/password');
     expect(put.request.body).toEqual({
@@ -81,7 +81,54 @@ describe('Account', () => {
     };
     fill('#pw-current', 'x');
     fill('#pw-new', 'short');
-    root.querySelector('.profile__password')!.dispatchEvent(new Event('submit'));
+    root.querySelectorAll('form')[1].dispatchEvent(new Event('submit'));
     http.expectNone('/api/me/password');
+  });
+
+  it('starts the details form with the current data and saves the changes', () => {
+    const root = render('CLIENT');
+    const value = (id: string) => root.querySelector<HTMLInputElement>(id)!.value;
+    expect([value('#det-first'), value('#det-last'), value('#det-phone')]).toEqual([
+      'Ana',
+      'Vidal',
+      '600 000 000',
+    ]);
+
+    const fill = (id: string, text: string) => {
+      const input = root.querySelector<HTMLInputElement>(id)!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    fill('#det-last', ' Vidal Soler ');
+    fill('#det-phone', '611222333');
+    root.querySelectorAll('form')[0].dispatchEvent(new Event('submit'));
+
+    const put = http.expectOne('/api/me');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({
+      firstName: 'Ana',
+      lastName: 'Vidal Soler',
+      phone: '611222333',
+    });
+    put.flush({
+      id: 'u1',
+      email: 'ana@example.com',
+      firstName: 'Ana',
+      lastName: 'Vidal Soler',
+      displayName: 'Ana Vidal Soler',
+      phone: '611222333',
+      emailVerified: true,
+      role: 'CLIENT',
+    });
+    expect(TestBed.inject(AuthService).user()?.displayName).toBe('Ana Vidal Soler');
+  });
+
+  it('does not send the details when the phone is empty', () => {
+    const root = render('CLIENT');
+    const phone = root.querySelector<HTMLInputElement>('#det-phone')!;
+    phone.value = '';
+    phone.dispatchEvent(new Event('input'));
+    root.querySelectorAll('form')[0].dispatchEvent(new Event('submit'));
+    http.expectNone('/api/me');
   });
 });

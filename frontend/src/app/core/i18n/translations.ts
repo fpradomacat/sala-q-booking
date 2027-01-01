@@ -22,7 +22,6 @@ const ca = {
   displayName: 'Nom i cognoms',
   firstName: 'Nom',
   lastName: 'Cognoms',
-  phoneOptional: 'Telèfon (opcional)',
   acceptPrivacy: 'Accepto la política de privacitat',
   noAccountYet: 'Encara no tens compte?',
   alreadyHaveAccount: 'Ja tens compte?',
@@ -200,6 +199,9 @@ const ca = {
   resetDone: 'Contrasenya canviada. Ja pots iniciar la sessió.',
   resetFailed: "L'enllaç no és vàlid o ha caducat. Demana'n un de nou.",
   requestNewLink: 'Demana un enllaç nou',
+  myDetails: 'Les meves dades',
+  saveChanges: 'Desa els canvis',
+  profileSaved: 'Dades desades.',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -230,7 +232,6 @@ const es: Record<TranslationKey, string> = {
   displayName: 'Nombre y apellidos',
   firstName: 'Nombre',
   lastName: 'Apellidos',
-  phoneOptional: 'Teléfono (opcional)',
   acceptPrivacy: 'Acepto la política de privacidad',
   noAccountYet: '¿Aún no tienes cuenta?',
   alreadyHaveAccount: '¿Ya tienes cuenta?',
@@ -407,6 +408,9 @@ const es: Record<TranslationKey, string> = {
   resetDone: 'Contraseña cambiada. Ya puedes iniciar sesión.',
   resetFailed: 'El enlace no es válido o ha caducado. Pide uno nuevo.',
   requestNewLink: 'Pide un enlace nuevo',
+  myDetails: 'Mis datos',
+  saveChanges: 'Guardar cambios',
+  profileSaved: 'Datos guardados.',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

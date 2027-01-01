@@ -8,7 +8,8 @@ import java.util.Objects;
  *
  * @param lastName required for new accounts; may be empty only for people registered before
  *     first and last names were kept apart
- * @param phone optional; may be {@code null}
+ * @param phone required for new accounts and profile edits; {@code null} only for staff
+ *     accounts and people registered before the phone became mandatory
  * @param passwordHash already hashed, never the raw password
  * @param consent null for staff accounts created by the system or an admin
  * @param emailVerified whether the person proved they own the address; accounts made by an
@@ -58,6 +59,20 @@ public record User(
         return lastName.isEmpty() ? firstName : firstName + " " + lastName;
     }
 
+    private static void requirePhone(String phone) {
+        if (phone == null || phone.isBlank()) {
+            throw new RuleViolationException("The phone number is required");
+        }
+    }
+
+    /** The same person with corrected personal details; the last name and phone are required. */
+    public User withDetails(String newFirstName, String newLastName, String newPhone) {
+        requireLastName(newLastName);
+        requirePhone(newPhone);
+        return new User(
+                id, email, newFirstName, newLastName, newPhone, passwordHash, role, consent, createdAt, emailVerified);
+    }
+
     private static void requireLastName(String lastName) {
         if (lastName == null || lastName.isBlank()) {
             throw new RuleViolationException("The last name is required");
@@ -75,6 +90,7 @@ public record User(
             Instant now) {
         Objects.requireNonNull(consent, "consent");
         requireLastName(lastName);
+        requirePhone(phone);
         return new User(
                 UserId.newId(), email, firstName, lastName, phone, passwordHash, Role.CLIENT, consent, now, false);
     }
@@ -103,6 +119,7 @@ public record User(
     public static User createdByAdmin(
             Email email, String firstName, String lastName, String phone, String passwordHash, Role role, Instant now) {
         requireLastName(lastName);
+        requirePhone(phone);
         return new User(UserId.newId(), email, firstName, lastName, phone, passwordHash, role, null, now, true);
     }
 }
