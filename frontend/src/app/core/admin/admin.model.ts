@@ -29,6 +29,24 @@ export interface NewSession {
   readonly capacity?: number;
   /** Special indications, e-mailed to each person whose place is confirmed. */
   readonly instructions?: string;
+  /** Leave out for a single session. */
+  readonly recurrence?: Recurrence;
+}
+
+/** A repeating series ends after `count` sessions or on `until` (a date), never both. */
+export interface Recurrence {
+  readonly type: 'ONCE' | 'WEEKLY' | 'MONTHLY';
+  readonly count?: number;
+  readonly until?: string;
+}
+
+/** What a change to a session of a series applies to. */
+export type SessionScope = 'THIS' | 'THIS_AND_FOLLOWING';
+
+/** One requested date that clashes with a session that already exists. */
+export interface SchedulingConflict {
+  readonly startsAt: string;
+  readonly cause: 'ROOM' | 'INSTRUCTOR';
 }
 
 /** An account an administrator creates: verified from the start. */

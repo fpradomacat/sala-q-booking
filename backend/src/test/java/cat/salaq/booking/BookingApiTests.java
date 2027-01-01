@@ -111,7 +111,7 @@ class BookingApiTests {
     }
 
     private static Instant inDays(int days) {
-        return Instant.now().truncatedTo(ChronoUnit.HOURS).plus(Duration.ofDays(days));
+        return TestSlots.inDays(days);
     }
 
     private String book(String sessionId, Person person, String expectedStatus) throws Exception {

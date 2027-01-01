@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import java.time.Instant;
+import jakarta.validation.constraints.Size;
+import cat.salaq.booking.scheduling.application.SessionScope;
+import cat.salaq.booking.scheduling.application.ChangeSessionInstructionsService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,9 +33,14 @@ class SessionController {
     private final ListSessionsService listSessions;
     private final GetSessionService getSession;
     private final ChangeSessionCapacityService changeCapacity;
+    private final ChangeSessionInstructionsService changeInstructions;
 
     SessionController(
-            ListSessionsService listSessions, GetSessionService getSession, ChangeSessionCapacityService changeCapacity) {
+            ListSessionsService listSessions,
+            GetSessionService getSession,
+            ChangeSessionCapacityService changeCapacity,
+            ChangeSessionInstructionsService changeInstructions) {
+        this.changeInstructions = changeInstructions;
         this.listSessions = listSessions;
         this.getSession = getSession;
         this.changeCapacity = changeCapacity;
@@ -50,14 +58,31 @@ class SessionController {
     @PutMapping("/{id}/capacity")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void changeCapacity(
-            @PathVariable UUID id, @Valid @RequestBody ChangeCapacityRequest request, @AuthenticationPrincipal Jwt jwt) {
-        changeCapacity.change(
-                new SessionId(id),
-                request.capacity(),
-                new Requester(
-                        UUID.fromString(jwt.getSubject()),
-                        "ADMIN".equals(jwt.getClaimAsString("role")),
-                        "INSTRUCTOR".equals(jwt.getClaimAsString("role"))));
+            @PathVariable UUID id,
+            @Valid @RequestBody ChangeCapacityRequest request,
+            @RequestParam(defaultValue = "THIS") SessionScope scope,
+            @AuthenticationPrincipal Jwt jwt) {
+        changeCapacity.change(new SessionId(id), request.capacity(), requester(jwt), scope);
+    }
+
+    record ChangeInstructionsRequest(@Size(max = 2000) String instructions) {}
+
+    /** Replaces (or, when empty, removes) the special indications. Same rights as the capacity. */
+    @PutMapping("/{id}/instructions")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeInstructions(
+            @PathVariable UUID id,
+            @Valid @RequestBody ChangeInstructionsRequest request,
+            @RequestParam(defaultValue = "THIS") SessionScope scope,
+            @AuthenticationPrincipal Jwt jwt) {
+        changeInstructions.change(new SessionId(id), request.instructions(), requester(jwt), scope);
+    }
+
+    private static Requester requester(Jwt jwt) {
+        return new Requester(
+                UUID.fromString(jwt.getSubject()),
+                "ADMIN".equals(jwt.getClaimAsString("role")),
+                "INSTRUCTOR".equals(jwt.getClaimAsString("role")));
     }
 
     /**

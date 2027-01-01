@@ -1,3 +1,4 @@
+import { SessionScope } from '../../core/admin/admin.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -58,10 +59,10 @@ export class SessionsPage {
     this.sessions.reload();
   }
 
-  protected cancel(id: string): void {
+  protected cancel(id: string, scope: SessionScope = 'THIS'): void {
     this.message.set(null);
     this.error.set(null);
-    this.api.cancelSession(id).subscribe({
+    this.api.cancelSession(id, scope).subscribe({
       next: () => {
         this.confirmingCancel.set(null);
         this.message.set('sessionCancelledDone');

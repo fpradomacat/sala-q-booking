@@ -18,4 +18,5 @@ public record SessionSummary(
         SessionStatus status,
         String activityDescription,
         String instructorName,
-        boolean hasInstructions) {}
+        boolean hasInstructions,
+        UUID seriesId) {}

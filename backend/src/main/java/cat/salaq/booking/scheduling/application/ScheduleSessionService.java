@@ -9,12 +9,20 @@ import cat.salaq.booking.scheduling.domain.Session;
 import cat.salaq.booking.scheduling.domain.SessionId;
 import java.time.Clock;
 import org.springframework.context.ApplicationEventPublisher;
+import cat.salaq.booking.scheduling.domain.Occurrences;
+import java.util.UUID;
+import java.util.List;
+import java.util.ArrayList;
+import java.time.ZoneId;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Use case: schedule a new session of an activity in a room. */
 @Service
 public class ScheduleSessionService {
+
+    /** Recurring sessions keep the same wall-clock time all year. */
+    static final ZoneId VENUE_ZONE = ZoneId.of("Europe/Madrid");
 
     private final SessionRepository sessions;
     private final ActivityRepository activities;
@@ -38,8 +46,20 @@ public class ScheduleSessionService {
         this.clock = clock;
     }
 
+    /** Schedules one session; a recurrence in the command is honoured and the first session returned. */
     @Transactional
     public SessionId schedule(ScheduleSessionCommand command) {
+        return scheduleAll(command).getFirst();
+    }
+
+    /**
+     * Schedules a session or a whole series, all or nothing. Every session is checked against the
+     * live ones: a room used twice or an instructor in two places at once rejects the whole request.
+     *
+     * @throws SchedulingConflictException naming each clashing date
+     */
+    @Transactional
+    public List<SessionId> scheduleAll(ScheduleSessionCommand command) {
         Activity activity =
                 activities
                         .findById(command.activityId())
@@ -51,25 +71,60 @@ public class ScheduleSessionService {
             throw new RuleViolationException("The instructor does not exist or cannot lead sessions");
         }
         var now = clock.instant();
+        var starts = Occurrences.of(command.startsAt(), command.recurrence(), VENUE_ZONE);
+        var seriesId = starts.size() > 1 ? UUID.randomUUID() : null;
+        int capacity = command.capacity() == null ? activity.defaultCapacity() : command.capacity();
 
-        Session session =
-                Session.schedule(
-                        activity,
-                        room,
-                        command.instructorId(),
-                        command.startsAt(),
-                        command.capacity() == null ? activity.defaultCapacity() : command.capacity(),
-                        command.instructions(),
-                        now);
+        List<Session> created =
+                starts.stream()
+                        .map(
+                                startsAt ->
+                                        Session.schedule(
+                                                activity,
+                                                room,
+                                                command.instructorId(),
+                                                startsAt,
+                                                capacity,
+                                                command.instructions(),
+                                                seriesId,
+                                                now))
+                        .toList();
+        rejectClashes(created, room, command.instructorId());
 
-        sessions.save(session);
-        events.publishEvent(
-                new SessionScheduled(
-                        session.id().value(),
-                        session.instructorId(),
-                        session.startsAt(),
-                        session.capacity(),
-                        room.maxCapacity()));
-        return session.id();
+        sessions.saveAll(created);
+        created.forEach(
+                session ->
+                        events.publishEvent(
+                                new SessionScheduled(
+                                        session.id().value(),
+                                        session.instructorId(),
+                                        session.startsAt(),
+                                        session.capacity(),
+                                        room.maxCapacity())));
+        return created.stream().map(Session::id).toList();
+    }
+
+    private void rejectClashes(List<Session> created, Room room, UUID instructorId) {
+        var from = created.getFirst().startsAt();
+        var to = created.getLast().endsAt();
+        var existing = sessions.findLiveOverlapping(room.id(), instructorId, from, to);
+        var conflicts = new ArrayList<SchedulingConflictException.Conflict>();
+        for (var wanted : created) {
+            for (var other : existing) {
+                boolean overlaps = other.startsAt().isBefore(wanted.endsAt()) && other.endsAt().isAfter(wanted.startsAt());
+                if (!overlaps) {
+                    continue;
+                }
+                if (other.roomId().equals(wanted.roomId())) {
+                    conflicts.add(new SchedulingConflictException.Conflict(wanted.startsAt(), SchedulingConflictException.Cause.ROOM));
+                }
+                if (other.instructorId().equals(wanted.instructorId())) {
+                    conflicts.add(new SchedulingConflictException.Conflict(wanted.startsAt(), SchedulingConflictException.Cause.INSTRUCTOR));
+                }
+            }
+        }
+        if (!conflicts.isEmpty()) {
+            throw new SchedulingConflictException(conflicts);
+        }
     }
 }

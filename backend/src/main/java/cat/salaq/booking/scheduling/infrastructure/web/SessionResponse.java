@@ -16,7 +16,8 @@ record SessionResponse(
         String status,
         String activityDescription,
         String instructorName,
-        boolean hasInstructions) {
+        boolean hasInstructions,
+        UUID seriesId) {
 
     static SessionResponse from(SessionSummary summary) {
         return new SessionResponse(
@@ -30,6 +31,7 @@ record SessionResponse(
                 summary.status().name(),
                 summary.activityDescription(),
                 summary.instructorName(),
-                summary.hasInstructions());
+                summary.hasInstructions(),
+                summary.seriesId());
     }
 }

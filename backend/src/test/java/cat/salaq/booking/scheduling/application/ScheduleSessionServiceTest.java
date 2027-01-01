@@ -139,4 +139,123 @@ class ScheduleSessionServiceTest {
         assertThat(sessions.stored).isEmpty();
         assertThat(publishedEvents).isEmpty();
     }
+
+    // --- series and conflicts ---------------------------------------------------------
+
+    private static final Instant MONDAY_19 = Instant.parse("2027-01-11T18:00:00Z"); // 19:00 in Madrid
+
+    private ScheduleSessionCommand series(RoomId where, UUID who, Instant start, int count) {
+        return new ScheduleSessionCommand(
+                yoga.id(), where, who, start, null, null,
+                new cat.salaq.booking.scheduling.domain.Recurrence(
+                        cat.salaq.booking.scheduling.domain.Recurrence.Kind.WEEKLY, count, null));
+    }
+
+    @Test
+    void aWeeklySeriesCreatesEverySessionTiedTogetherAndAnnouncesEach() {
+        var ids = service.scheduleAll(series(room.id(), INSTRUCTOR, MONDAY_19, 4));
+
+        assertThat(ids).hasSize(4);
+        var created = ids.stream().map(sessions.stored::get).toList();
+        assertThat(created).extracting(cat.salaq.booking.scheduling.domain.Session::seriesId).doesNotContainNull().containsOnly(created.getFirst().seriesId());
+        assertThat(created).extracting(cat.salaq.booking.scheduling.domain.Session::startsAt)
+                .containsExactly(MONDAY_19, MONDAY_19.plus(Duration.ofDays(7)), MONDAY_19.plus(Duration.ofDays(14)), MONDAY_19.plus(Duration.ofDays(21)));
+        assertThat(publishedEvents).hasSize(4);
+    }
+
+    @Test
+    void aSingleSessionBelongsToNoSeries() {
+        var id = service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null));
+
+        assertThat(sessions.stored.get(id).seriesId()).isNull();
+    }
+
+    @Test
+    void oneClashingDateRejectsTheWholeSeriesAndNamesIt() {
+        // Someone else already uses the room on the third Monday.
+        var other = UUID.randomUUID();
+        instructors.add(other);
+        service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), other, MONDAY_19.plus(Duration.ofDays(14)), null));
+        var before = sessions.stored.size();
+        publishedEvents.clear();
+
+        assertThatThrownBy(() -> service.scheduleAll(series(room.id(), INSTRUCTOR, MONDAY_19, 4)))
+                .isInstanceOfSatisfying(SchedulingConflictException.class, e ->
+                        assertThat(e.conflicts())
+                                .containsExactly(new SchedulingConflictException.Conflict(
+                                        MONDAY_19.plus(Duration.ofDays(14)), SchedulingConflictException.Cause.ROOM)));
+
+        assertThat(sessions.stored).hasSize(before);
+        assertThat(publishedEvents).isEmpty();
+    }
+
+    @Test
+    void anInstructorCannotBeInTwoRoomsAtOnce() {
+        var otherRoom = new Room(new RoomId(UUID.randomUUID()), "Sala B", 8);
+        rooms.stored.put(otherRoom.id(), otherRoom);
+        service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null));
+
+        assertThatThrownBy(() -> service.schedule(new ScheduleSessionCommand(yoga.id(), otherRoom.id(), INSTRUCTOR, MONDAY_19.plus(Duration.ofMinutes(30)), null)))
+                .isInstanceOfSatisfying(SchedulingConflictException.class, e ->
+                        assertThat(e.conflicts()).extracting(SchedulingConflictException.Conflict::cause)
+                                .containsExactly(SchedulingConflictException.Cause.INSTRUCTOR));
+    }
+
+    @Test
+    void backToBackSessionsAndCancelledOnesDoNotClash() {
+        var first = service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null));
+
+        // Starts exactly when the 75-minute first one ends.
+        service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19.plus(Duration.ofMinutes(75)), null));
+
+        var cancelled = sessions.stored.get(first).cancel(NOW);
+        sessions.save(cancelled);
+        service.schedule(new ScheduleSessionCommand(yoga.id(), room.id(), INSTRUCTOR, MONDAY_19, null));
+    }
+
+    @Test
+    void cancellingFromThisOneOnLeavesTheEarlierOnesAlone() {
+        var ids = service.scheduleAll(series(room.id(), INSTRUCTOR, MONDAY_19, 4));
+        var cancel = new CancelSessionService(sessions, publishedEvents::add, Clock.fixed(NOW, ZoneOffset.UTC));
+        publishedEvents.clear();
+
+        cancel.cancel(ids.get(1), SessionScope.THIS_AND_FOLLOWING);
+
+        assertThat(ids.stream().map(id -> sessions.stored.get(id).status()).toList())
+                .containsExactly(
+                        cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED,
+                        cat.salaq.booking.scheduling.domain.SessionStatus.CANCELLED,
+                        cat.salaq.booking.scheduling.domain.SessionStatus.CANCELLED,
+                        cat.salaq.booking.scheduling.domain.SessionStatus.CANCELLED);
+        assertThat(publishedEvents).hasSize(3);
+    }
+
+    @Test
+    void cancellingOnlyThisOneTouchesNoOtherSession() {
+        var ids = service.scheduleAll(series(room.id(), INSTRUCTOR, MONDAY_19, 3));
+        new CancelSessionService(sessions, publishedEvents::add, Clock.fixed(NOW, ZoneOffset.UTC)).cancel(ids.get(1));
+
+        assertThat(sessions.stored.get(ids.get(0)).status()).isEqualTo(cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED);
+        assertThat(sessions.stored.get(ids.get(2)).status()).isEqualTo(cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED);
+    }
+
+    @Test
+    void indicationsAndCapacityChangeForThisAndFollowingOnly_andOnlyByAdminOrTheOwnInstructor() {
+        var ids = service.scheduleAll(series(room.id(), INSTRUCTOR, MONDAY_19, 3));
+        var clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        var admin = new Requester(UUID.randomUUID(), true, false);
+        var stranger = new Requester(UUID.randomUUID(), false, true);
+
+        new ChangeSessionInstructionsService(sessions, clock)
+                .change(ids.get(1), "  Bring a mat  ", admin, SessionScope.THIS_AND_FOLLOWING);
+        new ChangeSessionCapacityService(sessions, rooms, publishedEvents::add, clock)
+                .change(ids.get(1), 3, new Requester(INSTRUCTOR, false, true), SessionScope.THIS_AND_FOLLOWING);
+
+        assertThat(ids.stream().map(id -> sessions.stored.get(id).instructions()).toList())
+                .containsExactly(null, "Bring a mat", "Bring a mat");
+        assertThat(ids.stream().map(id -> sessions.stored.get(id).capacity()).toList()).containsExactly(6, 3, 3);
+        assertThatThrownBy(() -> new ChangeSessionInstructionsService(sessions, clock)
+                        .change(ids.get(1), "x", stranger, SessionScope.THIS_AND_FOLLOWING))
+                .isInstanceOf(ForbiddenException.class);
+    }
 }

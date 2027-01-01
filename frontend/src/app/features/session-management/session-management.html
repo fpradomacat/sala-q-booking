@@ -106,8 +106,45 @@
               [formControl]="capacityControl"
             />
           </div>
+          @if (inSeries()) {
+            <label class="check">
+              <input type="checkbox" [formControl]="followingControl" />
+              {{ i18n.t('applyToFollowing') }}
+            </label>
+          }
           <button class="primary" type="submit" [disabled]="!editable() || savingCapacity()">
             {{ savingCapacity() ? i18n.t('sending') : i18n.t('saveCapacity') }}
+          </button>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="instructions-title">
+        <h2 id="instructions-title">{{ i18n.t('instructionsLabel') }}</h2>
+        <p class="muted">{{ i18n.t('instructionsHint') }}</p>
+        @if (instructionsError(); as key) {
+          <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+        }
+        @if (instructionsSaved()) {
+          <p class="success" role="status">{{ i18n.t('instructionsSaved') }}</p>
+        }
+        <form (submit)="$event.preventDefault(); saveInstructions()" novalidate>
+          <div class="field">
+            <textarea
+              id="instructions"
+              rows="3"
+              maxlength="2000"
+              [attr.aria-label]="i18n.t('instructionsLabel')"
+              [formControl]="instructionsControl"
+            ></textarea>
+          </div>
+          @if (inSeries()) {
+            <label class="check">
+              <input type="checkbox" [formControl]="followingControl" />
+              {{ i18n.t('applyToFollowing') }}
+            </label>
+          }
+          <button class="primary" type="submit" [disabled]="!editable() || savingInstructions()">
+            {{ savingInstructions() ? i18n.t('sending') : i18n.t('saveInstructions') }}
           </button>
         </form>
       </section>

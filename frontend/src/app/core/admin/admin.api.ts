@@ -1,3 +1,4 @@
+import { SessionScope } from './admin.model';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -52,11 +53,13 @@ export class AdminApi {
     return this.http.put<void>(`/api/admin/users/${userId}/role`, { role });
   }
 
-  scheduleSession(session: NewSession): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>('/api/admin/sessions', session);
+  scheduleSession(session: NewSession): Observable<{ id: string; ids: string[] }> {
+    return this.http.post<{ id: string; ids: string[] }>('/api/admin/sessions', session);
   }
 
-  cancelSession(sessionId: string): Observable<void> {
-    return this.http.post<void>(`/api/admin/sessions/${sessionId}/cancel`, null);
+  cancelSession(sessionId: string, scope: SessionScope = 'THIS'): Observable<void> {
+    return this.http.post<void>(`/api/admin/sessions/${sessionId}/cancel`, null, {
+      params: scope === 'THIS' ? {} : { scope },
+    });
   }
 }

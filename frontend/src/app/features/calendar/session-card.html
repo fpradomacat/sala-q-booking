@@ -86,10 +86,20 @@
             type="button"
             class="session__danger"
             [disabled]="busy()"
-            (click)="confirmSessionCancel()"
+            (click)="confirmSessionCancel('THIS')"
           >
-            {{ i18n.t('confirmCancelSessionYes') }}
+            {{ i18n.t(session().seriesId ? 'cancelOnlyThis' : 'confirmCancelSessionYes') }}
           </button>
+          @if (session().seriesId) {
+            <button
+              type="button"
+              class="session__danger"
+              [disabled]="busy()"
+              (click)="confirmSessionCancel('THIS_AND_FOLLOWING')"
+            >
+              {{ i18n.t('cancelThisAndFollowing') }}
+            </button>
+          }
           <button type="button" (click)="confirmingSessionCancel.set(false)">
             {{ i18n.t('confirmCancelNo') }}
           </button>

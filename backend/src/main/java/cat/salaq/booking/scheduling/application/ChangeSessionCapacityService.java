@@ -30,12 +30,23 @@ public class ChangeSessionCapacityService {
 
     @Transactional
     public void change(SessionId id, int newCapacity, Requester requester) {
+        change(id, newCapacity, requester, SessionScope.THIS);
+    }
+
+    /** All or nothing: if any of the sessions refuses, none changes. */
+    @Transactional
+    public void change(SessionId id, int newCapacity, Requester requester, SessionScope scope) {
         var session = sessions.findById(id).orElseThrow(() -> new NotFoundException("Session not found"));
-        if (!requester.mayRun(session.instructorId())) {
-            throw new ForbiddenException("Only an admin or the session's instructor can change its capacity");
+        var targets = scope.targets(sessions, session);
+        for (var target : targets) {
+            if (!requester.mayRun(target.instructorId())) {
+                throw new ForbiddenException("Only an admin or the session's instructor can change its capacity");
+            }
         }
         var room = rooms.findById(session.roomId()).orElseThrow(() -> new NotFoundException("Room not found"));
-        sessions.save(session.withCapacity(newCapacity, room, clock.instant()));
-        events.publishEvent(new SessionCapacityChanged(id.value(), newCapacity));
+        for (var target : targets) {
+            sessions.save(target.withCapacity(newCapacity, room, clock.instant()));
+            events.publishEvent(new SessionCapacityChanged(target.id().value(), newCapacity));
+        }
     }
 }

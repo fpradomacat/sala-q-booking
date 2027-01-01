@@ -1,3 +1,4 @@
+import { SessionScope } from '../../core/admin/admin.model';
 import { UserProfile } from '../../core/auth/auth.model';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -47,6 +48,44 @@ export class SessionManagement {
   protected readonly personControl = inject(NonNullableFormBuilder).control('', [
     Validators.required,
   ]);
+
+  protected readonly followingControl = inject(NonNullableFormBuilder).control(false);
+  protected readonly instructionsControl = inject(NonNullableFormBuilder).control('', [
+    Validators.maxLength(2000),
+  ]);
+  protected readonly savingInstructions = signal(false);
+  protected readonly instructionsSaved = signal(false);
+  protected readonly instructionsError = signal<TranslationKey | null>(null);
+  protected readonly inSeries = computed(
+    () => this.session.hasValue() && !!this.session.value().seriesId,
+  );
+
+  /** What a change applies to: only this session, or also the later ones of its series. */
+  private scope(): SessionScope {
+    return this.inSeries() && this.followingControl.value ? 'THIS_AND_FOLLOWING' : 'THIS';
+  }
+
+  protected saveInstructions(): void {
+    if (this.instructionsControl.invalid || this.savingInstructions()) {
+      return;
+    }
+    this.savingInstructions.set(true);
+    this.instructionsSaved.set(false);
+    this.instructionsError.set(null);
+    this.api
+      .changeInstructions(this.sessionId, this.instructionsControl.value.trim(), this.scope())
+      .subscribe({
+        next: () => {
+          this.savingInstructions.set(false);
+          this.instructionsSaved.set(true);
+          this.session.reload();
+        },
+        error: (failure: unknown) => {
+          this.savingInstructions.set(false);
+          this.instructionsError.set(this.explain(failure, 'errorGeneric'));
+        },
+      });
+  }
 
   protected readonly savingCapacity = signal(false);
   protected readonly capacitySaved = signal(false);
@@ -119,7 +158,7 @@ export class SessionManagement {
     this.savingCapacity.set(true);
     this.capacitySaved.set(false);
     this.capacityError.set(null);
-    this.api.changeCapacity(this.sessionId, this.capacityControl.value).subscribe({
+    this.api.changeCapacity(this.sessionId, this.capacityControl.value, this.scope()).subscribe({
       next: () => {
         this.savingCapacity.set(false);
         this.capacitySaved.set(true);
