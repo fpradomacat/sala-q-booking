@@ -43,8 +43,14 @@ final class IdentityFakes {
         }
 
         @Override
-        public java.util.List<User> findAll() {
-            return stored.values().stream().sorted(java.util.Comparator.comparing(u -> u.email().value())).toList();
+        public java.util.List<User> search(String text, Role role, int limit) {
+            var needle = text == null ? "" : text.strip().toLowerCase();
+            return stored.values().stream()
+                    .filter(u -> role == null || u.role() == role)
+                    .filter(u -> u.email().value().toLowerCase().contains(needle) || u.displayName().toLowerCase().contains(needle))
+                    .sorted(java.util.Comparator.comparing(u -> u.email().value()))
+                    .limit(limit)
+                    .toList();
         }
 
         @Override

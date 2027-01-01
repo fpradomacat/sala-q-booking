@@ -37,8 +37,11 @@ class AdminUserController {
     }
 
     @GetMapping
-    List<UserProfile> list(@RequestParam(required = false) Role role) {
-        return listUsers.list(role);
+    List<UserProfile> list(
+            @RequestParam(required = false) Role role,
+            @RequestParam(name = "q", defaultValue = "") String text,
+            @RequestParam(defaultValue = "20") int limit) {
+        return listUsers.list(role, text, limit);
     }
 
     @PutMapping("/{id}/role")

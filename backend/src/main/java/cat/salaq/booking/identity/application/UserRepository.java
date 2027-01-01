@@ -21,6 +21,9 @@ public interface UserRepository {
 
     boolean existsByRole(Role role);
 
-    /** All users ordered by e-mail. */
-    List<User> findAll();
+    /**
+     * Users whose name or e-mail contains {@code text} (case-insensitive; blank matches all),
+     * optionally only with the given role, ordered by e-mail and capped at {@code limit}.
+     */
+    List<User> search(String text, Role role, int limit);
 }

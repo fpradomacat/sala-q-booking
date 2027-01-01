@@ -48,6 +48,11 @@ class JpaSessionRepository implements SessionRepository {
                 .toList();
     }
 
+    @Override
+    public boolean existsForActivity(ActivityId activityId) {
+        return jpa.existsByActivityId(activityId.value());
+    }
+
     private static Session toDomain(SessionEntity e) {
         return new Session(
                 new SessionId(e.getId()),

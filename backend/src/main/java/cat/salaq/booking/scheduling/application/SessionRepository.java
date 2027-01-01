@@ -15,4 +15,7 @@ public interface SessionRepository {
 
     /** Sessions starting in {@code [from, to)}, ordered by start time. */
     List<Session> findStartingBetween(Instant from, Instant to);
+
+    /** Whether any session, past or cancelled included, was ever scheduled for the activity. */
+    boolean existsForActivity(cat.salaq.booking.scheduling.domain.ActivityId activityId);
 }

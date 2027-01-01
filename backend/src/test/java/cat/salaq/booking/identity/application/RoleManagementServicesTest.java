@@ -70,8 +70,17 @@ class RoleManagementServicesTest {
     void listsUsersOptionallyFilteredByRole() {
         var list = new ListUsersService(users);
 
-        assertThat(list.list(null)).extracting(UserProfile::email).containsExactly("admin@example.com", "ana@example.com");
-        assertThat(list.list(Role.ADMIN)).extracting(UserProfile::email).containsExactly("admin@example.com");
-        assertThat(list.list(Role.INSTRUCTOR)).isEmpty();
+        assertThat(list.list(null, "", 50)).extracting(UserProfile::email).containsExactly("admin@example.com", "ana@example.com");
+        assertThat(list.list(Role.ADMIN, "", 50)).extracting(UserProfile::email).containsExactly("admin@example.com");
+        assertThat(list.list(Role.INSTRUCTOR, "", 50)).isEmpty();
+    }
+
+    @Test
+    void searchesByPartOfTheNameOrTheEmailIgnoringCaseAndCapsTheResult() {
+        var list = new ListUsersService(users);
+
+        assertThat(list.list(null, "ANA@", 50)).extracting(UserProfile::email).containsExactly("ana@example.com");
+        assertThat(list.list(null, "example", 1)).hasSize(1);
+        assertThat(list.list(null, "nobody", 50)).isEmpty();
     }
 }

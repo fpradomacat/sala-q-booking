@@ -9,4 +9,6 @@ interface SessionJpaRepository extends JpaRepository<SessionEntity, UUID> {
 
     List<SessionEntity> findByStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAtAsc(
             Instant from, Instant to);
+
+    boolean existsByActivityId(UUID activityId);
 }

@@ -33,6 +33,11 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public boolean existsForActivity(ActivityId activityId) {
+            return stored.values().stream().anyMatch(s -> s.activityId().equals(activityId));
+        }
+
+        @Override
         public List<Session> findStartingBetween(Instant from, Instant to) {
             return stored.values().stream()
                     .filter(s -> !s.startsAt().isBefore(from) && s.startsAt().isBefore(to))
@@ -47,6 +52,11 @@ final class InMemoryRepositories {
         @Override
         public void save(Activity activity) {
             stored.put(activity.id(), activity);
+        }
+
+        @Override
+        public void delete(ActivityId id) {
+            stored.remove(id);
         }
 
         @Override

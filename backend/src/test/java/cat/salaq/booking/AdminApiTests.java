@@ -149,6 +149,8 @@ class AdminApiTests {
         return new String[][] {
             {"GET", "/api/admin/activities", null},
             {"POST", "/api/admin/activities", "{\"name\":\"X\",\"defaultCapacity\":4,\"durationMinutes\":60}"},
+            {"PUT", "/api/admin/activities/" + anyId, "{\"name\":\"X\",\"defaultCapacity\":4,\"durationMinutes\":60}"},
+            {"DELETE", "/api/admin/activities/" + anyId, null},
             {"GET", "/api/admin/rooms", null},
             {"POST", "/api/admin/sessions", "{}"},
             {"POST", "/api/admin/sessions/" + anyId + "/cancel", null},
@@ -247,6 +249,28 @@ class AdminApiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.email=='admin-it@example.com')].role").value("ADMIN"))
                 .andExpect(jsonPath("$[0].passwordHash").doesNotExist());
+    }
+
+    @Test
+    void anAdminEditsDeletesAndSearches() throws Exception {
+        var name = "Edit " + UUID.randomUUID();
+        var id = createActivity(name, 5);
+
+        send(HttpMethod.PUT, "/api/admin/activities/" + id, adminToken,
+                        json("{\"name\":\"%s\",\"description\":\"new\",\"defaultCapacity\":6,\"durationMinutes\":45}", name + " v2"))
+                .andExpect(status().isNoContent());
+        send(HttpMethod.GET, "/api/admin/activities", adminToken, null)
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')].name").value(name + " v2"))
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')].durationMinutes").value(45));
+
+        send(HttpMethod.DELETE, "/api/admin/activities/" + id, adminToken, null).andExpect(status().isNoContent());
+        send(HttpMethod.DELETE, "/api/admin/activities/" + id, adminToken, null).andExpect(status().isNotFound());
+
+        var person = registerClient();
+        var needle = person.email().substring(0, person.email().indexOf('@')).toUpperCase();
+        send(HttpMethod.GET, "/api/admin/users?q=" + needle, adminToken, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.email=='" + person.email() + "')]").exists());
     }
 
     // --- business rules over HTTP -----------------------------------------------

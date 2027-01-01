@@ -10,7 +10,6 @@ import cat.salaq.booking.identity.domain.UserId;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 /** Adapter: implements the {@link UserRepository} port with JPA. */
@@ -54,8 +53,11 @@ class JpaUserRepository implements UserRepository {
     }
 
     @Override
-    public List<User> findAll() {
-        return jpa.findAll(Sort.by("email")).stream().map(JpaUserRepository::toDomain).toList();
+    public List<User> search(String text, Role role, int limit) {
+        var needle = text == null ? "" : text.strip().toLowerCase(java.util.Locale.ROOT);
+        var page = org.springframework.data.domain.PageRequest.of(0, limit);
+        var found = role == null ? jpa.search(needle, page) : jpa.searchByRole(needle, role, page);
+        return found.stream().map(JpaUserRepository::toDomain).toList();
     }
 
     private static UserEntity toEntity(User user) {

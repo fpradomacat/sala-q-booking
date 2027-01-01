@@ -32,6 +32,11 @@ class JpaActivityRepository implements ActivityRepository {
     }
 
     @Override
+    public void delete(ActivityId id) {
+        jpa.deleteById(id.value());
+    }
+
+    @Override
     public Optional<Activity> findById(ActivityId id) {
         return jpa.findById(id.value()).map(JpaActivityRepository::toDomain);
     }

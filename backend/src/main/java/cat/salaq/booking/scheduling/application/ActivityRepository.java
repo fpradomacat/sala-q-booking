@@ -11,6 +11,8 @@ public interface ActivityRepository {
 
     void save(Activity activity);
 
+    void delete(ActivityId id);
+
     Optional<Activity> findById(ActivityId id);
 
     List<Activity> findAllById(Collection<ActivityId> ids);

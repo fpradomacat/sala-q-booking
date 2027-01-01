@@ -3,6 +3,8 @@ package cat.salaq.booking.scheduling.infrastructure.web;
 import cat.salaq.booking.scheduling.application.CancelSessionService;
 import cat.salaq.booking.scheduling.application.CreateActivityCommand;
 import cat.salaq.booking.scheduling.application.CreateActivityService;
+import cat.salaq.booking.scheduling.application.DeleteActivityService;
+import cat.salaq.booking.scheduling.application.UpdateActivityService;
 import cat.salaq.booking.scheduling.application.ListCatalogService;
 import cat.salaq.booking.scheduling.application.ScheduleSessionCommand;
 import cat.salaq.booking.scheduling.application.ScheduleSessionService;
@@ -23,7 +25,9 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -65,16 +69,22 @@ class AdminSchedulingController {
     private final ScheduleSessionService scheduleSession;
     private final CancelSessionService cancelSession;
     private final ListCatalogService catalog;
+    private final UpdateActivityService updateActivity;
+    private final DeleteActivityService deleteActivity;
 
     AdminSchedulingController(
             CreateActivityService createActivity,
             ScheduleSessionService scheduleSession,
             CancelSessionService cancelSession,
-            ListCatalogService catalog) {
+            ListCatalogService catalog,
+            UpdateActivityService updateActivity,
+            DeleteActivityService deleteActivity) {
         this.createActivity = createActivity;
         this.scheduleSession = scheduleSession;
         this.cancelSession = cancelSession;
         this.catalog = catalog;
+        this.updateActivity = updateActivity;
+        this.deleteActivity = deleteActivity;
     }
 
     @GetMapping("/activities")
@@ -90,6 +100,21 @@ class AdminSchedulingController {
                         new CreateActivityCommand(
                                 request.name(), request.description(), request.defaultCapacity(), request.durationMinutes()));
         return new IdResponse(id.value());
+    }
+
+    @PutMapping("/activities/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void updateActivity(@PathVariable UUID id, @Valid @RequestBody CreateActivityRequest request) {
+        updateActivity.update(
+                new ActivityId(id),
+                new CreateActivityCommand(
+                        request.name(), request.description(), request.defaultCapacity(), request.durationMinutes()));
+    }
+
+    @DeleteMapping("/activities/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteActivity(@PathVariable UUID id) {
+        deleteActivity.delete(new ActivityId(id));
     }
 
     @GetMapping("/rooms")
