@@ -21,8 +21,26 @@ export class AdminApi {
     return this.http.get<Room[]>('/api/admin/rooms');
   }
 
-  users(role?: Role): Observable<UserProfile[]> {
-    const params = role ? new HttpParams().set('role', role) : new HttpParams();
+  updateActivity(id: string, activity: NewActivity): Observable<void> {
+    return this.http.put<void>(`/api/admin/activities/${id}`, activity);
+  }
+
+  deleteActivity(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/activities/${id}`);
+  }
+
+  /** People matching `text` in name or e-mail (the server caps `limit` at 50). */
+  users(role?: Role, text = '', limit?: number): Observable<UserProfile[]> {
+    let params = new HttpParams();
+    if (role) {
+      params = params.set('role', role);
+    }
+    if (text.trim()) {
+      params = params.set('q', text.trim());
+    }
+    if (limit) {
+      params = params.set('limit', limit);
+    }
     return this.http.get<UserProfile[]>('/api/admin/users', { params });
   }
 

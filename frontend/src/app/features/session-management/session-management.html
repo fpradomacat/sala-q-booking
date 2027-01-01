@@ -123,15 +123,13 @@
             <p class="success" role="status">{{ i18n.t('personEnrolled') }}</p>
           }
           <form (submit)="$event.preventDefault(); enrol()" novalidate>
-            <div class="field">
-              <label for="person">{{ i18n.t('person') }}</label>
-              <select id="person" [formControl]="personControl">
-                <option value="">{{ i18n.t('choose') }}</option>
-                @for (person of candidates(); track person.id) {
-                  <option [value]="person.id">{{ person.displayName }} ({{ person.email }})</option>
-                }
-              </select>
-            </div>
+            <app-person-picker
+              inputId="person"
+              [label]="i18n.t('person')"
+              [excludeIds]="insideIds()"
+              [invalid]="personControl.touched && personControl.invalid"
+              (picked)="pickPerson($event)"
+            />
             <button class="primary" type="submit" [disabled]="!editable() || enrolling()">
               {{ enrolling() ? i18n.t('sending') : i18n.t('enrolIt') }}
             </button>

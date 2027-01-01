@@ -1,32 +1,33 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AdminApi } from '../../core/admin/admin.api';
 import { Activity, Room } from '../../core/admin/admin.model';
-import { UserProfile } from '../../core/auth/auth.model';
+import { Role, UserProfile } from '../../core/auth/auth.model';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { instantAt } from '../../core/time/sala-time';
+import { PersonPicker } from '../../shared/person-picker/person-picker';
 
+/** The form that puts a session on the calendar. */
 @Component({
-  selector: 'app-schedule-panel',
-  imports: [ReactiveFormsModule],
-  templateUrl: './schedule-panel.html',
+  selector: 'app-schedule-form',
+  imports: [ReactiveFormsModule, PersonPicker],
+  templateUrl: './schedule-form.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SchedulePanel {
+export class ScheduleForm {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(AdminApi);
 
   readonly activities = input<readonly Activity[]>([]);
   readonly rooms = input<readonly Room[]>([]);
-  readonly users = input<readonly UserProfile[]>([]);
+  readonly scheduled = output<void>();
+  readonly closed = output<void>();
 
   /** Those who may lead sessions (the server accepts instructors and admins). */
-  protected readonly instructors = computed(() =>
-    this.users().filter((user) => user.role === 'INSTRUCTOR' || user.role === 'ADMIN'),
-  );
+  protected readonly leaders: readonly Role[] = ['INSTRUCTOR', 'ADMIN'];
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     activityId: ['', Validators.required],
@@ -37,8 +38,12 @@ export class SchedulePanel {
     capacity: [null as number | null, [Validators.min(1)]],
   });
   protected readonly submitting = signal(false);
-  protected readonly done = signal(false);
   protected readonly error = signal<TranslationKey | null>(null);
+
+  protected pickInstructor(person: UserProfile | null): void {
+    this.form.controls.instructorId.setValue(person?.id ?? '');
+    this.form.controls.instructorId.markAsTouched();
+  }
 
   protected maxCapacity(): number | null {
     const room = this.rooms().find((candidate) => candidate.id === this.form.controls.roomId.value);
@@ -59,7 +64,6 @@ export class SchedulePanel {
     const { activityId, roomId, instructorId, date, time, capacity } = this.form.getRawValue();
     const [hours, minutes] = time.split(':').map(Number);
     this.submitting.set(true);
-    this.done.set(false);
     this.error.set(null);
     this.api
       .scheduleSession({
@@ -73,9 +77,7 @@ export class SchedulePanel {
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          this.done.set(true);
-          this.form.controls.time.reset();
-          this.form.controls.capacity.reset();
+          this.scheduled.emit();
         },
         error: (failure: unknown) => {
           this.submitting.set(false);

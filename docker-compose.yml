@@ -33,10 +33,17 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-signing-secret-change-it-0123456789abcdef}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@sala-q.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-dev-only-admin-password}
-      # Mail goes to Mailpit, which catches it instead of sending it: read it at http://localhost:8025
+      # By default mail goes to Mailpit, which catches it instead of sending it (read it at
+      # http://localhost:8025): nothing reaches a real inbox. To send real e-mail, put the SMTP
+      # settings in a .env file next to this one (see .env.example).
       MAIL_ENABLED: "true"
-      MAIL_HOST: mailpit
-      MAIL_PORT: "1025"
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_AUTH: ${MAIL_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-Sala Q <no-reply@sala-q.local>}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
