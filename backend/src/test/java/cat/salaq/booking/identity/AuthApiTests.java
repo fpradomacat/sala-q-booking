@@ -268,4 +268,29 @@ class AuthApiTests {
         mockMvc.perform(post("/api/auth/verify-email").contentType(MediaType.APPLICATION_JSON).content("{\"token\":\"nope\"}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void aSignedInPersonChangesTheirPasswordAndUsesTheNewOne() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+        var token = loginToken(email);
+        var newPassword = "a-brand-new-password";
+        java.util.function.Function<String, String> body =
+                current -> "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}".formatted(current, newPassword);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me/password")
+                        .contentType(MediaType.APPLICATION_JSON).content(body.apply(PASSWORD)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me/password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.apply("not-my-password")))
+                .andExpect(status().isUnprocessableEntity());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/me/password")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(body.apply(PASSWORD)))
+                .andExpect(status().isNoContent());
+
+        login(email, PASSWORD).andExpect(status().isUnauthorized());
+        login(email, newPassword).andExpect(status().isOk());
+    }
 }

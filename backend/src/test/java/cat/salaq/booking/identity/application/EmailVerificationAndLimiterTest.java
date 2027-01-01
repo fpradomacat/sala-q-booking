@@ -160,4 +160,38 @@ class EmailVerificationAndLimiterTest {
         assertThatThrownBy(() -> login.login(new LoginCommand("ghost@example.com", "whatever-password")))
                 .isInstanceOf(TooManyAttemptsException.class);
     }
+
+    // --- change password ----------------------------------------------------------
+
+    @Test
+    void changingThePasswordNeedsTheCurrentOneAndTheNewOneMustBeStrongEnough() {
+        var id = new RegisterUserService(users, hasher, clock, verification())
+                .register(new RegisterUserCommand("ana@example.com", "Ana", null, PASSWORD, true));
+        var change = new ChangePasswordService(users, hasher, new LoginAttemptLimiter(clock));
+
+        assertThatThrownBy(() -> change.change(id, "wrong-current-password", "another-long-password"))
+                .isInstanceOf(cat.salaq.booking.identity.domain.RuleViolationException.class);
+        assertThatThrownBy(() -> change.change(id, PASSWORD, "short"))
+                .isInstanceOf(cat.salaq.booking.identity.domain.RuleViolationException.class);
+
+        change.change(id, PASSWORD, "another-long-password");
+        var login = new LoginService(users, hasher, new IdentityFakes.Tokens(), new LoginAttemptLimiter(clock));
+        login.login(new LoginCommand("ana@example.com", "another-long-password"));
+        assertThatThrownBy(() -> login.login(new LoginCommand("ana@example.com", PASSWORD)))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
+    void guessingTheCurrentPasswordIsLimited() {
+        var id = new RegisterUserService(users, hasher, clock, verification())
+                .register(new RegisterUserCommand("ana@example.com", "Ana", null, PASSWORD, true));
+        var change = new ChangePasswordService(users, hasher, new LoginAttemptLimiter(clock));
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> change.change(id, "wrong-current-password", "another-long-password"))
+                    .isInstanceOf(cat.salaq.booking.identity.domain.RuleViolationException.class);
+        }
+
+        assertThatThrownBy(() -> change.change(id, PASSWORD, "another-long-password"))
+                .isInstanceOf(TooManyAttemptsException.class);
+    }
 }
