@@ -44,6 +44,10 @@
       }
     </div>
 
+    <p class="auth__switch">
+      <a routerLink="/forgot-password">{{ i18n.t('forgotPassword') }}</a>
+    </p>
+
     <button class="auth__submit" type="submit" [disabled]="submitting()">
       {{ submitting() ? i18n.t('sending') : i18n.t('login') }}
     </button>

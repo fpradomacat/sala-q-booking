@@ -293,4 +293,43 @@ class AuthApiTests {
         login(email, PASSWORD).andExpect(status().isUnauthorized());
         login(email, newPassword).andExpect(status().isOk());
     }
+
+    @Test
+    void forgottenPasswordIsResetWithTheEmailedLinkOnce() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+        var userId = jdbc.queryForObject("select id from app_user where email = ?", java.util.UUID.class, email);
+        var token = "known-reset-token-" + java.util.UUID.randomUUID();
+        jdbc.update(
+                "insert into password_reset_token (token_hash, user_id, created_at, expires_at) values (?, ?, now(), now() + interval '1 hour')",
+                sha256Hex(token), userId);
+        var body = "{\"token\":\"%s\",\"newPassword\":\"a-brand-new-password\"}".formatted(token);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNoContent());
+
+        login(email, PASSWORD).andExpect(status().isUnauthorized());
+        login(email, "a-brand-new-password").andExpect(status().isOk());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void askingForAResetAnswersTheSameForKnownAndUnknownAddresses() throws Exception {
+        var email = uniqueEmail();
+        register(email, PASSWORD, true).andExpect(status().isCreated());
+
+        for (var address : new String[] {email, uniqueEmail()}) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/forgot-password")
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"%s\"}".formatted(address)))
+                    .andExpect(status().isNoContent());
+        }
+    }
+
+    private static String sha256Hex(String value) throws Exception {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    }
 }

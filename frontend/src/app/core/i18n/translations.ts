@@ -189,6 +189,15 @@ const ca = {
   newPassword: 'Contrasenya nova',
   passwordChanged: 'Contrasenya canviada.',
   errorWrongPassword: 'La contrasenya actual no és correcta.',
+  forgotPassword: 'Has oblidat la contrasenya?',
+  forgotIntro: "Escriu el teu correu i t'enviarem un enllaç per triar una contrasenya nova.",
+  sendResetLink: "Envia l'enllaç",
+  resetLinkSent:
+    "Si hi ha un compte amb aquest correu, t'hem enviat un enllaç. Caduca d'aquí a 1 hora.",
+  resetPasswordTitle: 'Tria una contrasenya nova',
+  resetDone: 'Contrasenya canviada. Ja pots iniciar la sessió.',
+  resetFailed: "L'enllaç no és vàlid o ha caducat. Demana'n un de nou.",
+  requestNewLink: 'Demana un enllaç nou',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -386,6 +395,14 @@ const es: Record<TranslationKey, string> = {
   newPassword: 'Contraseña nueva',
   passwordChanged: 'Contraseña cambiada.',
   errorWrongPassword: 'La contraseña actual no es correcta.',
+  forgotPassword: '¿Has olvidado la contraseña?',
+  forgotIntro: 'Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.',
+  sendResetLink: 'Enviar enlace',
+  resetLinkSent: 'Si hay una cuenta con ese correo, te hemos enviado un enlace. Caduca en 1 hora.',
+  resetPasswordTitle: 'Elige una contraseña nueva',
+  resetDone: 'Contraseña cambiada. Ya puedes iniciar sesión.',
+  resetFailed: 'El enlace no es válido o ha caducado. Pide uno nuevo.',
+  requestNewLink: 'Pide un enlace nuevo',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

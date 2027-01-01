@@ -118,4 +118,24 @@ final class IdentityFakes {
     static EmailVerificationService verification(Users users, java.time.Clock clock) {
         return verification(users, clock, new java.util.ArrayList<>());
     }
+
+    /** In-memory password reset tokens. */
+    static class ResetStore implements PasswordResetTokens {
+        final java.util.Map<String, Stored> stored = new java.util.HashMap<>();
+
+        @Override
+        public void save(String tokenHash, UserId userId, java.time.Instant createdAt, java.time.Instant expiresAt) {
+            stored.put(tokenHash, new Stored(userId, expiresAt));
+        }
+
+        @Override
+        public Optional<Stored> find(String tokenHash) {
+            return Optional.ofNullable(stored.get(tokenHash));
+        }
+
+        @Override
+        public void deleteAllFor(UserId userId) {
+            stored.values().removeIf(t -> t.userId().equals(userId));
+        }
+    }
 }
