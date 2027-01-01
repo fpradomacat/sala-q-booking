@@ -1,3 +1,4 @@
+import { provideI18n } from '../../core/i18n/transloco.provider';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -39,6 +40,7 @@ describe('ActivityPhotoEditor', () => {
     expect(none.root.querySelector('img')).toBeNull();
 
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
     const some = setup(7);
     expect(some.root.querySelector('img')?.getAttribute('src')).toBe(
       '/api/activities/a1/photo?v=7',

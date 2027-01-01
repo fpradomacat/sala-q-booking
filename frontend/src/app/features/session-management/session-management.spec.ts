@@ -1,3 +1,4 @@
+import { provideI18n } from '../../core/i18n/transloco.provider';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -133,6 +134,7 @@ describe('SessionManagement', () => {
     const admin = await setup('ADMIN', withEmail);
     expect(admin.root.textContent).toContain('p1@example.com');
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
 
     const instructor = await setup('INSTRUCTOR', { ...ROSTER, entries: [entry(1, 'CONFIRMED')] });
     expect(instructor.root.textContent).not.toContain('@example.com');

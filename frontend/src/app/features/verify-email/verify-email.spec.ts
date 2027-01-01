@@ -1,3 +1,4 @@
+import { provideI18n } from '../../core/i18n/transloco.provider';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -73,6 +74,7 @@ describe('VerifyEmail', () => {
     expect(root.textContent).toContain('no és vàlid');
 
     TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideI18n()] });
     const missing = setup(null);
     http.expectNone('/api/auth/verify-email');
     expect(missing.root.textContent).toContain('no és vàlid');
