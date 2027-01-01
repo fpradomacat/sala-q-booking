@@ -18,7 +18,8 @@ record SessionResponse(
         String instructorName,
         boolean hasInstructions,
         UUID seriesId,
-        Long instructorPhotoVersion) {
+        Long instructorPhotoVersion,
+        Long activityPhotoVersion) {
 
     static SessionResponse from(SessionSummary summary) {
         return new SessionResponse(
@@ -34,6 +35,7 @@ record SessionResponse(
                 summary.instructorName(),
                 summary.hasInstructions(),
                 summary.seriesId(),
-                summary.instructorPhotoVersion());
+                summary.instructorPhotoVersion(),
+                summary.activityPhotoVersion());
     }
 }

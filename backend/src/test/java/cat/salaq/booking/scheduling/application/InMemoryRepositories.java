@@ -139,4 +139,50 @@ final class InMemoryRepositories {
             return List.copyOf(stored.values());
         }
     }
+
+    static class Photos implements ActivityPhotos {
+        final Map<List<Object>, Stored> stored = new HashMap<>();
+
+        private static List<Object> key(ActivityId activityId, java.util.UUID owner) {
+            return List.of(activityId, owner);
+        }
+
+        @Override
+        public void save(ActivityId activityId, java.util.UUID ownerId, byte[] bytes, String contentType, Instant now) {
+            stored.put(key(activityId, ownerId), new Stored(bytes, contentType, now.toEpochMilli()));
+        }
+
+        @Override
+        public Optional<Stored> find(ActivityId activityId, java.util.UUID ownerId) {
+            return Optional.ofNullable(stored.get(key(activityId, ownerId)));
+        }
+
+        @Override
+        public void delete(ActivityId activityId, java.util.UUID ownerId) {
+            stored.remove(key(activityId, ownerId));
+        }
+
+        @Override
+        public List<Entry> entriesOf(java.util.Collection<ActivityId> activityIds) {
+            return entries(e -> activityIds.contains(e.activityId()));
+        }
+
+        @Override
+        public List<Entry> entriesOwnedBy(java.util.UUID ownerId) {
+            return entries(e -> e.ownerId().equals(ownerId));
+        }
+
+        private List<Entry> entries(java.util.function.Predicate<Entry> filter) {
+            return stored.entrySet().stream()
+                    .map(e -> new Entry((ActivityId) e.getKey().get(0), (java.util.UUID) e.getKey().get(1), e.getValue().version()))
+                    .filter(filter)
+                    .toList();
+        }
+    }
+
+    /** The service over an in-memory store, with a fixed clock. */
+    static ActivityPhotoService photoService(Photos photos, Activities activities) {
+        var clock = java.time.Clock.fixed(Instant.parse("2027-01-10T10:00:00Z"), java.time.ZoneOffset.UTC);
+        return new ActivityPhotoService(photos, activities, new cat.salaq.booking.media.UploadLimiter(clock), clock);
+    }
 }

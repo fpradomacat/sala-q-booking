@@ -40,6 +40,7 @@ describe('ActivitiesPage', () => {
     TestBed.tick();
     http.expectOne('/api/admin/activities').flush([ACTIVITY]);
     http.expectOne('/api/admin/rooms').flush([ROOM]);
+    http.expectOne('/api/me/activity-photos').flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;

@@ -6,6 +6,9 @@
   @if (session.hasValue()) {
     @let s = session.value();
     <article class="detail__card" [class.detail__card--cancelled]="s.cancelled">
+      @if (photoUrl(); as src) {
+        <img class="detail__banner" [src]="src" alt="" width="600" height="400" />
+      }
       <h1>{{ s.activityName }}</h1>
       <p class="detail__when">
         <time [attr.datetime]="s.startsAt.toISOString()">{{ when(s.startsAt) }}</time>

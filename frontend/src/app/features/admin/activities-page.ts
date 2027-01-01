@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { ActivityPhotoApi } from '../../core/activity-photos/activity-photo.api';
+import { ActivityPhotoEditor } from '../../shared/activity-photo-editor/activity-photo-editor';
 import { AdminApi } from '../../core/admin/admin.api';
 import { Activity } from '../../core/admin/admin.model';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -11,7 +13,7 @@ import { TranslationKey } from '../../core/i18n/translations';
 /** The catalogue of activities: list, create, edit and delete. */
 @Component({
   selector: 'app-activities-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ActivityPhotoEditor],
   templateUrl: './activities-page.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,6 +24,22 @@ export class ActivitiesPage {
 
   protected readonly activities = rxResource({ stream: () => this.api.activities() });
   private readonly rooms = rxResource({ stream: () => this.api.rooms() });
+  private readonly photoApi = inject(ActivityPhotoApi);
+  private readonly photos = rxResource({ stream: () => this.photoApi.mine() });
+
+  /** Version of each activity's default picture. */
+  protected readonly defaultVersions = computed(
+    () =>
+      new Map(
+        (this.photos.hasValue() ? this.photos.value() : [])
+          .filter((photo) => photo.scope === 'DEFAULT')
+          .map((photo) => [photo.activityId, photo.version]),
+      ),
+  );
+
+  protected reloadPhotos(): void {
+    this.photos.reload();
+  }
 
   /** `'new'` while creating, the activity while editing, `null` when the form is closed. */
   protected readonly editing = signal<Activity | 'new' | null>(null);

@@ -58,4 +58,23 @@
   } @else if (proposals.error()) {
     <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>
   }
+
+  @if (activities.hasValue() && activities.value().length > 0) {
+    <h3>{{ i18n.t('myActivityPhotos') }}</h3>
+    <p class="hint">{{ i18n.t('myActivityPhotosHint') }}</p>
+    <ul class="photo-list">
+      @for (activity of activities.value(); track activity.id) {
+        <li>
+          <strong>{{ activity.name }}</strong>
+          <app-activity-photo-editor
+            [activityId]="activity.id"
+            scope="ME"
+            [version]="myVersions().get(activity.id) ?? null"
+            [label]="activity.name"
+            (changed)="photos.reload()"
+          />
+        </li>
+      }
+    </ul>
+  }
 </section>

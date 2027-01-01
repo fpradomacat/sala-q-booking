@@ -50,11 +50,13 @@ class ListSessionsServiceTest {
                 }
             };
 
+    private final InMemoryRepositories.Photos photos = new InMemoryRepositories.Photos();
+
     @BeforeEach
     void setUp() {
         activities.save(yoga);
         activities.save(breathwork);
-        service = new ListSessionsService(sessions, activities, coaches);
+        service = new ListSessionsService(sessions, activities, coaches, InMemoryRepositories.photoService(photos, activities));
     }
 
     @Test

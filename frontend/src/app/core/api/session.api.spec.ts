@@ -50,6 +50,7 @@ describe('SessionApi', () => {
     expect(result).toEqual([
       {
         id: 's1',
+        activityId: 'a1',
         activityName: 'Vinyasa Yoga',
         instructorId: 'i1',
         startsAt: new Date('2027-01-11T18:00:00Z'),
@@ -60,6 +61,7 @@ describe('SessionApi', () => {
         instructorName: 'Clara Vidal',
         hasInstructions: true,
         instructorPhotoVersion: null,
+        activityPhotoVersion: null,
         seriesId: null,
       },
     ]);

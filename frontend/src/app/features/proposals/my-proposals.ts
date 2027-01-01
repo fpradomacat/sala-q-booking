@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { ActivityPhotoApi } from '../../core/activity-photos/activity-photo.api';
+import { ActivityPhotoEditor } from '../../shared/activity-photo-editor/activity-photo-editor';
 import { ScheduleForm } from '../admin/schedule-form';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
@@ -10,7 +12,7 @@ import { SALA_TIME_ZONE } from '../../core/time/sala-time';
 /** An instructor's proposals: send new ones, follow what is pending, read why one was rejected. */
 @Component({
   selector: 'app-my-proposals',
-  imports: [ScheduleForm],
+  imports: [ScheduleForm, ActivityPhotoEditor],
   templateUrl: './my-proposals.html',
   styleUrl: '../admin/admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,6 +24,18 @@ export class MyProposals {
   protected readonly proposals = rxResource({ stream: () => this.api.mine() });
   protected readonly activities = rxResource({ stream: () => this.api.activities() });
   protected readonly rooms = rxResource({ stream: () => this.api.rooms() });
+  private readonly photoApi = inject(ActivityPhotoApi);
+  protected readonly photos = rxResource({ stream: () => this.photoApi.mine() });
+
+  /** Version of the picture this instructor set for each activity. */
+  protected readonly myVersions = computed(
+    () =>
+      new Map(
+        (this.photos.hasValue() ? this.photos.value() : [])
+          .filter((photo) => photo.scope === 'ME')
+          .map((photo) => [photo.activityId, photo.version]),
+      ),
+  );
   protected readonly groups = computed(() =>
     this.proposals.hasValue() ? groupProposals(this.proposals.value()) : [],
   );

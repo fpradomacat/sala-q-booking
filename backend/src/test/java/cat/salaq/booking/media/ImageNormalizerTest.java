@@ -1,9 +1,8 @@
-package cat.salaq.booking.identity.application;
+package cat.salaq.booking.media;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import cat.salaq.booking.identity.domain.RuleViolationException;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -60,17 +59,17 @@ class ImageNormalizerTest {
     @Test
     void whatIsNotAJpegOrPngIsRefusedWhateverItIsCalled() {
         assertThatThrownBy(() -> ImageNormalizer.avatar("<svg onload=alert(1)/>".getBytes()))
-                .isInstanceOf(RuleViolationException.class);
-        assertThatThrownBy(() -> ImageNormalizer.avatar("GIF89a".getBytes())).isInstanceOf(RuleViolationException.class);
-        assertThatThrownBy(() -> ImageNormalizer.avatar(new byte[0])).isInstanceOf(RuleViolationException.class);
-        assertThatThrownBy(() -> ImageNormalizer.avatar(null)).isInstanceOf(RuleViolationException.class);
+                .isInstanceOf(InvalidImageException.class);
+        assertThatThrownBy(() -> ImageNormalizer.avatar("GIF89a".getBytes())).isInstanceOf(InvalidImageException.class);
+        assertThatThrownBy(() -> ImageNormalizer.avatar(new byte[0])).isInstanceOf(InvalidImageException.class);
+        assertThatThrownBy(() -> ImageNormalizer.avatar(null)).isInstanceOf(InvalidImageException.class);
     }
 
     @Test
     void aBrokenPictureWithTheRightFirstBytesIsRefused() {
         var broken = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3, 4, 5, 6, 7, 8, 9};
 
-        assertThatThrownBy(() -> ImageNormalizer.avatar(broken)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> ImageNormalizer.avatar(broken)).isInstanceOf(InvalidImageException.class);
     }
 
     @Test
@@ -81,7 +80,7 @@ class ImageNormalizerTest {
         big[2] = (byte) 0xFF;
 
         assertThatThrownBy(() -> ImageNormalizer.avatar(big))
-                .isInstanceOf(RuleViolationException.class)
+                .isInstanceOf(InvalidImageException.class)
                 .hasMessageContaining("too big");
     }
 
@@ -92,7 +91,18 @@ class ImageNormalizerTest {
 
         assertThat(bomb.length).isLessThan(ImageNormalizer.MAX_BYTES);
         assertThatThrownBy(() -> ImageNormalizer.avatar(bomb))
-                .isInstanceOf(RuleViolationException.class)
+                .isInstanceOf(InvalidImageException.class)
                 .hasMessageContaining("pixels");
+    }
+
+    @Test
+    void aBannerIsCroppedToThreeByTwoAndShrunk() throws IOException {
+        var square = read(ImageNormalizer.banner(picture(2000, 2000, BufferedImage.TYPE_INT_RGB, "jpg")).bytes());
+        var wide = read(ImageNormalizer.banner(picture(3000, 1000, BufferedImage.TYPE_INT_RGB, "png")).bytes());
+
+        assertThat(square.getWidth()).isEqualTo(ImageNormalizer.BANNER_WIDTH);
+        assertThat(square.getHeight()).isEqualTo(600);
+        assertThat(wide.getWidth() * 2).isEqualTo(wide.getHeight() * 3);
+        assertThat(wide.getWidth()).isLessThanOrEqualTo(ImageNormalizer.BANNER_WIDTH);
     }
 }

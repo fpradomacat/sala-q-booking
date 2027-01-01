@@ -12,6 +12,16 @@
   box-shadow: var(--shadow-card);
 }
 
+.detail__banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-md, 8px);
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
 .detail__card--cancelled h1 {
   text-decoration: line-through;
 }

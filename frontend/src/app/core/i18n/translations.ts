@@ -260,6 +260,14 @@ const ca = {
   photoRemove: 'Elimina la foto',
   errorPhotoType: 'Només s’accepten imatges JPEG o PNG vàlides.',
   errorPhotoTooBig: 'La imatge és massa gran (màxim 5 MB).',
+  activityPhotoAdd: 'Afegeix una foto',
+  activityPhotoChange: 'Canvia la foto',
+  myActivityPhotos: 'Les meves fotos d’activitat',
+  myActivityPhotosHint:
+    'La teva foto es mostra a les classes que impartes. Si no en poses cap, es veu la foto per defecte de l’activitat.',
+  defaultPhotoHint:
+    'Foto per defecte: la veuen les classes dels instructors que no han posat la seva.',
+  activityPhotoColumn: 'Foto per defecte',
   noInstructors: 'Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.',
 } as const;
 
@@ -526,6 +534,14 @@ const es: Record<TranslationKey, string> = {
   photoRemove: 'Eliminar la foto',
   errorPhotoType: 'Solo se aceptan imágenes JPEG o PNG válidas.',
   errorPhotoTooBig: 'La imagen es demasiado grande (máximo 5 MB).',
+  activityPhotoAdd: 'Añade una foto',
+  activityPhotoChange: 'Cambia la foto',
+  myActivityPhotos: 'Mis fotos de actividad',
+  myActivityPhotosHint:
+    'Tu foto se muestra en las clases que impartes. Si no pones ninguna, se ve la foto por defecto de la actividad.',
+  defaultPhotoHint:
+    'Foto por defecto: la ven las clases de los instructores que no han puesto la suya.',
+  activityPhotoColumn: 'Foto por defecto',
   noInstructors: 'Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.',
 };
 

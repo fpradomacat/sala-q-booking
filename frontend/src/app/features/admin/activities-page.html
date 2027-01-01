@@ -68,6 +68,8 @@
     </form>
   }
 
+  <p class="hint">{{ i18n.t('defaultPhotoHint') }}</p>
+
   @if (activities.hasValue()) {
     @if (activities.value().length === 0) {
       <p class="hint">{{ i18n.t('noActivities') }}</p>
@@ -79,6 +81,7 @@
               <th scope="col">{{ i18n.t('activityName') }}</th>
               <th scope="col">{{ i18n.t('durationMinutes') }}</th>
               <th scope="col">{{ i18n.t('defaultCapacity') }}</th>
+              <th scope="col">{{ i18n.t('activityPhotoColumn') }}</th>
               <th scope="col" class="col-actions">{{ i18n.t('actionsColumn') }}</th>
             </tr>
           </thead>
@@ -93,6 +96,15 @@
                 </td>
                 <td>{{ activity.durationMinutes }}</td>
                 <td>{{ activity.defaultCapacity }}</td>
+                <td>
+                  <app-activity-photo-editor
+                    [activityId]="activity.id"
+                    scope="DEFAULT"
+                    [version]="defaultVersions().get(activity.id) ?? null"
+                    [label]="activity.name"
+                    (changed)="reloadPhotos()"
+                  />
+                </td>
                 <td class="col-actions">
                   @if (confirmingDelete() === activity.id) {
                     <span class="confirm">

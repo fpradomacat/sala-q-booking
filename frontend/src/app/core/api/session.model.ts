@@ -14,6 +14,8 @@ export interface SessionDto {
   readonly hasInstructions: boolean;
   /** Set when the instructor has a public photo. */
   readonly instructorPhotoVersion?: number | null;
+  /** Set when there is a picture for this activity (the instructor's or the default). */
+  readonly activityPhotoVersion?: number | null;
   /** Sessions created together by a recurrence share this id; null for a single session. */
   readonly seriesId?: string | null;
 }
@@ -21,6 +23,7 @@ export interface SessionDto {
 /** A session ready for the UI, with real dates instead of strings. */
 export interface CalendarSession {
   readonly id: string;
+  readonly activityId?: string;
   readonly activityName: string;
   readonly instructorId: string;
   readonly startsAt: Date;
@@ -31,6 +34,7 @@ export interface CalendarSession {
   readonly instructorName: string | null;
   readonly hasInstructions: boolean;
   readonly instructorPhotoVersion?: number | null;
+  readonly activityPhotoVersion?: number | null;
   /** Sessions created together by a recurrence share this id; null for a single session. */
   readonly seriesId?: string | null;
 }
@@ -38,6 +42,7 @@ export interface CalendarSession {
 export function toCalendarSession(dto: SessionDto): CalendarSession {
   return {
     id: dto.id,
+    activityId: dto.activityId,
     activityName: dto.activityName,
     instructorId: dto.instructorId,
     startsAt: new Date(dto.startsAt),
@@ -48,6 +53,7 @@ export function toCalendarSession(dto: SessionDto): CalendarSession {
     instructorName: dto.instructorName,
     hasInstructions: dto.hasInstructions,
     instructorPhotoVersion: dto.instructorPhotoVersion ?? null,
+    activityPhotoVersion: dto.activityPhotoVersion ?? null,
     seriesId: dto.seriesId ?? null,
   };
 }

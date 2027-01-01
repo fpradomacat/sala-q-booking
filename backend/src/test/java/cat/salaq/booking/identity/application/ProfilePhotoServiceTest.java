@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import cat.salaq.booking.identity.domain.Role;
+import cat.salaq.booking.media.UploadLimiter;
 import cat.salaq.booking.identity.domain.UserId;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -23,7 +24,7 @@ class ProfilePhotoServiceTest {
     private final IdentityFakes.Photos photos = new IdentityFakes.Photos();
     private final Clock clock = Clock.fixed(Instant.parse("2027-01-10T10:00:00Z"), ZoneOffset.UTC);
     private final ProfilePhotoService service =
-            new ProfilePhotoService(photos, users, new PhotoUploadLimiter(clock), clock);
+            new ProfilePhotoService(photos, users, new UploadLimiter(clock), clock);
 
     private UserId client;
     private UserId coach;
@@ -81,11 +82,11 @@ class ProfilePhotoServiceTest {
 
     @Test
     void uploadsAreLimitedPerPerson() {
-        for (int i = 0; i < PhotoUploadLimiter.MAX_UPLOADS; i++) {
+        for (int i = 0; i < UploadLimiter.MAX_UPLOADS; i++) {
             service.replace(coach, jpeg);
         }
 
-        assertThatThrownBy(() -> service.replace(coach, jpeg)).isInstanceOf(TooManyAttemptsException.class);
+        assertThatThrownBy(() -> service.replace(coach, jpeg)).isInstanceOf(cat.salaq.booking.media.TooManyUploadsException.class);
         service.replace(client, jpeg); // somebody else is not affected
     }
 }

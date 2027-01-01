@@ -22,7 +22,7 @@ class ModularityTests {
         var names = modules.stream().map(module -> module.getIdentifier().toString()).toList();
 
         org.assertj.core.api.Assertions.assertThat(names)
-                .containsExactlyInAnyOrder("identity", "scheduling", "booking", "notifications");
+                .containsExactlyInAnyOrder("identity", "scheduling", "booking", "notifications", "media");
     }
 
     @Test
