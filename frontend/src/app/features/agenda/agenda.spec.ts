@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { Agenda } from './agenda';
 
 const session = (id: string, instructorId: string, startsAt: string, over = {}) => ({
@@ -42,6 +43,10 @@ describe('Agenda', () => {
     const fixture = TestBed.createComponent(Agenda);
     fixture.detectChanges();
     TestBed.tick();
+    if (role === 'ADMIN') {
+      http.expectOne('/api/admin/activities').flush([]);
+      http.expectOne('/api/admin/rooms').flush([]);
+    }
     http
       .expectOne((r) => r.url === '/api/sessions/upcoming')
       .flush({
@@ -100,5 +105,63 @@ describe('Agenda', () => {
     const root = await setup('ADMIN');
 
     expect(root.querySelector('a[href="/sessions/s1"]')).not.toBeNull();
+  });
+
+  it('lets an administrator search by activity name, from the first page', async () => {
+    const root = await setup('ADMIN');
+    vi.useFakeTimers();
+    const box = root.querySelector<HTMLInputElement>('#agenda-search')!;
+
+    box.value = 'yoga';
+    box.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(400);
+    TestBed.tick();
+    vi.useRealTimers();
+
+    const request = http.expectOne((r) => r.url === '/api/sessions/upcoming');
+    expect(request.request.params.get('q')).toBe('yoga');
+    expect(request.request.params.get('page')).toBe('0');
+    request.flush({ items: [], page: 0, size: 20, total: 0, pages: 0 });
+  });
+
+  it('lets an administrator schedule and cancel', async () => {
+    const root = await setup('ADMIN');
+
+    expect(root.textContent).toContain('Programa una sessió');
+    expect(root.querySelectorAll('.actions .quiet')).toHaveLength(3);
+  });
+
+  it('gives an instructor neither of them', async () => {
+    const root = await setup('INSTRUCTOR');
+
+    expect(root.textContent).not.toContain('Programa una sessió');
+    expect(root.querySelector('.actions')).toBeNull();
+  });
+
+  it('asks before cancelling, cancels, and says so', async () => {
+    const root = await setup('ADMIN');
+
+    root.querySelector<HTMLButtonElement>('.actions .quiet')!.click();
+    TestBed.tick();
+    const fixtureRoot = root;
+    const confirm = [...fixtureRoot.querySelectorAll<HTMLButtonElement>('.actions .danger')][0];
+    confirm.click();
+
+    http.expectOne('/api/admin/sessions/s1/cancel').flush(null, { status: 204, statusText: 'x' });
+    expect(
+      TestBed.inject(ToastService)
+        .toasts()
+        .map((t) => t.text),
+    ).toEqual(['Sessió cancel·lada.']);
+    TestBed.tick();
+    http
+      .expectOne((r) => r.url === '/api/sessions/upcoming')
+      .flush({
+        items: [],
+        page: 0,
+        size: 20,
+        total: 0,
+        pages: 0,
+      });
   });
 });

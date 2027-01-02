@@ -14,6 +14,7 @@ import {
   groupProposals,
 } from '../../core/proposals/proposal.model';
 import { summariseSchedule } from '../../core/proposals/schedule-summary';
+import { ToastService } from '../../core/toast/toast.service';
 import { LinkedText } from '../../shared/linked-text/linked-text';
 
 /** An instructor's proposals: send new ones, follow what is pending, read why one was rejected. */
@@ -27,6 +28,7 @@ import { LinkedText } from '../../shared/linked-text/linked-text';
 export class MyProposals {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(ProposalApi);
+  private readonly toasts = inject(ToastService);
   private readonly myActivities = inject(MyActivitiesApi);
 
   protected readonly proposals = rxResource({ stream: () => this.api.mine() });
@@ -38,7 +40,6 @@ export class MyProposals {
   protected readonly paged = clientPage(this.groups, 10);
 
   protected readonly showForm = signal(false);
-  protected readonly message = signal<TranslationKey | null>(null);
   protected readonly error = signal<TranslationKey | null>(null);
 
   protected summary(group: ProposalGroup) {
@@ -52,12 +53,10 @@ export class MyProposals {
   protected onProposed(): void {
     this.showForm.set(false);
     this.error.set(null);
-    this.message.set('proposalSent');
     this.proposals.reload();
   }
 
   protected withdraw(ids: readonly string[]): void {
-    this.message.set(null);
     this.error.set(null);
     from(ids)
       .pipe(
@@ -66,7 +65,7 @@ export class MyProposals {
       )
       .subscribe({
         next: () => {
-          this.message.set('proposalWithdrawn');
+          this.toasts.success('toastProposalWithdrawn');
           this.proposals.reload();
         },
         error: () => this.error.set('errorGeneric'),

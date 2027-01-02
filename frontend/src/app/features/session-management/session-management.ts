@@ -15,6 +15,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PersonPicker } from '../../shared/person-picker/person-picker';
+import { ToastService } from '../../core/toast/toast.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { ManagementApi } from '../../core/management/management.api';
@@ -33,6 +34,7 @@ import { SALA_TIME_ZONE } from '../../core/time/sala-time';
 })
 export class SessionManagement {
   protected readonly i18n = inject(I18nService);
+  private readonly toasts = inject(ToastService);
   protected readonly auth = inject(AuthService);
   private readonly api = inject(ManagementApi);
   private readonly sessionId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
@@ -54,7 +56,6 @@ export class SessionManagement {
     Validators.maxLength(2000),
   ]);
   protected readonly savingInstructions = signal(false);
-  protected readonly instructionsSaved = signal(false);
   protected readonly instructionsError = signal<TranslationKey | null>(null);
   protected readonly inSeries = computed(
     () => this.session.hasValue() && !!this.session.value().seriesId,
@@ -70,14 +71,13 @@ export class SessionManagement {
       return;
     }
     this.savingInstructions.set(true);
-    this.instructionsSaved.set(false);
     this.instructionsError.set(null);
     this.api
       .changeInstructions(this.sessionId, this.instructionsControl.value.trim(), this.scope())
       .subscribe({
         next: () => {
           this.savingInstructions.set(false);
-          this.instructionsSaved.set(true);
+          this.toasts.success('instructionsSaved');
           this.session.reload();
         },
         error: (failure: unknown) => {
@@ -88,10 +88,8 @@ export class SessionManagement {
   }
 
   protected readonly savingCapacity = signal(false);
-  protected readonly capacitySaved = signal(false);
   protected readonly capacityError = signal<TranslationKey | null>(null);
   protected readonly enrolling = signal(false);
-  protected readonly enrolled = signal(false);
   protected readonly enrolError = signal<TranslationKey | null>(null);
   /** The booking an administrator is about to remove, waiting for them to confirm. */
   protected readonly removing = signal<string | null>(null);
@@ -156,12 +154,11 @@ export class SessionManagement {
       return;
     }
     this.savingCapacity.set(true);
-    this.capacitySaved.set(false);
     this.capacityError.set(null);
     this.api.changeCapacity(this.sessionId, this.capacityControl.value, this.scope()).subscribe({
       next: () => {
         this.savingCapacity.set(false);
-        this.capacitySaved.set(true);
+        this.toasts.success('capacitySaved');
         this.roster.reload();
         this.session.reload();
       },
@@ -182,12 +179,11 @@ export class SessionManagement {
       return;
     }
     this.enrolling.set(true);
-    this.enrolled.set(false);
     this.enrolError.set(null);
     this.api.enrol(this.sessionId, this.personControl.value).subscribe({
       next: () => {
         this.enrolling.set(false);
-        this.enrolled.set(true);
+        this.toasts.success('toastPersonEnrolled');
         this.personControl.reset();
         this.picker()?.reset();
         this.roster.reload();
@@ -205,6 +201,7 @@ export class SessionManagement {
     this.api.removeBooking(bookingId).subscribe({
       next: () => {
         this.removing.set(null);
+        this.toasts.success('toastPersonRemoved');
         this.roster.reload(); // the first person waiting may have moved up
       },
       error: (failure: unknown) => {

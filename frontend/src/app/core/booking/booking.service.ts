@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { Observable, map, switchMap, tap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { BookingApi } from './booking.api';
+import { ToastService } from '../toast/toast.service';
 import { MyBooking, isActive } from './booking.model';
 
 /** The signed-in person's active bookings, by session, kept in step with the server. */
@@ -9,6 +10,7 @@ import { MyBooking, isActive } from './booking.model';
 export class BookingService {
   private readonly api = inject(BookingApi);
   private readonly auth = inject(AuthService);
+  private readonly toasts = inject(ToastService);
   private readonly bySession = signal<ReadonlyMap<string, MyBooking>>(new Map());
 
   /** At most one active booking per session (the server enforces it). */
@@ -35,10 +37,18 @@ export class BookingService {
 
   /** Books (or joins the waiting list) and then reloads the list. */
   book(sessionId: string): Observable<void> {
-    return this.api.book(sessionId).pipe(switchMap(() => this.refresh()));
+    return this.api.book(sessionId).pipe(
+      tap((booking) =>
+        this.toasts.success(booking.status === 'WAITLISTED' ? 'toastWaitlisted' : 'toastBooked'),
+      ),
+      switchMap(() => this.refresh()),
+    );
   }
 
   cancel(bookingId: string): Observable<void> {
-    return this.api.cancel(bookingId).pipe(switchMap(() => this.refresh()));
+    return this.api.cancel(bookingId).pipe(
+      tap(() => this.toasts.success('toastBookingCancelled')),
+      switchMap(() => this.refresh()),
+    );
   }
 }

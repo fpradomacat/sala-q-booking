@@ -3,6 +3,103 @@
   max-width: 60rem;
 }
 
+/* Title on the left, the one big action on the right. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.formbox {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.search {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 24rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.search label {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.search input {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+  font: inherit;
+}
+
+.primary,
+.actions button {
+  min-height: 2.5rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--color-brand-deep);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-brand-deep);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-brand-deep);
+  color: var(--color-cream);
+}
+
+.primary:disabled {
+  opacity: 0.6;
+}
+
+/* Above the stretched link of the row, and quiet unless it is a question being asked. */
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.actions .quiet {
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  color: var(--color-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.actions .danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.confirm {
+  flex-basis: 100%;
+  font-size: 0.875rem;
+}
+
 h1 {
   margin-top: 0;
   font-size: 1.5rem;

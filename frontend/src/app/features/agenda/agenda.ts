@@ -9,9 +9,16 @@ import { Availability } from '../../core/booking/booking.model';
 import { Pager } from '../../shared/pager/pager';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { SALA_TIME_ZONE, dayKey } from '../../core/time/sala-time';
+import { AdminApi } from '../../core/admin/admin.api';
+import { SessionScope } from '../../core/admin/admin.model';
+import { AuthService } from '../../core/auth/auth.service';
+import { ToastService } from '../../core/toast/toast.service';
+import { TranslationKey } from '../../core/i18n/translations';
+import { ScheduleForm } from '../admin/schedule-form';
 
 /** Sessions per page of the agenda. */
 const PAGE_SIZE = 20;
+const SEARCH_DELAY_MS = 300;
 
 interface AgendaItem {
   readonly session: CalendarSession;
@@ -31,7 +38,7 @@ interface AgendaDay {
  */
 @Component({
   selector: 'app-agenda',
-  imports: [RouterLink, Pager],
+  imports: [RouterLink, Pager, ScheduleForm],
   templateUrl: './agenda.html',
   styleUrl: './agenda.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,14 +47,62 @@ export class Agenda {
   protected readonly i18n = inject(I18nService);
   private readonly sessionApi = inject(SessionApi);
   private readonly bookingApi = inject(BookingApi);
+  private readonly adminApi = inject(AdminApi);
+  private readonly toasts = inject(ToastService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly page = signal(0);
+  /** What is being looked for (the activity's name); the list follows a moment after typing stops. */
+  protected readonly search = signal('');
+  private typing: ReturnType<typeof setTimeout> | undefined;
+
+  protected onSearch(event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    clearTimeout(this.typing);
+    this.typing = setTimeout(() => {
+      this.page.set(0);
+      this.search.set(text);
+    }, SEARCH_DELAY_MS);
+  }
+
+  /** Administrators put sessions on the calendar and cancel them from here. */
+  protected readonly activities = rxResource({
+    params: () => this.auth.isAdmin() || undefined,
+    stream: () => this.adminApi.activities(),
+  });
+  protected readonly rooms = rxResource({
+    params: () => this.auth.isAdmin() || undefined,
+    stream: () => this.adminApi.rooms(),
+  });
+  protected readonly showForm = signal(false);
+  protected readonly confirmingCancel = signal<string | null>(null);
+  protected readonly error = signal<TranslationKey | null>(null);
+
+  protected onScheduled(): void {
+    this.showForm.set(false);
+    this.data.reload();
+  }
+
+  protected cancel(id: string, scope: SessionScope = 'THIS'): void {
+    this.error.set(null);
+    this.adminApi.cancelSession(id, scope).subscribe({
+      next: () => {
+        this.confirmingCancel.set(null);
+        this.toasts.success('toastSessionCancelled');
+        this.data.reload();
+      },
+      error: () => {
+        this.confirmingCancel.set(null);
+        this.error.set('errorGeneric');
+      },
+    });
+  }
 
   /** One page of upcoming sessions (the server already leaves out the ones that are not theirs). */
   protected readonly data = rxResource({
-    params: () => this.page(),
-    stream: ({ params: page }) =>
-      this.sessionApi.upcoming(page, PAGE_SIZE).pipe(
+    params: () => ({ page: this.page(), search: this.search() }),
+    stream: ({ params }) =>
+      this.sessionApi.upcoming(params.page, PAGE_SIZE, params.search).pipe(
         switchMap((result) => {
           if (result.items.length === 0) {
             return of({ result, availability: [] as Availability[] });

@@ -9,9 +9,6 @@
   @if (error(); as key) {
     <p class="alert" role="alert">{{ i18n.t(key) }}</p>
   }
-  @if (message(); as key) {
-    <p class="success" role="status">{{ i18n.t(key) }}</p>
-  }
 
   @if (showForm()) {
     <app-schedule-form

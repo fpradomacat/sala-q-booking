@@ -300,5 +300,17 @@
   "navBookings": "Reserves",
   "navActivities": "Activitats",
   "navProposals": "Propostes",
-  "profileLink": "El meu perfil"
+  "profileLink": "El meu perfil",
+  "toastBooked": "Reserva feta.",
+  "toastWaitlisted": "Estàs a la llista d’espera.",
+  "toastBookingCancelled": "Reserva cancel·lada.",
+  "toastSessionCancelled": "Sessió cancel·lada.",
+  "toastSessionScheduled": "Sessió programada.",
+  "toastProposalSent": "Proposta enviada.",
+  "toastProposalConfirmed": "Proposta confirmada.",
+  "toastProposalRejected": "Proposta rebutjada.",
+  "toastProposalWithdrawn": "Proposta retirada.",
+  "toastPersonEnrolled": "Persona apuntada.",
+  "toastPersonRemoved": "Persona treta de la sessió.",
+  "toastSaved": "Canvis desats."
 }

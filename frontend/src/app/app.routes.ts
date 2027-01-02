@@ -61,11 +61,9 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () => import('./features/admin/admin-shell').then((m) => m.AdminShell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'sessions' },
-      {
-        path: 'sessions',
-        loadComponent: () => import('./features/admin/sessions-page').then((m) => m.SessionsPage),
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'proposals' },
+      // Sessions were folded into the agenda: old links keep working.
+      { path: 'sessions', redirectTo: '/agenda' },
       {
         path: 'proposals',
         loadComponent: () => import('./features/admin/proposals-page').then((m) => m.ProposalsPage),
