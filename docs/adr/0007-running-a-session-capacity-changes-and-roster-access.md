@@ -38,3 +38,12 @@ other's internals.
 - Removing a person (R9) reuses the existing cancellation use case with the admin bypass.
 - A demoted instructor keeps a valid token for up to 30 minutes; the server still checks
   the role claim of that token, so within that window they behave as the old role.
+
+## Update (2027-01-02): instructors manage the roster of their sessions
+
+The instructor of a session may also put people in and take them out (R9), through the same
+endpoints and the same rule as for capacity: the role **and** leading that session
+(`Requester.mayRun`). Putting someone in goes through `POST /api/sessions/{id}/roster`
+(the admin path stays as an alias). To find people, instructors use
+`GET /api/instructor/people?q=`, which returns names only (no e-mail, phone or role) and needs
+at least two letters, so it cannot be used to list every client.

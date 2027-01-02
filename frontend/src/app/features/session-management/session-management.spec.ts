@@ -151,11 +151,18 @@ describe('SessionManagement', () => {
     expect(instructor.root.textContent).not.toContain('@example.com');
   });
 
-  it('does not offer enrolling people to an instructor, nor loads the list of people', async () => {
-    const { root } = await setup('INSTRUCTOR');
+  it('offers an instructor adding people in the same list, searching names only', async () => {
+    const { fixture, root } = await setup('INSTRUCTOR');
 
-    expect(root.querySelector('#person')).toBeNull();
-    expect(root.querySelector('#capacity')).not.toBeNull();
+    expect(
+      root.querySelector('#roster-title')!.closest('section')!.querySelector('#person'),
+    ).not.toBeNull();
+    root.querySelector('#person')!.dispatchEvent(new Event('focus'));
+    fixture.detectChanges();
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    http.expectOne((r) => r.url === '/api/instructor/people').flush([]);
+    http.expectNone((r) => r.url === '/api/admin/users');
   });
 
   it('offers only the people who are not in the session yet', async () => {
@@ -180,7 +187,7 @@ describe('SessionManagement', () => {
     await choose(fixture, root, 'Person 4');
 
     root.querySelector('#person')!.closest('form')!.dispatchEvent(new Event('submit'));
-    const request = http.expectOne('/api/admin/sessions/s1/bookings');
+    const request = http.expectOne('/api/sessions/s1/roster');
     expect(request.request.body).toEqual({ clientId: 'c4' });
     request.flush({ id: 'b4' }, { status: 201, statusText: 'Created' });
     await reloadWith(fixture, { ...ROSTER, entries: [...ROSTER.entries, entry(4, 'CONFIRMED')] });
@@ -195,7 +202,7 @@ describe('SessionManagement', () => {
 
     root.querySelector('#person')!.closest('form')!.dispatchEvent(new Event('submit'));
     http
-      .expectOne('/api/admin/sessions/s1/bookings')
+      .expectOne('/api/sessions/s1/roster')
       .flush({}, { status: 422, statusText: 'Unprocessable' });
     await reloadWith(fixture, ROSTER);
 
@@ -222,10 +229,10 @@ describe('SessionManagement', () => {
     expect(names(root, 'waiting')).toEqual([]);
   });
 
-  it('does not offer removing people to an instructor', async () => {
+  it('offers an instructor removing people, as it does an administrator', async () => {
     const { root } = await setup('INSTRUCTOR');
 
-    expect(root.querySelector('button[aria-label^="Treu"]')).toBeNull();
+    expect(root.querySelector('button[aria-label^="Treu"]')).not.toBeNull();
   });
 
   it('does not send an enrolment without choosing somebody', async () => {
@@ -233,7 +240,7 @@ describe('SessionManagement', () => {
 
     root.querySelector('#person')!.closest('form')!.dispatchEvent(new Event('submit'));
 
-    http.expectNone('/api/admin/sessions/s1/bookings');
+    http.expectNone('/api/sessions/s1/roster');
   });
 
   it('starts the form with the current capacity and saves a new one', async () => {

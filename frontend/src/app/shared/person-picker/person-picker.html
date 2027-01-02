@@ -40,7 +40,9 @@
           (mousedown)="choose(person, $event)"
         >
           <span>{{ person.displayName }}</span>
-          <span class="picker__email">{{ person.email }}</span>
+          @if (person.email) {
+            <span class="picker__email">{{ person.email }}</span>
+          }
         </li>
       } @empty {
         <li class="picker__empty" role="presentation">{{ i18n.t('noResults') }}</li>

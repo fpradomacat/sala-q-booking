@@ -42,11 +42,14 @@ class BookingServicesTest {
 
                 @Override
                 public java.util.List<cat.salaq.booking.identity.UserSummary> summaries(java.util.Collection<UUID> userIds) {
-                    return java.util.List.of();
+                    return userIds.stream()
+                            .map(id -> new cat.salaq.booking.identity.UserSummary(id, "P", "p@example.com", null, "P", "ca"))
+                            .toList();
                 }
             };
     private final BookSessionService book = new BookSessionService(repo, retry, BookingPolicy.defaults(), clock, directory, events::add);
     private final CancelBookingService cancel = new CancelBookingService(repo, retry, BookingPolicy.defaults(), clock, events::add);
+    private final EnrolClientService enrol = new EnrolClientService(repo, directory, retry, clock, events::add);
     private final ListMyBookingsService mine = new ListMyBookingsService(
             repo, id -> java.util.Optional.of(new cat.salaq.booking.scheduling.SessionLookup.SessionInfo("Yoga", STARTS)));
     private final SessionViewUpdater updater = new SessionViewUpdater(repo, BookingPolicy.defaults(), clock, events::add);
@@ -233,6 +236,30 @@ class BookingServicesTest {
         cancel.cancel(anas.id(), new Requester(ana, false));
 
         assertThat(told()).containsExactly(notice(BookingNotice.Kind.CANCELLED_BY_CLIENT, sessionId, ana));
+    }
+
+    @Test
+    void theInstructorOfTheSessionCanPutPeopleInAndTakeThemOut() {
+        var requester = new Requester(instructor, false, true);
+
+        var booking = enrol.enrol(sessionId, ana, requester);
+        enrol.enrol(sessionId, ben, requester); // above capacity 1, up to what the room holds
+
+        assertThat(repo.stored.get(sessionId).confirmedCount()).isEqualTo(2);
+        cancel.cancel(booking.id(), requester);
+        assertThat(repo.stored.get(sessionId).confirmedCount()).isEqualTo(1);
+        assertThat(events).contains(notice(BookingNotice.Kind.REMOVED_BY_STUDIO, sessionId, ana));
+    }
+
+    @Test
+    void anotherInstructorOrAClientCannotManageTheRoster() {
+        var booking = enrol.enrol(sessionId, ana, new Requester(UUID.randomUUID(), true));
+        var otherInstructor = new Requester(UUID.randomUUID(), false, true);
+
+        assertThatThrownBy(() -> enrol.enrol(sessionId, ben, otherInstructor)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> enrol.enrol(sessionId, ben, new Requester(ben, false))).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> cancel.cancel(booking.id(), otherInstructor)).isInstanceOf(NotFoundException.class);
+        assertThat(repo.stored.get(sessionId).confirmedCount()).isEqualTo(1);
     }
 
     @Test

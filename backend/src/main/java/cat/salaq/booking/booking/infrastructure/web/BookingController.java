@@ -84,9 +84,7 @@ class BookingController {
     /** Who is in a session: administrators and the session's instructor (403 for anybody else). */
     @GetMapping("/api/sessions/{sessionId}/roster")
     RosterResponse roster(@PathVariable UUID sessionId, @AuthenticationPrincipal Jwt jwt) {
-        var roster = getRoster.get(
-                        sessionId,
-                        new Requester(userId(jwt), isAdmin(jwt), "INSTRUCTOR".equals(jwt.getClaimAsString("role"))));
+        var roster = getRoster.get(sessionId, requester(jwt));
         return new RosterResponse(
                 roster.sessionId(),
                 roster.startsAt(),
@@ -98,11 +96,12 @@ class BookingController {
                         .toList());
     }
 
-    /** Administrators only (see SecurityConfig): put someone in, even above the session's capacity. */
-    @PostMapping("/api/admin/sessions/{sessionId}/bookings")
+    /** The session's instructor or an administrator: put someone in, even above the session's capacity. */
+    @PostMapping({"/api/sessions/{sessionId}/roster", "/api/admin/sessions/{sessionId}/bookings"})
     @ResponseStatus(HttpStatus.CREATED)
-    BookingResponse enrol(@PathVariable UUID sessionId, @Valid @RequestBody EnrolRequest request) {
-        var booking = enrolClient.enrol(sessionId, request.clientId());
+    BookingResponse enrol(
+            @PathVariable UUID sessionId, @Valid @RequestBody EnrolRequest request, @AuthenticationPrincipal Jwt jwt) {
+        var booking = enrolClient.enrol(sessionId, request.clientId(), requester(jwt));
         return new BookingResponse(booking.id().value(), booking.status());
     }
 
@@ -116,12 +115,16 @@ class BookingController {
     @DeleteMapping("/api/bookings/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void cancel(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-        cancelBooking.cancel(new BookingId(id), new Requester(userId(jwt), isAdmin(jwt)));
+        cancelBooking.cancel(new BookingId(id), requester(jwt));
     }
 
     @GetMapping("/api/me/bookings")
     List<MyBookingResponse> mine(@AuthenticationPrincipal Jwt jwt) {
         return listMyBookings.list(userId(jwt)).stream().map(MyBookingResponse::from).toList();
+    }
+
+    private static Requester requester(Jwt jwt) {
+        return new Requester(userId(jwt), isAdmin(jwt), "INSTRUCTOR".equals(jwt.getClaimAsString("role")));
     }
 
     private static UUID userId(Jwt jwt) {

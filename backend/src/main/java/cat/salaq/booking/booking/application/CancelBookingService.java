@@ -49,16 +49,16 @@ public class CancelBookingService {
                                     .filter(b -> b.id().equals(bookingId))
                                     .findFirst()
                                     .orElseThrow();
-                    if (!requester.admin() && !booking.clientId().equals(requester.userId())) {
+                    boolean byStudio = requester.mayRun(session.instructorId()) && !booking.clientId().equals(requester.userId());
+                    if (!byStudio && !requester.admin() && !booking.clientId().equals(requester.userId())) {
                         throw new NotFoundException("Booking not found");
                     }
-                    var promoted = session.cancel(bookingId, requester.admin(), clock.instant(), policy);
+                    var promoted = session.cancel(bookingId, byStudio || requester.admin(), clock.instant(), policy);
                     sessions.save(session);
                     // Published inside the transaction: listeners only run if it commits (a retry
                     // after a conflict therefore never notifies twice).
                     promoted.ifPresent(
                             p -> events.publishEvent(new BookingNotice(Kind.PROMOTED_FROM_WAITLIST, session.sessionId(), p.clientId())));
-                    var byStudio = requester.admin() && !booking.clientId().equals(requester.userId());
                     events.publishEvent(
                             new BookingNotice(
                                     byStudio ? Kind.REMOVED_BY_STUDIO : Kind.CANCELLED_BY_CLIENT,
