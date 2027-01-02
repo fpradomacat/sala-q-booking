@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, filter, forkJoin, map, of, switchMap } from 'rxjs';
+import { ManagementApi } from '../../core/management/management.api';
 import { AdminApi } from '../../core/admin/admin.api';
 import { Role, UserProfile } from '../../core/auth/auth.model';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -30,6 +31,7 @@ const DEBOUNCE_MS = 250;
 export class PersonPicker {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(AdminApi);
+  private readonly management = inject(ManagementApi);
 
   readonly inputId = input.required<string>();
   readonly label = input.required<string>();
@@ -37,6 +39,8 @@ export class PersonPicker {
   readonly roles = input<readonly Role[]>([]);
   /** People who must not be offered (already in the session, for example). */
   readonly excludeIds = input<readonly string[]>([]);
+  /** Administrators search everybody with e-mails; instructors get names only. */
+  readonly directory = input<'admin' | 'instructor'>('admin');
   readonly invalid = input(false);
   readonly picked = output<UserProfile | null>();
 
@@ -106,7 +110,7 @@ export class PersonPicker {
   protected choose(person: UserProfile, event?: Event): void {
     event?.preventDefault(); // keep focus in the input
     this.selected.set(person);
-    this.text.set(`${person.displayName} (${person.email})`);
+    this.text.set(person.email ? `${person.displayName} (${person.email})` : person.displayName);
     this.open.set(false);
     this.picked.emit(person);
   }
@@ -126,6 +130,12 @@ export class PersonPicker {
   }
 
   private search(text: string) {
+    if (this.directory() === 'instructor') {
+      return this.management.people(text).pipe(
+        map((people) => people.map((person) => ({ ...person, email: '' }) as UserProfile)),
+        catchError(() => of([] as UserProfile[])),
+      );
+    }
     const roles = this.roles();
     const requests = (roles.length === 0 ? [undefined] : roles).map((role) =>
       this.api.users(role, text, SUGGESTIONS).pipe(catchError(() => of([] as UserProfile[]))),

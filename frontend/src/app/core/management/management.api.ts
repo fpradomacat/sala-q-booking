@@ -43,15 +43,20 @@ export class ManagementApi {
     );
   }
 
-  /** Administrators can remove anybody, at any time (R9); the queue then moves up. */
+  /** Administrators and the session's instructor can remove anybody (R9); the queue then moves up. */
   removeBooking(bookingId: string): Observable<void> {
     return this.http.delete<void>(`/api/bookings/${bookingId}`);
   }
 
-  /** Administrators only: puts the person in, even above the session's capacity. */
+  /** Administrators and the session's instructor: puts the person in, even above the capacity. */
   enrol(sessionId: string, clientId: string): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>(`/api/admin/sessions/${sessionId}/bookings`, {
-      clientId,
+    return this.http.post<{ id: string }>(`/api/sessions/${sessionId}/roster`, { clientId });
+  }
+
+  /** Names only (instructors do not see e-mails); needs a couple of letters typed. */
+  people(text: string): Observable<{ id: string; displayName: string }[]> {
+    return this.http.get<{ id: string; displayName: string }[]>('/api/instructor/people', {
+      params: { q: text.trim() },
     });
   }
 }

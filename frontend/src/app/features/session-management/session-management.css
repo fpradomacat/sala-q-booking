@@ -305,3 +305,20 @@ ol.people {
   color: inherit;
   font-weight: 600;
 }
+
+/* Adding people sits at the top of the list they are added to. */
+.enrol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.enrol app-person-picker {
+  flex: 1 1 14rem;
+}
+
+.enrol + .muted {
+  margin: 0.5rem 0 1rem;
+}

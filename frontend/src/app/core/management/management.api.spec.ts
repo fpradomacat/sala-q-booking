@@ -39,11 +39,19 @@ describe('ManagementApi', () => {
     expect(http.expectOne('/api/bookings/b1').request.method).toBe('DELETE');
   });
 
-  it('enrols a person through the admin endpoint', () => {
+  it('enrols a person, whoever runs the session', () => {
     api.enrol('s1', 'p1').subscribe();
 
-    const request = http.expectOne('/api/admin/sessions/s1/bookings');
+    const request = http.expectOne('/api/sessions/s1/roster');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ clientId: 'p1' });
+  });
+
+  it('looks people up by name for an instructor', () => {
+    api.people(' ana ').subscribe();
+
+    expect(http.expectOne((r) => r.url === '/api/instructor/people').request.params.get('q')).toBe(
+      'ana',
+    );
   });
 });

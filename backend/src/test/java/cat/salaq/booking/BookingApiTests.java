@@ -199,6 +199,34 @@ class BookingApiTests {
     }
 
     @Test
+    void thePeopleSearchForInstructorsIsNotOpenToClientsOrVisitors() throws Exception {
+        var ana = newClient();
+
+        call(HttpMethod.GET, "/api/instructor/people?q=test", ana.token(), null).andExpect(status().isForbidden());
+        call(HttpMethod.GET, "/api/instructor/people?q=test", null, null).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aClientCannotPutPeopleInASessionThroughTheSharedEndpoint() throws Exception {
+        var sessionId = scheduleSession(inDays(5), 8);
+        var ana = newClient();
+        var ben = newClient();
+
+        call(HttpMethod.POST, "/api/sessions/" + sessionId + "/roster", ana.token(), "{\"clientId\":\"%s\"}".formatted(ben.id()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anAdministratorPutsSomeoneInThroughTheSharedEndpoint() throws Exception {
+        var sessionId = scheduleSession(inDays(5), 8);
+        var ana = newClient();
+
+        call(HttpMethod.POST, "/api/sessions/" + sessionId + "/roster", adminToken, "{\"clientId\":\"%s\"}".formatted(ana.id()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+    }
+
+    @Test
     void availabilityNeedsAValidRange() throws Exception {
         var now = Instant.now();
         call(HttpMethod.GET, "/api/sessions/availability?from=" + now + "&to=" + now, null, null).andExpect(status().isBadRequest());

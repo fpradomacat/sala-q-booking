@@ -10,7 +10,7 @@ import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
-/** Use case: an administrator puts a person in a session, even if it is full (R9). */
+/** Use case: an administrator or the session's instructor puts a person in a session, even if it is full (R9). */
 @Service
 public class EnrolClientService {
 
@@ -33,7 +33,7 @@ public class EnrolClientService {
         this.clock = clock;
     }
 
-    public Booking enrol(UUID sessionId, UUID clientId) {
+    public Booking enrol(UUID sessionId, UUID clientId, Requester requester) {
         if (users.summaries(List.of(clientId)).isEmpty()) {
             throw new NotFoundException("Person not found");
         }
@@ -42,6 +42,9 @@ public class EnrolClientService {
                     var session =
                             sessions.findBySessionId(sessionId)
                                     .orElseThrow(() -> new NotFoundException("Session not found"));
+                    if (!requester.mayRun(session.instructorId())) {
+                        throw new ForbiddenException("Only an admin or the session's instructor can put people in it");
+                    }
                     var booking = session.enrol(clientId, clock.instant());
                     sessions.save(session);
                     events.publishEvent(new BookingNotice(Kind.ENROLLED_BY_STUDIO, sessionId, clientId));
