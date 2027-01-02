@@ -40,7 +40,10 @@
           <tbody>
             @for (session of sessions.value(); track session.id) {
               <tr [class.row--muted]="session.cancelled">
-                <td class="nowrap">{{ when(session.startsAt) }}</td>
+                <td class="nowrap when">
+                  <span class="when__day">{{ day(session.startsAt) }}</span>
+                  <span class="when__time">{{ time(session.startsAt) }}</span>
+                </td>
                 <td>
                   <strong>{{ session.activityName }}</strong>
                 </td>

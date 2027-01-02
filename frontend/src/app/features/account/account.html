@@ -99,16 +99,6 @@
       </div>
     </section>
 
-    <nav class="profile__links" [attr.aria-label]="i18n.t('profileLinks')">
-      <a routerLink="/bookings">{{ i18n.t('myBookings') }}</a>
-      @if (auth.isStaff()) {
-        <a routerLink="/agenda">{{ i18n.t('agenda') }}</a>
-      }
-      @if (auth.isAdmin()) {
-        <a routerLink="/admin">{{ i18n.t('admin') }}</a>
-      }
-    </nav>
-
     <form class="profile__password" [formGroup]="detailsForm" (ngSubmit)="saveDetails()" novalidate>
       <h2>{{ i18n.t('myDetails') }}</h2>
       @if (detailsError(); as key) {

@@ -65,6 +65,27 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
       flex-wrap: wrap;
       gap: 0.4rem;
     }
+    button {
+      min-height: 2.25rem;
+      padding: 0 1rem;
+      border: 1px solid var(--color-brand-deep);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--color-brand-deep);
+      font: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: var(--color-accent-soft);
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
     .editor__file {
       position: absolute;
       width: 1px;

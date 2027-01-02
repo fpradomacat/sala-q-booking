@@ -62,7 +62,9 @@
                 }
               </p>
             } @else {
-              <p class="hint">{{ i18n.t('proposalPending') }}</p>
+              <p>
+                <span class="status">{{ i18n.t('proposalPending') }}</span>
+              </p>
               <div class="form-actions">
                 <button type="button" (click)="withdraw(group.id)">
                   {{ i18n.t('withdrawProposal') }}

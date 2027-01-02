@@ -42,17 +42,12 @@ describe('Account', () => {
     expect(root.textContent).toContain('600 000 000');
   });
 
-  it('links each role only to what it may use', () => {
-    const links = (root: HTMLElement) =>
-      Array.from(root.querySelectorAll('.profile__links a')).map((a) => a.getAttribute('href'));
+  it('does not repeat the navigation: the header already links to bookings, agenda and admin', () => {
+    const root = render('ADMIN');
 
-    expect(links(render('CLIENT'))).toEqual(['/bookings']);
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideI18n()] });
-    expect(links(render('INSTRUCTOR'))).toEqual(['/bookings', '/agenda']);
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideI18n()] });
-    expect(links(render('ADMIN'))).toEqual(['/bookings', '/agenda', '/admin']);
+    expect(root.querySelector('a[href="/bookings"]')).toBeNull();
+    expect(root.querySelector('a[href="/agenda"]')).toBeNull();
+    expect(root.querySelector('a[href="/admin"]')).toBeNull();
   });
 
   it('changes the password with the current one and clears the form', () => {

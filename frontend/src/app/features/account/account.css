@@ -71,37 +71,6 @@ dd {
   overflow-wrap: anywhere;
 }
 
-.profile__links {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0 1.5rem 1rem;
-}
-
-.profile__links a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--color-brand-deep);
-  border-radius: var(--radius);
-  color: var(--color-brand-deep);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.profile__links a::after {
-  content: '›';
-  font-size: 1.25rem;
-}
-
-.profile__links a:hover {
-  background: var(--color-accent-soft);
-}
-
 .profile__logout {
   display: block;
   width: calc(100% - 3rem);
