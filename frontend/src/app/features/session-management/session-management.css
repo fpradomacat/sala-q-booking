@@ -1,10 +1,6 @@
-/* Shared by the admin panels and the session management page. */
 :host {
   display: block;
-}
-
-:host {
-  max-width: 46rem;
+  max-width: 44rem;
 }
 
 h1 {
@@ -15,120 +11,36 @@ h1 {
 .when {
   margin: 0 0 1.5rem;
   color: var(--color-muted);
-  text-transform: capitalize;
 }
 
-.admin__grid {
-  display: grid;
-  gap: 1.5rem;
-  align-items: stretch;
-}
-
-@media (min-width: 64rem) {
-  .admin__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .admin__wide {
-    grid-column: 1 / -1;
-  }
-}
-
-/* A panel is a column: title, content, and the form's action pinned at the bottom, so panels
-   side by side line up whatever their content. */
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.block h2 {
-  margin: 0;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--color-brand-deep);
-  font-size: 1rem;
-}
-
-.block h3 {
-  margin: 0.5rem 0 0;
-  font-size: 0.8125rem;
-  letter-spacing: 0.1em;
+.when::first-letter {
   text-transform: uppercase;
-  color: var(--color-muted);
 }
 
-.block form {
+.crumbs {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.block form > button[type='submit'] {
-  margin-top: auto;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  min-width: 0;
-}
-
-.field label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.field input,
-.field select,
-.field textarea,
-td select {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: #fff;
-  color: inherit;
-  font: inherit;
-}
-
-.field textarea {
-  resize: vertical;
-}
-
-.field input:focus-visible,
-.field select:focus-visible,
-.field textarea:focus-visible {
-  border-color: var(--color-brand-deep);
-}
-
-/* Fields that belong together sit on one line and share its width evenly. */
-.row {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-}
-
-.hint,
-.muted {
-  margin: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
   color: var(--color-muted);
   font-size: 0.875rem;
 }
 
-.error {
-  color: var(--color-danger);
-  font-size: 0.8125rem;
+.crumbs a {
+  padding-block: 0.25rem;
+  color: var(--color-brand-deep);
+}
+
+.crumbs [aria-current='page'] {
+  color: inherit;
+  font-weight: 600;
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 
 .alert,
@@ -152,17 +64,103 @@ td select {
 }
 
 .notice {
+  margin-bottom: 1rem;
   background: #f5ead0;
   color: #5a4300;
 }
 
-/* One look for every action. Primary: filled; the rest: outlined. */
+/* One sheet with sections divided by a line: no boxes inside boxes. */
+.sheet {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.block {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1.5rem 1.75rem;
+}
+
+.block + .block {
+  border-top: 1px solid var(--color-border);
+}
+
+.block h2 {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.block h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+
+.block form {
+  display: grid;
+  gap: 0.875rem;
+  justify-items: start;
+}
+
+/* Adding a person: the search takes the width, the button sits beside it. */
+.block form.enrol {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  justify-items: stretch;
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+  width: 100%;
+}
+
+.field textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+input[type='number'] {
+  width: 8rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+  font: inherit;
+}
+
+.field label {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
 .primary,
-.block button {
+button {
   min-height: 2.75rem;
   padding: 0 1.25rem;
   border: 1px solid var(--color-brand-deep);
-  border-radius: var(--radius);
+  border-radius: 999px;
   background: transparent;
   color: var(--color-brand-deep);
   font: inherit;
@@ -174,12 +172,11 @@ td select {
 }
 
 .primary {
-  align-self: flex-start;
   background: var(--color-brand-deep);
   color: var(--color-cream);
 }
 
-.block button:hover:not(:disabled) {
+button:hover:not(:disabled) {
   background: var(--color-accent-soft);
 }
 
@@ -187,89 +184,28 @@ td select {
   background: var(--color-accent-strong);
 }
 
-.block button:disabled {
+button:disabled {
   opacity: 0.6;
   cursor: progress;
 }
 
-.list {
+/* The people: a line each, the name, the e-mail in grey, a quiet way to take them out. */
+.people {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.list li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.625rem 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.list li:last-child {
-  border-bottom: 0;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.625rem 0.75rem 0.625rem 0;
-  border-bottom: 1px solid var(--color-border);
-  text-align: left;
-  vertical-align: middle;
-}
-
-th {
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-td select {
-  width: auto;
-  min-width: 9rem;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-.grid {
-  display: grid;
-  gap: 1.5rem;
-}
-
-@media (min-width: 64rem) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-}
-
-.stack {
-  display: grid;
-  gap: 1.5rem;
-}
-
-.back {
-  display: inline-block;
-  margin-bottom: 1rem;
-}
-
-.people {
-  margin: 0 0 1rem;
-  padding: 0 0 0 1.25rem;
-  list-style: none;
-}
-
 ol.people {
-  list-style: decimal;
+  counter-reset: place;
+}
+
+ol.people li::before {
+  counter-increment: place;
+  content: counter(place);
+  min-width: 1.25rem;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .people li {
@@ -277,114 +213,6 @@ ol.people {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
-  padding: 0.375rem 0;
-}
-
-.people button {
-  min-height: 2.25rem;
-  margin-left: auto;
-  padding: 0 0.75rem;
-}
-
-.people button.danger {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.people button:focus-visible {
-  outline: 3px solid var(--color-brand-deep);
-  outline-offset: 2px;
-}
-
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-.crumbs a {
-  padding-block: 0.25rem;
-  color: var(--color-brand-deep);
-}
-
-.crumbs [aria-current='page'] {
-  color: inherit;
-  font-weight: 600;
-}
-
-/* Adding people sits at the top of the list they are added to. */
-.enrol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.enrol app-person-picker {
-  flex: 1 1 14rem;
-}
-
-.enrol + .muted {
-  margin: 0.5rem 0 1rem;
-}
-
-/* One sheet, three sections separated by a line: no boxes inside boxes. */
-.sheet {
-  display: block;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.sheet .block {
-  gap: 0.75rem;
-  padding: 1.5rem 1.75rem;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
-.sheet .block + .block {
-  border-top: 1px solid var(--color-border);
-}
-
-.sheet .block h2 {
-  padding: 0;
-  border: 0;
-  color: var(--color-muted);
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.sheet .block form {
-  flex: none;
-}
-
-.sheet .block form > button[type='submit'] {
-  margin-top: 0;
-}
-
-.sheet #capacity {
-  max-width: 10rem;
-}
-
-.enrol {
-  margin-top: 0;
-}
-
-.people {
-  padding: 0;
-}
-
-.people li {
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--color-border);
 }
@@ -393,9 +221,9 @@ ol.people {
   border-bottom: 0;
 }
 
-/* Taking someone out is a small text action on the row, not a button. */
 .people button {
   min-height: 2.25rem;
+  margin-left: auto;
   padding: 0 0.25rem;
   border: 0;
   background: none;
@@ -411,10 +239,11 @@ ol.people {
 }
 
 .people button.danger {
-  border: 0;
-  font-weight: 700;
+  color: var(--color-danger);
 }
 
-ol.people {
-  padding-left: 1.25rem;
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--color-brand-deep);
+  outline-offset: 2px;
 }

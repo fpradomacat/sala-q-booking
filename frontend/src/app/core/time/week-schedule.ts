@@ -31,3 +31,13 @@ export function firstDayOnOrAfter(fromKey: string, weekday: number): string {
   const candidate = addDays(mondayOf(fromKey), weekday);
   return candidate < fromKey ? addDays(candidate, 7) : candidate;
 }
+
+/** A time ("HH:MM") moved forward by some minutes, never past the end of the day. */
+export function addMinutesTo(time: string, minutes: number): string {
+  if (!/^\d{2}:\d{2}$/.test(time)) {
+    return '';
+  }
+  const total = Math.min(minutesOf(time) + minutes, 23 * 60 + 59);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}

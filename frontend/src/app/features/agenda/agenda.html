@@ -7,25 +7,39 @@
   <p>{{ i18n.t('loading') }}</p>
 } @else {
   @for (day of days(); track day.key) {
-    <section [attr.aria-label]="day.heading">
+    <section class="day" [attr.aria-label]="day.heading">
       <h2>{{ day.heading }}</h2>
       <ul class="rows">
         @for (item of day.items; track item.session.id) {
           <li class="row">
-            <span class="time">{{ time(item.session.startsAt) }}</span>
-            <strong class="name">{{ item.session.activityName }}</strong>
-            <span class="count" [class.count--full]="isFull(item)">
-              {{
-                i18n.t('confirmedOf', {
-                  confirmed: item.confirmed,
-                  capacity: item.session.capacity,
-                })
-              }}
+            <span class="time">
+              {{ time(item.session.startsAt) }}
+              <span class="time__end">{{ time(item.session.endsAt) }}</span>
             </span>
-            @if (item.waiting > 0) {
-              <span class="waiting">{{ i18n.t('waitingCount', { count: item.waiting }) }}</span>
-            }
-            <a [routerLink]="['/sessions', item.session.id]">{{ i18n.t('manage') }}</a>
+            <span class="what">
+              <a class="name" [routerLink]="['/sessions', item.session.id]">{{
+                item.session.activityName
+              }}</a>
+              @if (item.session.instructorName) {
+                <span class="who">{{ item.session.instructorName }}</span>
+              }
+            </span>
+            <span class="occupancy">
+              <span class="meter" aria-hidden="true" [class.meter--full]="isFull(item)">
+                <span [style.width.%]="fill(item)"></span>
+              </span>
+              <span class="count" [class.count--full]="isFull(item)">
+                {{
+                  i18n.t('confirmedOf', {
+                    confirmed: item.confirmed,
+                    capacity: item.session.capacity,
+                  })
+                }}
+              </span>
+              @if (item.waiting > 0) {
+                <span class="waiting">{{ i18n.t('waitingCount', { count: item.waiting }) }}</span>
+              }
+            </span>
           </li>
         }
       </ul>
