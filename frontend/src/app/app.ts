@@ -5,10 +5,11 @@ import { AuthService } from './core/auth/auth.service';
 import { I18nService } from './core/i18n/i18n.service';
 import { LOCALES } from './core/i18n/translations';
 import { Avatar } from './shared/avatar/avatar';
+import { Toasts } from './shared/toasts/toasts';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, VerifyBanner, Avatar],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, VerifyBanner, Avatar, Toasts],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

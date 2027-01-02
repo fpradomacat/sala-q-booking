@@ -1,5 +1,40 @@
-<h1>{{ i18n.t('agenda') }}</h1>
-<p class="muted">{{ i18n.t('agendaHint') }}</p>
+<header class="head">
+  <div>
+    <h1>{{ i18n.t('agenda') }}</h1>
+    <p class="muted">{{ i18n.t('agendaHint') }}</p>
+  </div>
+  @if (auth.isAdmin()) {
+    <button class="primary" type="button" (click)="showForm.set(true)" [disabled]="showForm()">
+      {{ i18n.t('scheduleSession') }}
+    </button>
+  }
+</header>
+
+@if (showForm()) {
+  <div class="formbox">
+    <app-schedule-form
+      [activities]="activities.hasValue() ? activities.value() : []"
+      [rooms]="rooms.hasValue() ? rooms.value() : []"
+      (scheduled)="onScheduled()"
+      (closed)="showForm.set(false)"
+    />
+  </div>
+}
+
+<div class="search">
+  <label for="agenda-search">{{ i18n.t('searchSessions') }}</label>
+  <input
+    id="agenda-search"
+    type="search"
+    autocomplete="off"
+    [placeholder]="i18n.t('searchSessionsHint')"
+    (input)="onSearch($event)"
+  />
+</div>
+
+@if (error(); as key) {
+  <p class="alert" role="alert">{{ i18n.t(key) }}</p>
+}
 
 @if (data.error()) {
   <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>
@@ -40,12 +75,44 @@
                 <span class="waiting">{{ i18n.t('waitingCount', { count: item.waiting }) }}</span>
               }
             </span>
+            @if (auth.isAdmin()) {
+              <span class="actions">
+                @if (confirmingCancel() === item.session.id) {
+                  <span class="confirm">{{ i18n.t('confirmCancelSession') }}</span>
+                  <button class="danger" type="button" (click)="cancel(item.session.id)">
+                    {{
+                      i18n.t(item.session.seriesId ? 'cancelOnlyThis' : 'confirmCancelSessionYes')
+                    }}
+                  </button>
+                  @if (item.session.seriesId) {
+                    <button
+                      class="danger"
+                      type="button"
+                      (click)="cancel(item.session.id, 'THIS_AND_FOLLOWING')"
+                    >
+                      {{ i18n.t('cancelThisAndFollowing') }}
+                    </button>
+                  }
+                  <button type="button" (click)="confirmingCancel.set(null)">
+                    {{ i18n.t('confirmCancelNo') }}
+                  </button>
+                } @else {
+                  <button
+                    class="quiet"
+                    type="button"
+                    (click)="confirmingCancel.set(item.session.id)"
+                  >
+                    {{ i18n.t('cancelSession') }}
+                  </button>
+                }
+              </span>
+            }
           </li>
         }
       </ul>
     </section>
   } @empty {
-    <p class="empty">{{ i18n.t('agendaEmpty') }}</p>
+    <p class="empty">{{ i18n.t(search() ? 'noSessionsFound' : 'agendaEmpty') }}</p>
   }
   @if (data.value(); as loaded) {
     <app-pager

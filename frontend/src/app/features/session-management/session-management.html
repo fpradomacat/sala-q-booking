@@ -38,9 +38,6 @@
       @if (enrolError(); as key) {
         <p class="alert" role="alert">{{ i18n.t(key) }}</p>
       }
-      @if (enrolled()) {
-        <p class="success" role="status">{{ i18n.t('personEnrolled') }}</p>
-      }
 
       @if (removeError(); as key) {
         <p class="alert" role="alert">{{ i18n.t(key) }}</p>
@@ -114,9 +111,6 @@
       @if (capacityError(); as key) {
         <p class="alert" role="alert">{{ i18n.t(key) }}</p>
       }
-      @if (capacitySaved()) {
-        <p class="success" role="status">{{ i18n.t('capacitySaved') }}</p>
-      }
       <form (submit)="$event.preventDefault(); saveCapacity()" novalidate>
         <div class="field">
           <label for="capacity">{{ i18n.t('capacityLabel') }}</label>
@@ -145,9 +139,6 @@
       <p class="muted">{{ i18n.t('instructionsHint') }}</p>
       @if (instructionsError(); as key) {
         <p class="alert" role="alert">{{ i18n.t(key) }}</p>
-      }
-      @if (instructionsSaved()) {
-        <p class="success" role="status">{{ i18n.t('instructionsSaved') }}</p>
       }
       <form (submit)="$event.preventDefault(); saveInstructions()" novalidate>
         <div class="field">

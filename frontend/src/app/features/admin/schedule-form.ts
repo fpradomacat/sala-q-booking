@@ -38,6 +38,8 @@ import {
   minutesBetween,
   minutesOf,
 } from '../../core/time/week-schedule';
+import { ToastService } from '../../core/toast/toast.service';
+import { TimeSelect } from '../../shared/time-select/time-select';
 import { PersonPicker } from '../../shared/person-picker/person-picker';
 
 /** A weekday row: when it is switched on it needs a start and an end, the end after the start. */
@@ -55,7 +57,7 @@ const endAfterStart = (row: AbstractControl): ValidationErrors | null => {
 /** The form that puts a session on the calendar. */
 @Component({
   selector: 'app-schedule-form',
-  imports: [ReactiveFormsModule, PersonPicker],
+  imports: [ReactiveFormsModule, PersonPicker, TimeSelect],
   templateUrl: './schedule-form.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,6 +66,7 @@ export class ScheduleForm {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(AdminApi);
   private readonly proposals = inject(ProposalApi);
+  private readonly toasts = inject(ToastService);
 
   /** Every activity on offer; when an administrator schedules, only the chosen instructor's show. */
   readonly activities = input<readonly Activity[]>([]);
@@ -312,6 +315,7 @@ export class ScheduleForm {
     const [next, ...rest] = queue;
     if (!next) {
       this.submitting.set(false);
+      this.toasts.success(this.proposal() ? 'toastProposalSent' : 'toastSessionScheduled');
       this.scheduled.emit();
       return;
     }

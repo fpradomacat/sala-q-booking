@@ -300,5 +300,17 @@
   "navBookings": "Reservas",
   "navActivities": "Actividades",
   "navProposals": "Propuestas",
-  "profileLink": "Mi perfil"
+  "profileLink": "Mi perfil",
+  "toastBooked": "Reserva hecha.",
+  "toastWaitlisted": "Estás en la lista de espera.",
+  "toastBookingCancelled": "Reserva cancelada.",
+  "toastSessionCancelled": "Sesión cancelada.",
+  "toastSessionScheduled": "Sesión programada.",
+  "toastProposalSent": "Propuesta enviada.",
+  "toastProposalConfirmed": "Propuesta confirmada.",
+  "toastProposalRejected": "Propuesta rechazada.",
+  "toastProposalWithdrawn": "Propuesta retirada.",
+  "toastPersonEnrolled": "Persona apuntada.",
+  "toastPersonRemoved": "Persona quitada de la sesión.",
+  "toastSaved": "Cambios guardados."
 }

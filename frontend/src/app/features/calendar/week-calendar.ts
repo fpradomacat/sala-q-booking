@@ -9,7 +9,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
 import { SessionApi } from '../../core/api/session.api';
 import { CalendarSession } from '../../core/api/session.model';
 import { AuthService } from '../../core/auth/auth.service';
@@ -48,6 +49,7 @@ export class WeekCalendar {
   private readonly api = inject(SessionApi);
   private readonly bookingApi = inject(BookingApi);
   private readonly adminApi = inject(AdminApi);
+  private readonly toasts = inject(ToastService);
   protected readonly auth = inject(AuthService);
   protected readonly bookings = inject(BookingService);
 
@@ -192,7 +194,9 @@ export class WeekCalendar {
   protected cancelSession(session: CalendarSession, scope: SessionScope = 'THIS'): void {
     this.run(
       session,
-      this.adminApi.cancelSession(session.id, scope),
+      this.adminApi
+        .cancelSession(session.id, scope)
+        .pipe(tap(() => this.toasts.success('toastSessionCancelled'))),
       (error) =>
         error.status === 403
           ? 'errorNoPermission'

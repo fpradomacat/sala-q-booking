@@ -44,7 +44,7 @@ describe('ScheduleForm', () => {
     expect(root.querySelector('.week__day')!.textContent).toContain('Dilluns');
     expect(root.querySelector('#sch-date')).toBeNull();
     expect(
-      Array.from(root.querySelectorAll<HTMLInputElement>('.week__row input[type="time"]')).every(
+      Array.from(root.querySelectorAll<HTMLInputElement>('.week__row select')).every(
         (input) => input.disabled,
       ),
     ).toBe(true);
@@ -57,7 +57,7 @@ describe('ScheduleForm', () => {
     fixture.detectChanges();
 
     const row = root.querySelectorAll('.week__row')[1];
-    expect(row.querySelector<HTMLInputElement>('input[type="time"]')!.disabled).toBe(false);
+    expect(row.querySelector<HTMLSelectElement>('select')!.disabled).toBe(false);
     expect(row.querySelector('.week__length')!.textContent!.trim()).toBe('1h 15min');
   });
 

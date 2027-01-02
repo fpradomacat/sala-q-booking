@@ -2,6 +2,7 @@ import { provideI18n } from '../../core/i18n/transloco.provider';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ToastService } from '../../core/toast/toast.service';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { Role } from '../../core/auth/auth.model';
 import { AuthService } from '../../core/auth/auth.service';
@@ -192,7 +193,11 @@ describe('SessionManagement', () => {
     request.flush({ id: 'b4' }, { status: 201, statusText: 'Created' });
     await reloadWith(fixture, { ...ROSTER, entries: [...ROSTER.entries, entry(4, 'CONFIRMED')] });
 
-    expect(root.textContent).toContain('Persona apuntada.');
+    expect(
+      TestBed.inject(ToastService)
+        .toasts()
+        .map((t) => t.text),
+    ).toContain('Persona apuntada.');
     expect(names(root, 'confirmed')).toContain('Person 4');
   });
 
@@ -259,7 +264,11 @@ describe('SessionManagement', () => {
     http.expectOne('/api/sessions/s1').flush({ ...SESSION, capacity: 4 });
     await reloadWith(fixture, { ...ROSTER, capacity: 4 });
 
-    expect(root.textContent).toContain('Aforament actualitzat.');
+    expect(
+      TestBed.inject(ToastService)
+        .toasts()
+        .map((t) => t.text),
+    ).toContain('Aforament actualitzat.');
     expect(root.querySelector<HTMLInputElement>('#capacity')!.value).toBe('4');
   });
 

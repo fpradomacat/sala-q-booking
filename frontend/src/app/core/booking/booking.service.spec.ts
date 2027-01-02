@@ -1,6 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { I18nService } from '../i18n/i18n.service';
+import { ToastService } from '../toast/toast.service';
 import { AuthService } from '../auth/auth.service';
 import { BookingService } from './booking.service';
 import { MyBooking } from './booking.model';
@@ -114,5 +116,42 @@ describe('BookingService', () => {
 
     expect(status).toBe(409);
     http.expectNone('/api/me/bookings');
+  });
+
+  describe('says what happened', () => {
+    const texts = () =>
+      TestBed.inject(ToastService)
+        .toasts()
+        .map((t) => t.text);
+
+    beforeEach(() => TestBed.inject(I18nService).setLocale('ca'));
+
+    it('when a place is booked, and when the person joins the waiting list instead', () => {
+      signIn();
+      http.expectOne('/api/me/bookings').flush([]);
+
+      service.book('s1').subscribe();
+      http.expectOne('/api/sessions/s1/bookings').flush({ id: 'b1', status: 'CONFIRMED' });
+      http.expectOne('/api/me/bookings').flush([]);
+      service.book('s2').subscribe();
+      http.expectOne('/api/sessions/s2/bookings').flush({ id: 'b2', status: 'WAITLISTED' });
+      http.expectOne('/api/me/bookings').flush([]);
+
+      expect(texts()).toEqual(['Reserva feta.', 'Estàs a la llista d’espera.']);
+    });
+
+    it('when a booking is cancelled, and says nothing when booking fails', () => {
+      signIn();
+      http.expectOne('/api/me/bookings').flush([confirmed]);
+
+      service.book('s9').subscribe({ error: () => undefined });
+      http.expectOne('/api/sessions/s9/bookings').flush({}, { status: 409, statusText: 'x' });
+      expect(texts()).toEqual([]);
+
+      service.cancel('b1').subscribe();
+      http.expectOne('/api/bookings/b1').flush(null, { status: 204, statusText: 'x' });
+      http.expectOne('/api/me/bookings').flush([]);
+      expect(texts()).toEqual(['Reserva cancel·lada.']);
+    });
   });
 });

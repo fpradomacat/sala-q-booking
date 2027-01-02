@@ -32,3 +32,9 @@ activities, bookings) are short today but have no upper bound either.
 
 - The admin's list of sessions no longer shows cancelled sessions (it lists what is coming up).
 - A filter or search on the agenda, if wanted later, is a parameter of the same endpoint.
+
+## Update (2027-01-02): one list of sessions
+
+The administration's "Sessions" page and the "Agenda" showed the same paged list. They are now
+one: the agenda, for administrators and instructors, with occupancy, a search by activity name and,
+for administrators only, scheduling and cancelling. `/admin/sessions` redirects to `/agenda`.

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { ToastService } from '../../core/toast/toast.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ProposalsPage } from './proposals-page';
 
@@ -93,7 +94,11 @@ describe('ProposalsPage', () => {
 
     http.expectOne('/api/admin/proposals').flush([]);
     await settle();
-    expect(root.querySelector('[role="status"]')).not.toBeNull();
+    expect(
+      TestBed.inject(ToastService)
+        .toasts()
+        .map((t) => t.text),
+    ).toEqual(['Proposta confirmada.']);
     expect(root.querySelectorAll('.proposal')).toHaveLength(0);
   });
 

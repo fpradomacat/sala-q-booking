@@ -11,6 +11,7 @@ import { ProposalApi } from '../../core/proposals/proposal.api';
 import { bundleProposals, groupProposals } from '../../core/proposals/proposal.model';
 import { summariseSchedule } from '../../core/proposals/schedule-summary';
 import { ProposalGroup } from '../../core/proposals/proposal.model';
+import { ToastService } from '../../core/toast/toast.service';
 import { LinkedText } from '../../shared/linked-text/linked-text';
 
 /** What instructors proposed and is waiting for a decision: confirm, or reject with a reason. */
@@ -24,6 +25,7 @@ import { LinkedText } from '../../shared/linked-text/linked-text';
 export class ProposalsPage {
   protected readonly i18n = inject(I18nService);
   private readonly api = inject(ProposalApi);
+  private readonly toasts = inject(ToastService);
 
   protected readonly proposals = rxResource({ stream: () => this.api.pending() });
   protected readonly groups = computed(() =>
@@ -35,7 +37,6 @@ export class ProposalsPage {
   protected readonly rejecting = signal<string | null>(null);
   protected readonly reason = signal('');
   protected readonly reasonMissing = signal(false);
-  protected readonly message = signal<TranslationKey | null>(null);
   protected readonly error = signal<TranslationKey | null>(null);
 
   protected summary(group: ProposalGroup) {
@@ -58,7 +59,7 @@ export class ProposalsPage {
         concatMap((id) => this.api.confirm(id)),
         toArray(),
       ),
-      'proposalConfirmedDone',
+      'toastProposalConfirmed',
     );
   }
 
@@ -73,17 +74,16 @@ export class ProposalsPage {
         concatMap((id) => this.api.reject(id, reason)),
         toArray(),
       ),
-      'proposalRejectedDone',
+      'toastProposalRejected',
     );
   }
 
   private resolve(call: Observable<unknown>, done: TranslationKey): void {
-    this.message.set(null);
     this.error.set(null);
     call.subscribe({
       next: () => {
         this.rejecting.set(null);
-        this.message.set(done);
+        this.toasts.success(done);
         this.proposals.reload();
       },
       error: (failure: unknown) => {

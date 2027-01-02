@@ -80,16 +80,14 @@
             <input type="checkbox" formControlName="enabled" />
             {{ dayName(weekday) }}
           </label>
-          <input
-            type="time"
+          <app-time-select
             formControlName="start"
-            [attr.aria-label]="dayName(weekday) + ': ' + i18n.t('startTimeShort')"
+            [label]="dayName(weekday) + ': ' + i18n.t('startTimeShort')"
           />
           <span aria-hidden="true">–</span>
-          <input
-            type="time"
+          <app-time-select
             formControlName="end"
-            [attr.aria-label]="dayName(weekday) + ': ' + i18n.t('endTime')"
+            [label]="dayName(weekday) + ': ' + i18n.t('endTime')"
           />
           <span class="week__length" aria-live="polite">{{
             lengthOf(row.controls.start.value, row.controls.end.value)
@@ -127,14 +125,22 @@
       </div>
       <div class="field">
         <label for="sch-time">{{ i18n.t('startTimeShort') }}</label>
-        <input id="sch-time" type="time" formControlName="time" />
+        <app-time-select
+          inputId="sch-time"
+          formControlName="time"
+          [label]="i18n.t('startTimeShort')"
+        />
         @if (form.controls.time.touched && form.controls.time.invalid) {
           <span class="error">{{ i18n.t('errorRequired') }}</span>
         }
       </div>
       <div class="field">
         <label for="sch-end-time">{{ i18n.t('endTime') }}</label>
-        <input id="sch-end-time" type="time" formControlName="endTime" />
+        <app-time-select
+          inputId="sch-end-time"
+          formControlName="endTime"
+          [label]="i18n.t('endTime')"
+        />
         @if (form.controls.endTime.touched && form.controls.endTime.invalid) {
           <span class="error">{{ i18n.t('errorRequired') }}</span>
         } @else if (singleEndsBeforeStart()) {
