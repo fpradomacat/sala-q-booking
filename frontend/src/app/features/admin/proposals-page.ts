@@ -1,3 +1,5 @@
+import { clientPage } from '../../core/paging/client-page';
+import { Pager } from '../../shared/pager/pager';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -13,7 +15,7 @@ import { LinkedText } from '../../shared/linked-text/linked-text';
 /** What instructors proposed and is waiting for a decision: confirm, or reject with a reason. */
 @Component({
   selector: 'app-proposals-page',
-  imports: [FormsModule, LinkedText],
+  imports: [Pager, FormsModule, LinkedText],
   templateUrl: './proposals-page.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +28,7 @@ export class ProposalsPage {
   protected readonly groups = computed(() =>
     this.proposals.hasValue() ? groupProposals(this.proposals.value()) : [],
   );
+  protected readonly paged = clientPage(this.groups, 10);
 
   /** The proposal being rejected, and what has been written so far. */
   protected readonly rejecting = signal<string | null>(null);

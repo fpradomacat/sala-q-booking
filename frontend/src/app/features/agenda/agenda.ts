@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { SessionApi } from '../../core/api/session.api';
 import { CalendarSession } from '../../core/api/session.model';
-import { AuthService } from '../../core/auth/auth.service';
 import { BookingApi } from '../../core/booking/booking.api';
+import { Availability } from '../../core/booking/booking.model';
+import { Pager } from '../../shared/pager/pager';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { SALA_TIME_ZONE, dayKey } from '../../core/time/sala-time';
 
-/** How far ahead the agenda looks. */
-const DAYS_AHEAD = 14;
+/** Sessions per page of the agenda. */
+const PAGE_SIZE = 20;
 
 interface AgendaItem {
   readonly session: CalendarSession;
@@ -25,44 +26,50 @@ interface AgendaDay {
 }
 
 /**
- * What is coming up in the next two weeks and how full each session is: every session for an
+ * What is coming up, a page at a time, and how full each session is: every session for an
  * administrator, only their own for an instructor. A way in to the management page.
  */
 @Component({
   selector: 'app-agenda',
-  imports: [RouterLink],
+  imports: [RouterLink, Pager],
   templateUrl: './agenda.html',
   styleUrl: './agenda.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Agenda {
   protected readonly i18n = inject(I18nService);
-  private readonly auth = inject(AuthService);
   private readonly sessionApi = inject(SessionApi);
   private readonly bookingApi = inject(BookingApi);
 
+  protected readonly page = signal(0);
+
+  /** One page of upcoming sessions (the server already leaves out the ones that are not theirs). */
   protected readonly data = rxResource({
-    stream: () => {
-      const from = new Date();
-      const to = new Date(from.getTime() + DAYS_AHEAD * 24 * 60 * 60 * 1000);
-      return forkJoin({
-        sessions: this.sessionApi.list(from, to),
-        availability: this.bookingApi.availability(from, to),
-      });
-    },
+    params: () => this.page(),
+    stream: ({ params: page }) =>
+      this.sessionApi.upcoming(page, PAGE_SIZE).pipe(
+        switchMap((result) => {
+          if (result.items.length === 0) {
+            return of({ result, availability: [] as Availability[] });
+          }
+          const from = result.items[0].startsAt;
+          const last = result.items[result.items.length - 1].startsAt;
+          return this.bookingApi
+            .availability(from, new Date(last.getTime() + 1))
+            .pipe(map((availability) => ({ result, availability })));
+        }),
+      ),
   });
 
   protected readonly days = computed<readonly AgendaDay[]>(() => {
     if (!this.data.hasValue()) {
       return [];
     }
-    const { sessions, availability } = this.data.value();
+    const { result, availability } = this.data.value();
+    const sessions = result.items;
     const counts = new Map(availability.map((a) => [a.sessionId, a]));
-    const user = this.auth.user();
-    const mine = (session: CalendarSession) =>
-      this.auth.isAdmin() || session.instructorId === user?.id;
     const byDay = new Map<string, AgendaItem[]>();
-    for (const session of sessions.filter((s) => !s.cancelled && mine(s))) {
+    for (const session of sessions) {
       const key = dayKey(session.startsAt);
       const count = counts.get(session.id);
       const list = byDay.get(key) ?? [];

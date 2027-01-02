@@ -23,7 +23,7 @@
   }
 
   @if (sessions.hasValue()) {
-    @if (sessions.value().length === 0) {
+    @if (sessions.value().items.length === 0) {
       <p class="hint">{{ i18n.t('noUpcomingSessions') }}</p>
     } @else {
       <div class="table-wrap">
@@ -38,7 +38,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (session of sessions.value(); track session.id) {
+            @for (session of sessions.value().items; track session.id) {
               <tr [class.row--muted]="session.cancelled">
                 <td class="nowrap when">
                   <span class="when__day">{{ day(session.startsAt) }}</span>
@@ -94,6 +94,11 @@
         </table>
       </div>
     }
+    <app-pager
+      [page]="sessions.value().page"
+      [pages]="sessions.value().pages"
+      (pageChange)="page.set($event)"
+    />
   } @else if (sessions.error()) {
     <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>
   }

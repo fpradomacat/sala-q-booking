@@ -1,3 +1,5 @@
+import { clientPage } from '../../core/paging/client-page';
+import { Pager } from '../../shared/pager/pager';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -13,7 +15,7 @@ import { TranslationKey } from '../../core/i18n/translations';
 /** An instructor's own activities: list, create, edit, delete and set their picture. */
 @Component({
   selector: 'app-my-activities',
-  imports: [ReactiveFormsModule, ActivityPhotoEditor],
+  imports: [Pager, ReactiveFormsModule, ActivityPhotoEditor],
   templateUrl: './my-activities.html',
   styleUrl: '../admin/admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,6 +26,10 @@ export class MyActivities {
   private readonly api = inject(MyActivitiesApi);
 
   protected readonly activities = rxResource({ stream: () => this.api.list() });
+  protected readonly paged = clientPage(
+    () => (this.activities.hasValue() ? this.activities.value() : []),
+    10,
+  );
   private readonly rooms = rxResource({ stream: () => this.admin.rooms() });
 
   /** `'new'` while creating, the activity while editing, `null` when the form is closed. */

@@ -119,14 +119,68 @@ class ListSessionsServiceTest {
     }
 
     private static Session sessionOf(Activity activity, Instant startsAt) {
+        return sessionOf(activity, startsAt, UUID.randomUUID());
+    }
+
+    private static Session sessionOf(Activity activity, Instant startsAt, UUID instructorId) {
         return new Session(
                 SessionId.newId(),
                 activity.id(),
                 new RoomId(UUID.randomUUID()),
-                UUID.randomUUID(),
+                instructorId,
                 startsAt,
                 activity.duration(),
                 activity.defaultCapacity(),
                 SessionStatus.SCHEDULED);
+    }
+
+    // --- the agenda: upcoming sessions, a page at a time ------------------------------------
+
+    private static Requester admin() {
+        return new Requester(UUID.randomUUID(), true, false);
+    }
+
+    @Test
+    void theAgendaGivesPagesOfUpcomingSessionsSoonestFirstWithTheTotal() {
+        for (int day = 0; day < 5; day++) {
+            sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(day))));
+        }
+
+        var second = service.upcoming(MONDAY, admin(), 1, 2);
+
+        assertThat(second.total()).isEqualTo(5);
+        assertThat(second.items()).extracting(SessionSummary::startsAt)
+                .containsExactly(MONDAY.plus(Duration.ofDays(2)), MONDAY.plus(Duration.ofDays(3)));
+        assertThat(service.upcoming(MONDAY, admin(), 2, 2).items()).hasSize(1);
+    }
+
+    @Test
+    void theAgendaSkipsThePastAndCancelledSessions() {
+        sessions.save(sessionOf(yoga, MONDAY.minus(Duration.ofDays(1))));
+        sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(1))).cancel(MONDAY.minus(Duration.ofDays(2))));
+        sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(2))));
+
+        assertThat(service.upcoming(MONDAY, admin(), 0, 10).total()).isEqualTo(1);
+    }
+
+    @Test
+    void anInstructorSeesOnlyTheirOwnSessionsInTheAgenda() {
+        var clara = UUID.randomUUID();
+        sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(1)), clara));
+        sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(2))));
+
+        var mine = service.upcoming(MONDAY, new Requester(clara, false, true), 0, 10);
+
+        assertThat(mine.total()).isEqualTo(1);
+        assertThat(mine.items().getFirst().instructorId()).isEqualTo(clara);
+    }
+
+    @Test
+    void aClientHasNoAgendaAndTheSizeIsBounded() {
+        assertThatThrownBy(() -> service.upcoming(MONDAY, new Requester(UUID.randomUUID(), false, false), 0, 10))
+                .isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), 0, 0)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), -1, 10)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), 0, 101)).isInstanceOf(RuleViolationException.class);
     }
 }
