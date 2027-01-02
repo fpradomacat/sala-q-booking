@@ -1,5 +1,6 @@
 package cat.salaq.booking.scheduling.application;
 
+import cat.salaq.booking.scheduling.domain.ActivityId;
 import cat.salaq.booking.scheduling.domain.Session;
 import cat.salaq.booking.scheduling.domain.SessionId;
 import java.time.Instant;
@@ -45,8 +46,10 @@ public interface SessionRepository {
      * Scheduled sessions starting at {@code from} or later, soonest first, one page of them.
      *
      * @param instructorId only the sessions this person leads; {@code null} for every session
+     * @param activityIds only sessions of these activities; {@code null} for every activity
      */
-    Paged<Session> findUpcoming(Instant from, java.util.UUID instructorId, int page, int size);
+    Paged<Session> findUpcoming(
+            Instant from, java.util.UUID instructorId, java.util.Collection<ActivityId> activityIds, int page, int size);
 
     /** Whether any session, past or cancelled included, was ever scheduled for the activity. */
     boolean existsForActivity(cat.salaq.booking.scheduling.domain.ActivityId activityId);

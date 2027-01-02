@@ -40,6 +40,19 @@ interface SessionJpaRepository extends JpaRepository<SessionEntity, UUID> {
     org.springframework.data.domain.Page<SessionEntity> findByStatusAndStartsAtGreaterThanEqual(
             SessionStatus status, Instant from, org.springframework.data.domain.Pageable page);
 
+    org.springframework.data.domain.Page<SessionEntity> findByStatusAndActivityIdInAndStartsAtGreaterThanEqual(
+            SessionStatus status,
+            java.util.Collection<UUID> activityIds,
+            Instant from,
+            org.springframework.data.domain.Pageable page);
+
+    org.springframework.data.domain.Page<SessionEntity> findByStatusAndInstructorIdAndActivityIdInAndStartsAtGreaterThanEqual(
+            SessionStatus status,
+            UUID instructorId,
+            java.util.Collection<UUID> activityIds,
+            Instant from,
+            org.springframework.data.domain.Pageable page);
+
     org.springframework.data.domain.Page<SessionEntity> findByStatusAndInstructorIdAndStartsAtGreaterThanEqual(
             SessionStatus status, UUID instructorId, Instant from, org.springframework.data.domain.Pageable page);
 

@@ -284,5 +284,14 @@
   "pagerLabel": "Pàgines",
   "pagerPrevious": "Anterior",
   "pagerNext": "Següent",
-  "pagerWhere": "{{ page }} de {{ pages }}"
+  "pagerWhere": "{{ page }} de {{ pages }}",
+  "weekDays": "Dies i hores",
+  "startsFromDay": "Des del dia",
+  "endTime": "Fi",
+  "errorEndBeforeStart": "L'hora de fi ha de ser posterior a la d'inici.",
+  "errorPickADay": "Tria almenys un dia de la setmana.",
+  "durationLabel": "Durada",
+  "searchSessions": "Cerca",
+  "searchSessionsHint": "Nom de l'activitat",
+  "noSessionsFound": "Cap sessió coincideix amb la cerca."
 }

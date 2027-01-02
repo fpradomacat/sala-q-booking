@@ -14,8 +14,11 @@ export class SessionApi {
   }
 
   /** The agenda: what is coming up, a page at a time (staff only: admins all, instructors their own). */
-  upcoming(page: number, size: number): Observable<Page<CalendarSession>> {
-    const params = new HttpParams().set('page', page).set('size', size);
+  upcoming(page: number, size: number, search = ''): Observable<Page<CalendarSession>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (search.trim()) {
+      params = params.set('q', search.trim());
+    }
     return this.http
       .get<Page<SessionDto>>('/api/sessions/upcoming', { params })
       .pipe(map((result) => ({ ...result, items: result.items.map(toCalendarSession) })));

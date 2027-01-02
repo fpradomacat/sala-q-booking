@@ -239,6 +239,9 @@ class BookingApiTests {
                 .andExpect(jsonPath("$.size").value(1))
                 .andExpect(jsonPath("$.pages").isNumber());
         call(HttpMethod.GET, "/api/sessions/upcoming?size=1000", adminToken, null).andExpect(status().is4xxClientError());
+        call(HttpMethod.GET, "/api/sessions/upcoming?q=zzz-no-such-activity", adminToken, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
     }
 
     @Test

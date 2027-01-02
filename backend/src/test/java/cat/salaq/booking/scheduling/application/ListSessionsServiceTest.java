@@ -146,12 +146,12 @@ class ListSessionsServiceTest {
             sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(day))));
         }
 
-        var second = service.upcoming(MONDAY, admin(), 1, 2);
+        var second = service.upcoming(MONDAY, admin(), null, 1, 2);
 
         assertThat(second.total()).isEqualTo(5);
         assertThat(second.items()).extracting(SessionSummary::startsAt)
                 .containsExactly(MONDAY.plus(Duration.ofDays(2)), MONDAY.plus(Duration.ofDays(3)));
-        assertThat(service.upcoming(MONDAY, admin(), 2, 2).items()).hasSize(1);
+        assertThat(service.upcoming(MONDAY, admin(), null, 2, 2).items()).hasSize(1);
     }
 
     @Test
@@ -160,7 +160,7 @@ class ListSessionsServiceTest {
         sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(1))).cancel(MONDAY.minus(Duration.ofDays(2))));
         sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(2))));
 
-        assertThat(service.upcoming(MONDAY, admin(), 0, 10).total()).isEqualTo(1);
+        assertThat(service.upcoming(MONDAY, admin(), null, 0, 10).total()).isEqualTo(1);
     }
 
     @Test
@@ -169,7 +169,7 @@ class ListSessionsServiceTest {
         sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(1)), clara));
         sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(2))));
 
-        var mine = service.upcoming(MONDAY, new Requester(clara, false, true), 0, 10);
+        var mine = service.upcoming(MONDAY, new Requester(clara, false, true), null, 0, 10);
 
         assertThat(mine.total()).isEqualTo(1);
         assertThat(mine.items().getFirst().instructorId()).isEqualTo(clara);
@@ -177,10 +177,23 @@ class ListSessionsServiceTest {
 
     @Test
     void aClientHasNoAgendaAndTheSizeIsBounded() {
-        assertThatThrownBy(() -> service.upcoming(MONDAY, new Requester(UUID.randomUUID(), false, false), 0, 10))
+        assertThatThrownBy(() -> service.upcoming(MONDAY, new Requester(UUID.randomUUID(), false, false), null, 0, 10))
                 .isInstanceOf(ForbiddenException.class);
-        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), 0, 0)).isInstanceOf(RuleViolationException.class);
-        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), -1, 10)).isInstanceOf(RuleViolationException.class);
-        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), 0, 101)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), null, 0, 0)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), null, -1, 10)).isInstanceOf(RuleViolationException.class);
+        assertThatThrownBy(() -> service.upcoming(MONDAY, admin(), null, 0, 101)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void theAgendaCanBeSearchedByActivityNameIgnoringCaseAndAccents() {
+        sessions.save(sessionOf(yoga, MONDAY.plus(Duration.ofDays(1))));
+        sessions.save(sessionOf(breathwork, MONDAY.plus(Duration.ofDays(2))));
+
+        assertThat(service.upcoming(MONDAY, admin(), "  YOGA ", 0, 10).items())
+                .extracting(SessionSummary::activityName).containsExactly("Vinyasa Yoga");
+        assertThat(service.upcoming(MONDAY, admin(), "bréath", 0, 10).items())
+                .extracting(SessionSummary::activityName).containsExactly("Breathwork");
+        assertThat(service.upcoming(MONDAY, admin(), "pilates", 0, 10).total()).isZero();
+        assertThat(service.upcoming(MONDAY, admin(), "", 0, 10).total()).isEqualTo(2);
     }
 }
