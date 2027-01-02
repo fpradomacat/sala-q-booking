@@ -58,9 +58,9 @@
 
 .session__actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 1rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
   margin-top: 0.25rem;
 }
 
@@ -82,6 +82,7 @@ a {
   align-items: center;
   justify-content: flex-start;
   min-height: 2.5rem;
+  text-align: left;
   padding: 0;
   border: 0;
   background: none;

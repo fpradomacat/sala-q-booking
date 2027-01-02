@@ -32,6 +32,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { dayKey, instantAt, SALA_TIME_ZONE, addDays } from '../../core/time/sala-time';
 import {
+  addMinutesTo,
   firstDayOnOrAfter,
   formatDuration,
   minutesBetween,
@@ -88,6 +89,12 @@ export class ScheduleForm {
         },
         { validators: endAfterStart },
       );
+      // The class lasts an hour unless somebody says otherwise: the end follows the start.
+      row.controls.start.valueChanges.subscribe((start) => {
+        if (!row.controls.end.dirty) {
+          row.controls.end.setValue(addMinutesTo(start, 60));
+        }
+      });
       row.controls.enabled.valueChanges.subscribe((on) => {
         for (const control of [row.controls.start, row.controls.end]) {
           if (on) {
@@ -152,6 +159,11 @@ export class ScheduleForm {
   }
 
   constructor() {
+    this.form.controls.time.valueChanges.subscribe((time) => {
+      if (!this.form.controls.endTime.dirty) {
+        this.form.controls.endTime.setValue(addMinutesTo(time, 60));
+      }
+    });
     effect(() => {
       // Which fields are needed depends on how the session repeats.
       const weekly = this.weekly();
@@ -161,11 +173,11 @@ export class ScheduleForm {
         this.form.controls.endTime,
       ]) {
         weekly ? control.clearValidators() : control.setValidators(Validators.required);
-        control.updateValueAndValidity();
+        control.updateValueAndValidity({ emitEvent: false });
       }
       const from = this.form.controls.from;
       weekly ? from.setValidators(Validators.required) : from.clearValidators();
-      from.updateValueAndValidity();
+      from.updateValueAndValidity({ emitEvent: false });
     });
     effect(() => {
       const control = this.form.controls.instructorId;

@@ -98,6 +98,11 @@ export class Agenda {
     return item.confirmed >= item.session.capacity;
   }
 
+  /** How full, as a percentage for the little bar. */
+  protected fill(item: AgendaItem): number {
+    return Math.min(100, Math.round((item.confirmed / Math.max(item.session.capacity, 1)) * 100));
+  }
+
   private heading(instant: Date): string {
     return new Intl.DateTimeFormat(this.i18n.intlLocale(), {
       timeZone: SALA_TIME_ZONE,

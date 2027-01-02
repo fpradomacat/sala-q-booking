@@ -24,12 +24,10 @@ describe('ScheduleForm', () => {
       internals.days.at(weekday).patchValue({ enabled: true, start, end });
     /** Turns it into a single (or monthly) session on one day. */
     const single = (repeat: 'ONCE' | 'MONTHLY' = 'ONCE') => {
-      internals.form.patchValue({
-        repeat,
-        date: '2027-03-01',
-        time: '19:00',
-        endTime: '20:15',
-      });
+      internals.form.patchValue({ repeat, date: '2027-03-01' });
+      // As a person does: the start first (the end follows it), then the end they want.
+      internals.form.controls['time'].setValue('19:00');
+      internals.form.controls['endTime'].setValue('20:15');
       fixture.detectChanges();
     };
     return { http, fixture, root, form: internals.form, days: internals.days, day, single };
@@ -71,6 +69,24 @@ describe('ScheduleForm', () => {
     days.at(1).patchValue({ enabled: true });
 
     expect(days.at(1).getRawValue()).toEqual({ enabled: true, start: '', end: '' });
+  });
+
+  it('fills in the end an hour after the start, until somebody changes the end', () => {
+    const { form, days, day } = setup();
+    form.patchValue({ repeat: 'ONCE' });
+    form.controls['time'].setValue('18:30');
+    expect(form.controls['endTime'].value).toBe('19:30');
+
+    form.controls['endTime'].setValue('20:15');
+    form.controls['endTime'].markAsDirty();
+    form.controls['time'].setValue('17:00');
+    expect(form.controls['endTime'].value).toBe('20:15');
+
+    days.at(2).patchValue({ enabled: true });
+    (days.at(2) as FormGroup).controls['start'].setValue('09:00');
+    expect(days.at(2).getRawValue().end).toBe('10:00');
+    day(3, '10:00', '10:45'); // typing both keeps what was typed
+    expect(days.at(3).getRawValue().end).toBe('10:45');
   });
 
   it('sends one weekly series per chosen day, each with its own times', () => {

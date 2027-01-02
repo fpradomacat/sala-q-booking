@@ -1,4 +1,4 @@
-import { firstDayOnOrAfter, formatDuration, minutesBetween } from './week-schedule';
+import { addMinutesTo, firstDayOnOrAfter, formatDuration, minutesBetween } from './week-schedule';
 
 describe('formatDuration', () => {
   it('writes hours and minutes the short way', () => {
@@ -38,5 +38,17 @@ describe('firstDayOnOrAfter', () => {
 
   it('crosses the end of the month and of the year', () => {
     expect(firstDayOnOrAfter('2026-12-30', 0)).toBe('2027-01-04');
+  });
+});
+
+describe('addMinutesTo', () => {
+  it('moves a time forward and stops at the end of the day', () => {
+    expect(addMinutesTo('18:30', 60)).toBe('19:30');
+    expect(addMinutesTo('09:45', 60)).toBe('10:45');
+    expect(addMinutesTo('23:30', 60)).toBe('23:59');
+  });
+
+  it('gives nothing for a time that is not complete', () => {
+    expect(addMinutesTo('', 60)).toBe('');
   });
 });
