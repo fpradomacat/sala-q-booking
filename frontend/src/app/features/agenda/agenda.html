@@ -33,4 +33,11 @@
   } @empty {
     <p class="empty">{{ i18n.t('agendaEmpty') }}</p>
   }
+  @if (data.value(); as loaded) {
+    <app-pager
+      [page]="loaded.result.page"
+      [pages]="loaded.result.pages"
+      (pageChange)="page.set($event)"
+    />
+  }
 }

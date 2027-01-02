@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ListSessionsService {
 
     static final Duration MAX_RANGE = Duration.ofDays(92);
+    static final int MAX_PAGE_SIZE = 100;
 
     private final SessionRepository sessions;
     private final ActivityRepository activities;
@@ -50,6 +51,26 @@ public class ListSessionsService {
                 sessions.findStartingBetween(from, to).stream()
                         .filter(s -> s.status() == SessionStatus.SCHEDULED || s.status() == SessionStatus.CANCELLED)
                         .toList();
+        return summarise(found);
+    }
+
+    /**
+     * What is coming up, a page at a time: every session for an administrator, only the ones they
+     * lead for an instructor. Anybody else may not ask.
+     */
+    public Paged<SessionSummary> upcoming(Instant from, Requester requester, int page, int size) {
+        if (!requester.admin() && !requester.instructor()) {
+            throw new ForbiddenException("Only administrators and instructors have an agenda");
+        }
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new RuleViolationException("The page must be 0 or more and its size between 1 and %d".formatted(MAX_PAGE_SIZE));
+        }
+        var found = sessions.findUpcoming(from, requester.admin() ? null : requester.userId(), page, size);
+        var summaries = summarise(found.items());
+        return new Paged<>(summaries, found.page(), found.size(), found.total());
+    }
+
+    private List<SessionSummary> summarise(List<Session> found) {
         var activityIds = found.stream().map(Session::activityId).distinct().toList();
         Map<ActivityId, Activity> byId =
                 activities.findAllById(activityIds).stream()

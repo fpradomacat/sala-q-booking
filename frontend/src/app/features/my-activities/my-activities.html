@@ -86,7 +86,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (activity of activities.value(); track activity.id) {
+            @for (activity of paged.visible(); track activity.id) {
               <tr>
                 <td>
                   <strong>{{ activity.name }}</strong>
@@ -133,6 +133,7 @@
           </tbody>
         </table>
       </div>
+      <app-pager [page]="paged.page()" [pages]="paged.pages()" (pageChange)="paged.go($event)" />
     }
   } @else if (activities.error()) {
     <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>

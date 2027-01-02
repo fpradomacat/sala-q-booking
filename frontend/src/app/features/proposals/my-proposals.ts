@@ -1,3 +1,5 @@
+import { clientPage } from '../../core/paging/client-page';
+import { Pager } from '../../shared/pager/pager';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MyActivitiesApi } from '../../core/activities/my-activities.api';
@@ -12,7 +14,7 @@ import { LinkedText } from '../../shared/linked-text/linked-text';
 /** An instructor's proposals: send new ones, follow what is pending, read why one was rejected. */
 @Component({
   selector: 'app-my-proposals',
-  imports: [ScheduleForm, LinkedText],
+  imports: [Pager, ScheduleForm, LinkedText],
   templateUrl: './my-proposals.html',
   styleUrl: '../admin/admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +30,7 @@ export class MyProposals {
   protected readonly groups = computed(() =>
     this.proposals.hasValue() ? groupProposals(this.proposals.value()) : [],
   );
+  protected readonly paged = clientPage(this.groups, 10);
 
   protected readonly showForm = signal(false);
   protected readonly message = signal<TranslationKey | null>(null);

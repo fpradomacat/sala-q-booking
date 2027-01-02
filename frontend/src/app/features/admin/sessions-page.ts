@@ -8,16 +8,16 @@ import { SessionApi } from '../../core/api/session.api';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { SALA_TIME_ZONE } from '../../core/time/sala-time';
+import { Pager } from '../../shared/pager/pager';
 import { ScheduleForm } from './schedule-form';
 
 /** How far ahead the table looks: the booking horizon. */
-const WEEKS_AHEAD = 8;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const PAGE_SIZE = 20;
 
 /** Upcoming sessions, with scheduling and cancelling. */
 @Component({
   selector: 'app-sessions-page',
-  imports: [RouterLink, ScheduleForm],
+  imports: [RouterLink, ScheduleForm, Pager],
   templateUrl: './sessions-page.html',
   styleUrl: './admin.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,11 +27,10 @@ export class SessionsPage {
   private readonly api = inject(AdminApi);
   private readonly sessionApi = inject(SessionApi);
 
+  protected readonly page = signal(0);
   protected readonly sessions = rxResource({
-    stream: () => {
-      const from = new Date();
-      return this.sessionApi.list(from, new Date(from.getTime() + WEEKS_AHEAD * 7 * DAY_MS));
-    },
+    params: () => this.page(),
+    stream: ({ params: page }) => this.sessionApi.upcoming(page, PAGE_SIZE),
   });
   protected readonly activities = rxResource({ stream: () => this.api.activities() });
   protected readonly rooms = rxResource({ stream: () => this.api.rooms() });

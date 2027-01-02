@@ -227,6 +227,21 @@ class BookingApiTests {
     }
 
     @Test
+    void theAgendaIsForStaffOnlyAndComesInPages() throws Exception {
+        scheduleSession(inDays(5), 8);
+        var ana = newClient();
+
+        call(HttpMethod.GET, "/api/sessions/upcoming", null, null).andExpect(status().isUnauthorized());
+        call(HttpMethod.GET, "/api/sessions/upcoming", ana.token(), null).andExpect(status().isForbidden());
+        call(HttpMethod.GET, "/api/sessions/upcoming?page=0&size=1", adminToken, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.pages").isNumber());
+        call(HttpMethod.GET, "/api/sessions/upcoming?size=1000", adminToken, null).andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void availabilityNeedsAValidRange() throws Exception {
         var now = Instant.now();
         call(HttpMethod.GET, "/api/sessions/availability?from=" + now + "&to=" + now, null, null).andExpect(status().isBadRequest());

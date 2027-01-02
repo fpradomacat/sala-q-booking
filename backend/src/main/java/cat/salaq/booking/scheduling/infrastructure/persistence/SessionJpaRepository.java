@@ -37,6 +37,12 @@ interface SessionJpaRepository extends JpaRepository<SessionEntity, UUID> {
 
     List<SessionEntity> findByStatusAndStartsAtGreaterThanEqualOrderByStartsAtAsc(SessionStatus status, Instant from);
 
+    org.springframework.data.domain.Page<SessionEntity> findByStatusAndStartsAtGreaterThanEqual(
+            SessionStatus status, Instant from, org.springframework.data.domain.Pageable page);
+
+    org.springframework.data.domain.Page<SessionEntity> findByStatusAndInstructorIdAndStartsAtGreaterThanEqual(
+            SessionStatus status, UUID instructorId, Instant from, org.springframework.data.domain.Pageable page);
+
     /** What an instructor proposed and has not seen approved: still pending, or turned down. */
     @Query(
             """

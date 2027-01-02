@@ -280,5 +280,9 @@
   "ordinalLast": "último",
   "proposalCardLabel": "Propuesta",
   "noInstructors": "Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.",
-  "breadcrumbLabel": "Ruta de navegación"
+  "breadcrumbLabel": "Ruta de navegación",
+  "pagerLabel": "Páginas",
+  "pagerPrevious": "Anterior",
+  "pagerNext": "Siguiente",
+  "pagerWhere": "{{ page }} de {{ pages }}"
 }

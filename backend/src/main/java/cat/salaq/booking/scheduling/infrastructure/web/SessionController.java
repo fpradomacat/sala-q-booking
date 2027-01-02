@@ -85,6 +85,16 @@ class SessionController {
                 "INSTRUCTOR".equals(jwt.getClaimAsString("role")));
     }
 
+    /** The agenda: what is coming up, a page at a time (administrators: all; instructors: their own). */
+    @GetMapping("/upcoming")
+    PageResponse<SessionResponse> upcoming(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal Jwt jwt) {
+        var found = listSessions.upcoming(Instant.now(), requester(jwt), page, size);
+        return PageResponse.of(found.map(SessionResponse::from));
+    }
+
     /**
      * Sessions starting in {@code [from, to)}, ordered by start time.
      *

@@ -120,6 +120,19 @@ class JpaSessionRepository implements SessionRepository {
     }
 
     @Override
+    public cat.salaq.booking.scheduling.application.Paged<Session> findUpcoming(
+            Instant from, UUID instructorId, int page, int size) {
+        var request = org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("startsAt"));
+        var scheduled = cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED;
+        var found =
+                instructorId == null
+                        ? jpa.findByStatusAndStartsAtGreaterThanEqual(scheduled, from, request)
+                        : jpa.findByStatusAndInstructorIdAndStartsAtGreaterThanEqual(scheduled, instructorId, from, request);
+        return new cat.salaq.booking.scheduling.application.Paged<>(
+                found.getContent().stream().map(JpaSessionRepository::toDomain).toList(), page, size, found.getTotalElements());
+    }
+
+    @Override
     public boolean existsForActivity(ActivityId activityId) {
         return jpa.existsByActivityId(activityId.value());
     }

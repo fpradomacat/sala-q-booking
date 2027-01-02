@@ -1,3 +1,5 @@
+import { clientPage } from '../../core/paging/client-page';
+import { Pager } from '../../shared/pager/pager';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -11,7 +13,7 @@ import { SALA_TIME_ZONE } from '../../core/time/sala-time';
 /** Everything the signed-in person has booked: what is coming up (with a way out) and the history. */
 @Component({
   selector: 'app-my-bookings',
-  imports: [RouterLink],
+  imports: [Pager, RouterLink],
   templateUrl: './my-bookings.html',
   styleUrl: './my-bookings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +41,8 @@ export class MyBookings {
       .filter((b) => !upcoming.has(b.id))
       .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
   });
+  protected readonly upcomingPaged = clientPage(this.upcoming, 10);
+  protected readonly pastPaged = clientPage(this.past, 10);
 
   private list(): MyBooking[] {
     return this.all.hasValue() ? [...this.all.value()] : [];

@@ -28,7 +28,7 @@
       <p class="hint">{{ i18n.t('noMyProposals') }}</p>
     } @else {
       <ul class="proposals">
-        @for (group of groups(); track group.id) {
+        @for (group of paged.visible(); track group.id) {
           <li class="proposal">
             <dl class="facts">
               <div>
@@ -74,6 +74,7 @@
           </li>
         }
       </ul>
+      <app-pager [page]="paged.page()" [pages]="paged.pages()" (pageChange)="paged.go($event)" />
     }
   } @else if (proposals.error()) {
     <p class="alert" role="alert">{{ i18n.t('loadError') }}</p>

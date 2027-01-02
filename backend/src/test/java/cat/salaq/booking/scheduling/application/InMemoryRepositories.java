@@ -96,6 +96,17 @@ final class InMemoryRepositories {
         }
 
         @Override
+        public Paged<Session> findUpcoming(Instant from, java.util.UUID instructorId, int page, int size) {
+            var all = stored.values().stream()
+                    .filter(s -> s.status() == cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED)
+                    .filter(s -> !s.startsAt().isBefore(from))
+                    .filter(s -> instructorId == null || instructorId.equals(s.instructorId()))
+                    .sorted(Comparator.comparing(Session::startsAt))
+                    .toList();
+            return new Paged<>(all.stream().skip((long) page * size).limit(size).toList(), page, size, all.size());
+        }
+
+        @Override
         public List<Session> findStartingBetween(Instant from, Instant to) {
             return stored.values().stream()
                     .filter(s -> !s.startsAt().isBefore(from) && s.startsAt().isBefore(to))

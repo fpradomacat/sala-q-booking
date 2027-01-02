@@ -12,7 +12,7 @@
   <section aria-labelledby="upcoming-title">
     <h2 id="upcoming-title">{{ i18n.t('upcomingBookings') }}</h2>
     <ul class="cards">
-      @for (booking of upcoming(); track booking.id) {
+      @for (booking of upcomingPaged.visible(); track booking.id) {
         <li class="card">
           <div>
             <strong>{{ name(booking) }}</strong>
@@ -49,12 +49,17 @@
         </li>
       }
     </ul>
+    <app-pager
+      [page]="upcomingPaged.page()"
+      [pages]="upcomingPaged.pages()"
+      (pageChange)="upcomingPaged.go($event)"
+    />
   </section>
 
   <section aria-labelledby="past-title">
     <h2 id="past-title">{{ i18n.t('pastBookings') }}</h2>
     <ul class="cards cards--past">
-      @for (booking of past(); track booking.id) {
+      @for (booking of pastPaged.visible(); track booking.id) {
         <li class="card">
           <div>
             <strong>{{ name(booking) }}</strong>
@@ -66,5 +71,10 @@
         <li class="muted">{{ i18n.t('noPast') }}</li>
       }
     </ul>
+    <app-pager
+      [page]="pastPaged.page()"
+      [pages]="pastPaged.pages()"
+      (pageChange)="pastPaged.go($event)"
+    />
   </section>
 }

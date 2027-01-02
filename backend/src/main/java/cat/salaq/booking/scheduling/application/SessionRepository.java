@@ -41,6 +41,13 @@ public interface SessionRepository {
     /** Sessions starting in {@code [from, to)}, ordered by start time. */
     List<Session> findStartingBetween(Instant from, Instant to);
 
+    /**
+     * Scheduled sessions starting at {@code from} or later, soonest first, one page of them.
+     *
+     * @param instructorId only the sessions this person leads; {@code null} for every session
+     */
+    Paged<Session> findUpcoming(Instant from, java.util.UUID instructorId, int page, int size);
+
     /** Whether any session, past or cancelled included, was ever scheduled for the activity. */
     boolean existsForActivity(cat.salaq.booking.scheduling.domain.ActivityId activityId);
 }

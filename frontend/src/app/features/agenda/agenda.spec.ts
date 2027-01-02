@@ -22,7 +22,7 @@ const session = (id: string, instructorId: string, startsAt: string, over = {}) 
 describe('Agenda', () => {
   let http: HttpTestingController;
 
-  async function setup(role: Role) {
+  async function setup(role: Role, pages = 1) {
     TestBed.configureTestingModule({
       imports: [Agenda],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
@@ -43,13 +43,18 @@ describe('Agenda', () => {
     fixture.detectChanges();
     TestBed.tick();
     http
-      .expectOne((r) => r.url === '/api/sessions')
-      .flush([
-        session('s1', 'me', '2099-01-15T17:30:00Z'),
-        session('s2', 'other', '2099-01-15T19:00:00Z'),
-        session('s3', 'me', '2099-01-16T10:00:00Z', { status: 'CANCELLED' }),
-        session('s4', 'me', '2099-01-17T10:00:00Z'),
-      ]);
+      .expectOne((r) => r.url === '/api/sessions/upcoming')
+      .flush({
+        items: [
+          session('s1', 'me', '2099-01-15T17:30:00Z'),
+          session('s2', 'other', '2099-01-15T19:00:00Z'),
+          session('s4', 'me', '2099-01-17T10:00:00Z'),
+        ],
+        page: 0,
+        size: 20,
+        total: pages > 1 ? 45 : 3,
+        pages,
+      });
     http
       .expectOne((r) => r.url === '/api/sessions/availability')
       .flush([
@@ -63,23 +68,32 @@ describe('Agenda', () => {
 
   afterEach(() => http.verify());
 
-  it('shows an administrator every session that is not cancelled, grouped by day, with the counts', async () => {
+  it('shows the sessions of the page grouped by day, with the counts', async () => {
     const root = await setup('ADMIN');
 
     expect(root.querySelectorAll('li.row')).toHaveLength(3);
     expect(root.querySelectorAll('section')).toHaveLength(2);
-    expect(root.textContent).not.toContain('Activity s3');
     expect(root.textContent).toContain('2 de 2');
     expect(root.textContent).toContain('Llista d’espera: 3'.replace('’', "'"));
     expect(root.querySelector('.count--full')).not.toBeNull();
   });
 
-  it('shows an instructor only the sessions they lead', async () => {
+  it('asks the server for the first page and shows no pager when one page is enough', async () => {
     const root = await setup('INSTRUCTOR');
 
-    expect(root.textContent).toContain('Activity s1');
-    expect(root.textContent).toContain('Activity s4');
-    expect(root.textContent).not.toContain('Activity s2');
+    expect(root.querySelector('app-pager nav')).toBeNull();
+  });
+
+  it('moves to the next page when asked', async () => {
+    const root = await setup('ADMIN', 3);
+
+    expect(root.textContent).toContain('1 de 3');
+    root.querySelectorAll<HTMLButtonElement>('app-pager button')[1].click();
+    TestBed.tick();
+
+    const next = http.expectOne((r) => r.url === '/api/sessions/upcoming');
+    expect(next.request.params.get('page')).toBe('1');
+    next.flush({ items: [], page: 1, size: 20, total: 45, pages: 3 });
   });
 
   it('links each session to its management page', async () => {
