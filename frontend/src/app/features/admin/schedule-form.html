@@ -47,18 +47,12 @@
 
   <div class="row">
     <div class="field">
-      <label for="sch-date">{{ i18n.t('date') }}</label>
-      <input id="sch-date" type="date" formControlName="date" />
-      @if (form.controls.date.touched && form.controls.date.invalid) {
-        <span class="error">{{ i18n.t('errorRequired') }}</span>
-      }
-    </div>
-    <div class="field">
-      <label for="sch-time">{{ i18n.t('startTimeShort') }}</label>
-      <input id="sch-time" type="time" formControlName="time" />
-      @if (form.controls.time.touched && form.controls.time.invalid) {
-        <span class="error">{{ i18n.t('errorRequired') }}</span>
-      }
+      <label for="sch-repeat">{{ i18n.t('repeat') }}</label>
+      <select id="sch-repeat" formControlName="repeat">
+        <option value="WEEKLY">{{ i18n.t('repeatWeekly') }}</option>
+        <option value="ONCE">{{ i18n.t('repeatOnce') }}</option>
+        <option value="MONTHLY">{{ i18n.t('repeatMonthly') }}</option>
+      </select>
     </div>
     <div class="field">
       <label for="sch-capacity">{{
@@ -77,16 +71,87 @@
     </div>
   </div>
 
-  <div class="row">
-    <div class="field">
-      <label for="sch-repeat">{{ i18n.t('repeat') }}</label>
-      <select id="sch-repeat" formControlName="repeat">
-        <option value="ONCE">{{ i18n.t('repeatOnce') }}</option>
-        <option value="WEEKLY">{{ i18n.t('repeatWeekly') }}</option>
-        <option value="MONTHLY">{{ i18n.t('repeatMonthly') }}</option>
-      </select>
+  @if (weekly()) {
+    <fieldset class="week">
+      <legend>{{ i18n.t('weekDays') }}</legend>
+      @for (row of days.controls; track $index; let weekday = $index) {
+        <div class="week__row" [formGroup]="row">
+          <label class="week__day">
+            <input type="checkbox" formControlName="enabled" />
+            {{ dayName(weekday) }}
+          </label>
+          <input
+            type="time"
+            formControlName="start"
+            [attr.aria-label]="dayName(weekday) + ': ' + i18n.t('startTimeShort')"
+          />
+          <span aria-hidden="true">–</span>
+          <input
+            type="time"
+            formControlName="end"
+            [attr.aria-label]="dayName(weekday) + ': ' + i18n.t('endTime')"
+          />
+          <span class="week__length" aria-live="polite">{{
+            lengthOf(row.controls.start.value, row.controls.end.value)
+          }}</span>
+          @if (row.controls.enabled.value && row.touched) {
+            @if (row.hasError('endBeforeStart')) {
+              <span class="error week__error">{{ i18n.t('errorEndBeforeStart') }}</span>
+            } @else if (row.controls.start.invalid || row.controls.end.invalid) {
+              <span class="error week__error">{{ i18n.t('errorRequired') }}</span>
+            }
+          }
+        </div>
+      }
+      @if (noDayChosen() && form.touched) {
+        <span class="error">{{ i18n.t('errorPickADay') }}</span>
+      }
+    </fieldset>
+    <div class="row">
+      <div class="field">
+        <label for="sch-from">{{ i18n.t('startsFromDay') }}</label>
+        <input id="sch-from" type="date" formControlName="from" />
+        @if (form.controls.from.touched && form.controls.from.invalid) {
+          <span class="error">{{ i18n.t('errorRequired') }}</span>
+        }
+      </div>
     </div>
-    @if (form.controls.repeat.value !== 'ONCE') {
+  } @else {
+    <div class="row">
+      <div class="field">
+        <label for="sch-date">{{ i18n.t('date') }}</label>
+        <input id="sch-date" type="date" formControlName="date" />
+        @if (form.controls.date.touched && form.controls.date.invalid) {
+          <span class="error">{{ i18n.t('errorRequired') }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="sch-time">{{ i18n.t('startTimeShort') }}</label>
+        <input id="sch-time" type="time" formControlName="time" />
+        @if (form.controls.time.touched && form.controls.time.invalid) {
+          <span class="error">{{ i18n.t('errorRequired') }}</span>
+        }
+      </div>
+      <div class="field">
+        <label for="sch-end-time">{{ i18n.t('endTime') }}</label>
+        <input id="sch-end-time" type="time" formControlName="endTime" />
+        @if (form.controls.endTime.touched && form.controls.endTime.invalid) {
+          <span class="error">{{ i18n.t('errorRequired') }}</span>
+        } @else if (singleEndsBeforeStart()) {
+          <span class="error">{{ i18n.t('errorEndBeforeStart') }}</span>
+        }
+      </div>
+      <div class="field">
+        <span class="label">{{ i18n.t('durationLabel') }}</span>
+        <span class="week__length">{{
+          lengthOf(form.controls.time.value, form.controls.endTime.value)
+        }}</span>
+      </div>
+    </div>
+  }
+
+  @if (form.controls.repeat.value !== 'ONCE') {
+    <div class="row">
       <div class="field">
         <label for="sch-ends-by">{{ i18n.t('repeatEnds') }}</label>
         <select id="sch-ends-by" formControlName="endsBy">
@@ -106,9 +171,7 @@
           <input id="sch-until" type="date" formControlName="until" />
         </div>
       }
-    }
-  </div>
-  @if (form.controls.repeat.value !== 'ONCE') {
+    </div>
     <p class="hint">{{ i18n.t('repeatHint') }}</p>
   }
 

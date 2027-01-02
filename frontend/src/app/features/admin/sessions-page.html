@@ -22,9 +22,20 @@
     />
   }
 
+  <div class="search">
+    <label for="sessions-search">{{ i18n.t('searchSessions') }}</label>
+    <input
+      id="sessions-search"
+      type="search"
+      autocomplete="off"
+      [placeholder]="i18n.t('searchSessionsHint')"
+      (input)="onSearch($event)"
+    />
+  </div>
+
   @if (sessions.hasValue()) {
     @if (sessions.value().items.length === 0) {
-      <p class="hint">{{ i18n.t('noUpcomingSessions') }}</p>
+      <p class="hint">{{ i18n.t(search() ? 'noSessionsFound' : 'noUpcomingSessions') }}</p>
     } @else {
       <div class="table-wrap">
         <table>

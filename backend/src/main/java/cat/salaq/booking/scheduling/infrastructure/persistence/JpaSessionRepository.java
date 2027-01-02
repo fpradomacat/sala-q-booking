@@ -121,13 +121,19 @@ class JpaSessionRepository implements SessionRepository {
 
     @Override
     public cat.salaq.booking.scheduling.application.Paged<Session> findUpcoming(
-            Instant from, UUID instructorId, int page, int size) {
+            Instant from, UUID instructorId, java.util.Collection<ActivityId> activityIds, int page, int size) {
         var request = org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("startsAt"));
         var scheduled = cat.salaq.booking.scheduling.domain.SessionStatus.SCHEDULED;
+        var ids = activityIds == null ? null : activityIds.stream().map(ActivityId::value).toList();
         var found =
-                instructorId == null
-                        ? jpa.findByStatusAndStartsAtGreaterThanEqual(scheduled, from, request)
-                        : jpa.findByStatusAndInstructorIdAndStartsAtGreaterThanEqual(scheduled, instructorId, from, request);
+                ids == null
+                        ? (instructorId == null
+                                ? jpa.findByStatusAndStartsAtGreaterThanEqual(scheduled, from, request)
+                                : jpa.findByStatusAndInstructorIdAndStartsAtGreaterThanEqual(scheduled, instructorId, from, request))
+                        : (instructorId == null
+                                ? jpa.findByStatusAndActivityIdInAndStartsAtGreaterThanEqual(scheduled, ids, from, request)
+                                : jpa.findByStatusAndInstructorIdAndActivityIdInAndStartsAtGreaterThanEqual(
+                                        scheduled, instructorId, ids, from, request));
         return new cat.salaq.booking.scheduling.application.Paged<>(
                 found.getContent().stream().map(JpaSessionRepository::toDomain).toList(), page, size, found.getTotalElements());
     }

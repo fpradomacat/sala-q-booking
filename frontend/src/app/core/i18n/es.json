@@ -284,5 +284,14 @@
   "pagerLabel": "Páginas",
   "pagerPrevious": "Anterior",
   "pagerNext": "Siguiente",
-  "pagerWhere": "{{ page }} de {{ pages }}"
+  "pagerWhere": "{{ page }} de {{ pages }}",
+  "weekDays": "Días y horas",
+  "startsFromDay": "Desde el día",
+  "endTime": "Fin",
+  "errorEndBeforeStart": "La hora de fin debe ser posterior a la de inicio.",
+  "errorPickADay": "Elige al menos un día de la semana.",
+  "durationLabel": "Duración",
+  "searchSessions": "Buscar",
+  "searchSessionsHint": "Nombre de la actividad",
+  "noSessionsFound": "Ninguna sesión coincide con la búsqueda."
 }

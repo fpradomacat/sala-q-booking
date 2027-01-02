@@ -13,6 +13,7 @@ import { ScheduleForm } from './schedule-form';
 
 /** How far ahead the table looks: the booking horizon. */
 const PAGE_SIZE = 20;
+const SEARCH_DELAY_MS = 300;
 
 /** Upcoming sessions, with scheduling and cancelling. */
 @Component({
@@ -28,10 +29,23 @@ export class SessionsPage {
   private readonly sessionApi = inject(SessionApi);
 
   protected readonly page = signal(0);
+  /** What is being looked for (the activity's name); the list follows a moment after typing stops. */
+  protected readonly search = signal('');
+  private typing: ReturnType<typeof setTimeout> | undefined;
   protected readonly sessions = rxResource({
-    params: () => this.page(),
-    stream: ({ params: page }) => this.sessionApi.upcoming(page, PAGE_SIZE),
+    params: () => ({ page: this.page(), search: this.search() }),
+    stream: ({ params }) => this.sessionApi.upcoming(params.page, PAGE_SIZE, params.search),
   });
+
+  protected onSearch(event: Event): void {
+    const text = (event.target as HTMLInputElement).value;
+    clearTimeout(this.typing);
+    this.typing = setTimeout(() => {
+      this.page.set(0);
+      this.search.set(text);
+    }, SEARCH_DELAY_MS);
+  }
+
   protected readonly activities = rxResource({ stream: () => this.api.activities() });
   protected readonly rooms = rxResource({ stream: () => this.api.rooms() });
 

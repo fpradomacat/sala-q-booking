@@ -38,3 +38,13 @@ or bookable until someone at the centre agrees.
 - Admin-created sessions are unaffected: they are confirmed from the start.
 - A proposal that nobody reviews keeps its slot until its date passes; an expiry could be added.
 - Existing proposals of an instructor who loses the role stay pending for the administrator.
+
+## Update (2027-01-02): proposing a week
+
+The form starts as a weekly schedule: one row per weekday, each with a checkbox, a start and an
+end time and the resulting length ("1h 15min"); a single or monthly session asks for a date and
+the two times instead. Each chosen weekday becomes its own weekly series (one proposal per day,
+sent one after another; if one is refused the days already created are switched off so sending
+again only repeats the missing ones). The length of each session comes from its start and end
+time (`durationMinutes`), so different days of one activity may last differently.
+`GET /api/sessions/upcoming` also takes `q` to search by activity name.

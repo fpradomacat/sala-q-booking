@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { FormArray, FormGroup } from '@angular/forms';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ScheduleForm } from './schedule-form';
 
@@ -15,90 +16,151 @@ describe('ScheduleForm', () => {
     const fixture = TestBed.createComponent(ScheduleForm);
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
+    const internals = fixture.componentInstance as unknown as { form: FormGroup; days: FormArray };
     // The instructor comes from a search box; here it is enough that the value is set.
-    const form = (
-      fixture.componentInstance as unknown as { form: import('@angular/forms').FormGroup }
-    ).form;
-    form.patchValue({
-      activityId: 'a1',
-      instructorId: 'i1',
-      date: '2027-03-01',
-      time: '19:00',
-    });
-    return { http, fixture, root, form };
+    internals.form.patchValue({ activityId: 'a1', instructorId: 'i1', from: '2027-03-01' });
+    /** Switches a weekday on (0 is Monday) with its times. */
+    const day = (weekday: number, start: string, end: string) =>
+      internals.days.at(weekday).patchValue({ enabled: true, start, end });
+    /** Turns it into a single (or monthly) session on one day. */
+    const single = (repeat: 'ONCE' | 'MONTHLY' = 'ONCE') => {
+      internals.form.patchValue({
+        repeat,
+        date: '2027-03-01',
+        time: '19:00',
+        endTime: '20:15',
+      });
+      fixture.detectChanges();
+    };
+    return { http, fixture, root, form: internals.form, days: internals.days, day, single };
   }
 
   const submit = (root: HTMLElement) =>
     root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
 
-  it('sends a single session without any recurrence', () => {
-    const { http, root } = setup();
+  it('starts as a weekly schedule: one row per weekday, nothing chosen yet', () => {
+    const { root, form } = setup();
+
+    expect(form.controls['repeat'].value).toBe('WEEKLY');
+    expect(root.querySelectorAll('.week__row')).toHaveLength(7);
+    expect(root.querySelector('.week__day')!.textContent).toContain('Dilluns');
+    expect(root.querySelector('#sch-date')).toBeNull();
+    expect(
+      Array.from(root.querySelectorAll<HTMLInputElement>('.week__row input[type="time"]')).every(
+        (input) => input.disabled,
+      ),
+    ).toBe(true);
+  });
+
+  it('enables the times of a day when it is switched on, and says how long it is', () => {
+    const { fixture, root, day } = setup();
+
+    day(1, '18:30', '19:45');
+    fixture.detectChanges();
+
+    const row = root.querySelectorAll('.week__row')[1];
+    expect(row.querySelector<HTMLInputElement>('input[type="time"]')!.disabled).toBe(false);
+    expect(row.querySelector('.week__length')!.textContent!.trim()).toBe('1h 15min');
+  });
+
+  it('sends one weekly series per chosen day, each with its own times', () => {
+    const { http, root, day } = setup();
+    day(0, '18:30', '19:45'); // Monday
+    day(2, '10:00', '11:00'); // Wednesday
 
     submit(root);
 
-    const request = http.expectOne('/api/admin/sessions');
-    expect(request.request.body.recurrence).toBeUndefined();
+    const first = http.expectOne('/api/admin/sessions');
+    expect(first.request.body).toMatchObject({
+      activityId: 'a1',
+      instructorId: 'i1',
+      startsAt: '2027-03-01T17:30:00.000Z', // 18:30 in Madrid
+      durationMinutes: 75,
+      recurrence: { type: 'WEEKLY' },
+    });
+    expect(first.request.body.recurrence.count).toBeUndefined();
+    first.flush({ id: 'x', ids: ['x'] });
+    const second = http.expectOne('/api/admin/sessions');
+    expect(second.request.body).toMatchObject({
+      startsAt: '2027-03-03T09:00:00.000Z', // the first Wednesday from the 1st
+      durationMinutes: 60,
+    });
+    second.flush({ id: 'y', ids: ['y'] });
     http.verify();
   });
 
-  it('sends the chosen activity, and neither a room nor a length', () => {
-    const { http, root } = setup();
+  it('sends nothing when no day is chosen, and says so', () => {
+    const { http, fixture, root } = setup();
+
+    submit(root);
+    fixture.detectChanges();
+
+    http.expectNone('/api/admin/sessions');
+    expect(root.textContent).toContain('Tria almenys un dia');
+  });
+
+  it('sends nothing when a day ends before it starts, and says so', () => {
+    const { http, fixture, root, day } = setup();
+    day(3, '19:00', '18:00');
+
+    submit(root);
+    fixture.detectChanges();
+
+    http.expectNone('/api/admin/sessions');
+    expect(root.textContent).toContain("L'hora de fi ha de ser posterior");
+  });
+
+  it('sends nothing while a chosen day has no times', () => {
+    const { http, root, days } = setup();
+    days.at(4).patchValue({ enabled: true });
+
+    submit(root);
+
+    http.expectNone('/api/admin/sessions');
+  });
+
+  it('shows the date and both times (not the weekdays) for a single session or a monthly one', () => {
+    const { fixture, root, single } = setup();
+
+    single('ONCE');
+
+    expect(root.querySelector('.week')).toBeNull();
+    expect(root.querySelector('#sch-date')).not.toBeNull();
+    expect(root.querySelector('#sch-time')).not.toBeNull();
+    expect(root.querySelector('#sch-end-time')).not.toBeNull();
+    expect(root.textContent).toContain('1h 15min');
+    single('MONTHLY');
+    fixture.detectChanges();
+    expect(root.querySelector('#sch-date')).not.toBeNull();
+  });
+
+  it('sends a single session with its length and no recurrence', () => {
+    const { http, root, single } = setup();
+    single('ONCE');
 
     submit(root);
 
     const body = http.expectOne('/api/admin/sessions').request.body;
+    expect(body.recurrence).toBeUndefined();
+    expect(body.durationMinutes).toBe(75);
     expect(body.activityId).toBe('a1');
     expect(body.roomId).toBeUndefined();
-    expect(body.activityName).toBeUndefined();
-    expect(body.durationMinutes).toBeUndefined();
   });
 
-  it('lets the activity be picked from a list, with no free text and no room field', () => {
-    const { root } = setup();
-
-    expect(root.querySelector('select#sch-activity')).not.toBeNull();
-    expect(root.querySelector('input#sch-activity')).toBeNull();
-    expect(root.querySelector('#sch-room')).toBeNull();
-    expect(root.querySelector('#sch-end-time')).toBeNull();
-  });
-
-  it('a series with no end is the default and sends no count or date', () => {
-    const { http, root, form } = setup();
-    form.patchValue({ repeat: 'WEEKLY' });
+  it('does not send a single session that ends before it starts', () => {
+    const { http, root, form, single } = setup();
+    single('ONCE');
+    form.patchValue({ endTime: '18:00' });
 
     submit(root);
 
-    expect(http.expectOne('/api/admin/sessions').request.body.recurrence).toEqual({
-      type: 'WEEKLY',
-    });
-  });
-
-  it('a series has three ways to end, never first', () => {
-    const { fixture, root, form } = setup();
-    form.patchValue({ repeat: 'WEEKLY' });
-    fixture.detectChanges();
-
-    const options = [...root.querySelectorAll('#sch-ends-by option')].map(
-      (o) => (o as HTMLOptionElement).value,
-    );
-    expect(options).toEqual(['never', 'until', 'count']);
-  });
-
-  it('sends a weekly series that ends after a number of sessions', () => {
-    const { http, root, form } = setup();
-    form.patchValue({ repeat: 'WEEKLY', endsBy: 'count', count: 6 });
-
-    submit(root);
-
-    expect(http.expectOne('/api/admin/sessions').request.body.recurrence).toEqual({
-      type: 'WEEKLY',
-      count: 6,
-    });
+    http.expectNone('/api/admin/sessions');
   });
 
   it('sends a monthly series that ends on a date', () => {
-    const { http, root, form } = setup();
-    form.patchValue({ repeat: 'MONTHLY', endsBy: 'until', until: '2027-09-01' });
+    const { http, root, form, single } = setup();
+    single('MONTHLY');
+    form.patchValue({ endsBy: 'until', until: '2027-09-01' });
 
     submit(root);
 
@@ -108,17 +170,69 @@ describe('ScheduleForm', () => {
     });
   });
 
-  it('does not send a series that has no end date', () => {
-    const { http, root, form } = setup();
-    form.patchValue({ repeat: 'WEEKLY', endsBy: 'until', until: '' });
+  it('sends a weekly series that ends after a number of sessions', () => {
+    const { http, root, form, day } = setup();
+    day(0, '18:00', '19:00');
+    form.patchValue({ endsBy: 'count', count: 6 });
+
+    submit(root);
+
+    expect(http.expectOne('/api/admin/sessions').request.body.recurrence).toEqual({
+      type: 'WEEKLY',
+      count: 6,
+    });
+  });
+
+  it('does not send a series that has no end date when it says it ends on one', () => {
+    const { http, root, form, day } = setup();
+    day(0, '18:00', '19:00');
+    form.patchValue({ endsBy: 'until', until: '' });
 
     submit(root);
 
     http.expectNone('/api/admin/sessions');
   });
 
+  it('has a select for the activity, no free text, no room', () => {
+    const { root } = setup();
+
+    expect(root.querySelector('select#sch-activity')).not.toBeNull();
+    expect(root.querySelector('input#sch-activity')).toBeNull();
+    expect(root.querySelector('#sch-room')).toBeNull();
+  });
+
+  it('a series has three ways to end, never first', () => {
+    const { root } = setup();
+
+    const options = Array.from(root.querySelectorAll('#sch-ends-by option')).map(
+      (o) => (o as HTMLOptionElement).value,
+    );
+    expect(options).toEqual(['never', 'until', 'count']);
+  });
+
+  it('when one weekday is refused, the ones already created are switched off', () => {
+    const { http, fixture, root, day, days } = setup();
+    day(0, '18:00', '19:00');
+    day(1, '18:00', '19:00');
+
+    submit(root);
+    http.expectOne('/api/admin/sessions').flush({ id: 'x', ids: ['x'] });
+    http
+      .expectOne('/api/admin/sessions')
+      .flush(
+        { conflicts: [{ startsAt: '2027-03-02T17:00:00Z', cause: 'ROOM' }] },
+        { status: 409, statusText: 'Conflict' },
+      );
+    fixture.detectChanges();
+
+    expect(days.at(0).value.enabled).toBe(false); // created: not sent again
+    expect(days.at(1).value.enabled).toBe(true);
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
   it('lists the clashing dates when the room or the instructor is taken', () => {
-    const { http, fixture, root } = setup();
+    const { http, fixture, root, day } = setup();
+    day(0, '18:00', '19:00');
 
     submit(root);
     http
@@ -135,11 +249,12 @@ describe('ScheduleForm', () => {
   });
 
   it('an instructor proposing sends it to the proposals endpoint, without an instructor', () => {
-    const { http, fixture, root, form } = setup();
+    const { http, fixture, root, form, day } = setup();
     fixture.componentRef.setInput('proposal', true);
     fixture.detectChanges();
     TestBed.tick();
     form.patchValue({ instructorId: '' });
+    day(0, '18:00', '19:00');
 
     submit(root);
 

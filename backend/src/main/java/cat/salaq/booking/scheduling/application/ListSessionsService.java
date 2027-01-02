@@ -58,16 +58,35 @@ public class ListSessionsService {
      * What is coming up, a page at a time: every session for an administrator, only the ones they
      * lead for an instructor. Anybody else may not ask.
      */
-    public Paged<SessionSummary> upcoming(Instant from, Requester requester, int page, int size) {
+    public Paged<SessionSummary> upcoming(Instant from, Requester requester, String search, int page, int size) {
         if (!requester.admin() && !requester.instructor()) {
             throw new ForbiddenException("Only administrators and instructors have an agenda");
         }
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new RuleViolationException("The page must be 0 or more and its size between 1 and %d".formatted(MAX_PAGE_SIZE));
         }
-        var found = sessions.findUpcoming(from, requester.admin() ? null : requester.userId(), page, size);
+        var matching = activitiesNamed(search);
+        if (matching != null && matching.isEmpty()) {
+            return new Paged<>(List.of(), page, size, 0);
+        }
+        var found = sessions.findUpcoming(from, requester.admin() ? null : requester.userId(), matching, page, size);
         var summaries = summarise(found.items());
         return new Paged<>(summaries, found.page(), found.size(), found.total());
+    }
+
+    /** The activities whose name contains the text (ignoring case and accents); {@code null} when nothing was typed. */
+    private List<ActivityId> activitiesNamed(String search) {
+        if (search == null || search.isBlank()) {
+            return null;
+        }
+        var wanted = fold(search);
+        return activities.findAll().stream().filter(a -> fold(a.name()).contains(wanted)).map(Activity::id).toList();
+    }
+
+    private static String fold(String text) {
+        return java.text.Normalizer.normalize(text.strip(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(java.util.Locale.ROOT);
     }
 
     private List<SessionSummary> summarise(List<Session> found) {

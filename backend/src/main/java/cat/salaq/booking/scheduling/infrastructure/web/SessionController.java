@@ -85,13 +85,14 @@ class SessionController {
                 "INSTRUCTOR".equals(jwt.getClaimAsString("role")));
     }
 
-    /** The agenda: what is coming up, a page at a time (administrators: all; instructors: their own). */
+    /** The agenda: what is coming up, a page at a time (administrators: all; instructors: their own), optionally only the activities whose name has `q`. */
     @GetMapping("/upcoming")
     PageResponse<SessionResponse> upcoming(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
+            @RequestParam(name = "q", required = false) String search,
             @AuthenticationPrincipal Jwt jwt) {
-        var found = listSessions.upcoming(Instant.now(), requester(jwt), page, size);
+        var found = listSessions.upcoming(Instant.now(), requester(jwt), search, page, size);
         return PageResponse.of(found.map(SessionResponse::from));
     }
 
