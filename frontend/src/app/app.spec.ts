@@ -71,4 +71,71 @@ describe('App', () => {
     expect(click.defaultPrevented).toBe(true);
     expect(auth.user()).not.toBeNull();
   });
+
+  describe('signed in', () => {
+    const signIn = (role: 'CLIENT' | 'INSTRUCTOR' | 'ADMIN') => {
+      TestBed.inject(AuthService).user.set({
+        id: 'u1',
+        email: 'clara@example.com',
+        firstName: 'Clara',
+        lastName: 'Puig',
+        displayName: 'Clara Puig',
+        phone: null,
+        emailVerified: true,
+        role,
+      });
+      const fixture = TestBed.createComponent(App);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const links = () =>
+        [...root.querySelectorAll('.app-header__nav a')].map((a) => a.textContent!.trim());
+      return { fixture, root, links };
+    };
+
+    it('shows a client the calendar and their bookings, nothing more', () => {
+      const { links } = signIn('CLIENT');
+
+      expect(links()).toEqual(['Calendari', 'Reserves']);
+    });
+
+    it('shows an instructor short names for their work, not "my this, my that"', () => {
+      const { links } = signIn('INSTRUCTOR');
+
+      expect(links()).toEqual(['Calendari', 'Agenda', 'Activitats', 'Propostes']);
+    });
+
+    it("keeps the person's own things behind their name: profile, language and sign out", () => {
+      const { fixture, root } = signIn('INSTRUCTOR');
+      expect(root.querySelector('.usermenu__panel')).toBeNull();
+
+      root.querySelector<HTMLButtonElement>('.usermenu__button')!.click();
+      fixture.detectChanges();
+
+      const panel = root.querySelector('.usermenu__panel')!;
+      expect(panel.textContent).toContain('clara@example.com');
+      expect([...panel.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+        '/account',
+        '/bookings',
+      ]);
+      expect(panel.textContent).toContain('Tanca la sessió');
+    });
+
+    it('closes the menu with Escape and with a click elsewhere', () => {
+      const { fixture, root } = signIn('CLIENT');
+      const open = () => {
+        root.querySelector<HTMLButtonElement>('.usermenu__button')!.click();
+        fixture.detectChanges();
+      };
+
+      open();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+      expect(root.querySelector('.usermenu__panel')).toBeNull();
+
+      open();
+      document.body.click();
+      fixture.detectChanges();
+      expect(root.querySelector('.usermenu__panel')).toBeNull();
+    });
+  });
 });

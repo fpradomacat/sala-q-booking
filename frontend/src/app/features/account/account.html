@@ -1,13 +1,32 @@
 @if (auth.user(); as user) {
   <section class="profile">
     <header class="profile__header">
-      <app-avatar
-        class="profile__avatar"
-        [userId]="user.id"
-        [version]="user.photoVersion"
-        [name]="user.displayName"
-        [restricted]="true"
-      />
+      <div class="profile__picture">
+        <app-avatar
+          class="profile__avatar"
+          [userId]="user.id"
+          [version]="user.photoVersion"
+          [name]="user.displayName"
+          [restricted]="true"
+        />
+        <button
+          type="button"
+          class="profile__edit"
+          [attr.aria-label]="i18n.t('photoEdit')"
+          (click)="openPhoto()"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path
+              d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
       <div>
         <h1>{{ i18n.t('profileHello', { name: user.firstName }) }}</h1>
         <p class="profile__role">{{ i18n.t(roleKey()) }}</p>
@@ -30,74 +49,6 @@
         </div>
       }
     </dl>
-
-    <section class="photo" aria-labelledby="photo-title">
-      <div class="photo__picture">
-        @if (preview(); as pending) {
-          <img class="photo__preview" [src]="pending.url" [alt]="i18n.t('photoPreview')" />
-        } @else {
-          <app-avatar
-            class="photo__avatar"
-            [userId]="user.id"
-            [version]="user.photoVersion"
-            [name]="user.displayName"
-            [restricted]="true"
-          />
-        }
-      </div>
-      <div class="photo__body">
-        <h2 id="photo-title">{{ i18n.t('photoTitle') }}</h2>
-        <p class="photo__hint">
-          {{ preview() ? i18n.t('photoPreviewHint') : i18n.t('photoHint') }}
-        </p>
-        @if (photoError(); as key) {
-          <p class="profile__error" role="alert">{{ i18n.t(key) }}</p>
-        }
-        <input
-          #picker
-          id="photo-file"
-          class="visually-hidden"
-          type="file"
-          accept="image/jpeg,image/png"
-          [attr.aria-label]="i18n.t('photoChange')"
-          (change)="choosePhoto(picker)"
-        />
-        <div class="photo__actions">
-          @if (preview()) {
-            <button
-              type="button"
-              class="btn btn--primary"
-              (click)="savePhoto()"
-              [disabled]="uploading()"
-            >
-              {{ uploading() ? i18n.t('sending') : i18n.t('photoSave') }}
-            </button>
-            <button type="button" class="btn" (click)="cancelPhoto()" [disabled]="uploading()">
-              {{ i18n.t('cancelAction') }}
-            </button>
-          } @else {
-            <button
-              type="button"
-              class="btn btn--primary"
-              (click)="picker.click()"
-              [disabled]="uploading()"
-            >
-              {{ user.photoVersion ? i18n.t('photoChange') : i18n.t('photoAdd') }}
-            </button>
-            @if (user.photoVersion) {
-              <button
-                type="button"
-                class="btn btn--quiet"
-                (click)="removePhoto()"
-                [disabled]="uploading()"
-              >
-                {{ uploading() ? i18n.t('sending') : i18n.t('photoRemove') }}
-              </button>
-            }
-          }
-        </div>
-      </div>
-    </section>
 
     <form class="profile__password" [formGroup]="detailsForm" (ngSubmit)="saveDetails()" novalidate>
       <h2>{{ i18n.t('myDetails') }}</h2>
@@ -156,5 +107,92 @@
     <button class="profile__logout" type="button" (click)="logout()">
       {{ i18n.t('logout') }}
     </button>
+    @if (photoOpen()) {
+      <div class="modal" (click)="closePhoto()" (keydown.escape)="closePhoto()">
+        <section
+          class="photo"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="photo-title"
+          tabindex="-1"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="photo__picture">
+            @if (preview(); as pending) {
+              <img class="photo__preview" [src]="pending.url" [alt]="i18n.t('photoPreview')" />
+            } @else {
+              <app-avatar
+                class="photo__avatar"
+                [userId]="user.id"
+                [version]="user.photoVersion"
+                [name]="user.displayName"
+                [restricted]="true"
+              />
+            }
+          </div>
+          <div class="photo__body">
+            <h2 id="photo-title">{{ i18n.t('photoTitle') }}</h2>
+            <p class="photo__hint">
+              {{ preview() ? i18n.t('photoPreviewHint') : i18n.t('photoHint') }}
+            </p>
+            @if (photoError(); as key) {
+              <p class="profile__error" role="alert">{{ i18n.t(key) }}</p>
+            }
+            <input
+              #picker
+              id="photo-file"
+              class="visually-hidden"
+              type="file"
+              accept="image/jpeg,image/png"
+              [attr.aria-label]="i18n.t('photoChange')"
+              (change)="choosePhoto(picker)"
+            />
+            <div class="photo__actions">
+              @if (preview()) {
+                <button
+                  type="button"
+                  class="btn btn--primary"
+                  (click)="savePhoto()"
+                  [disabled]="uploading()"
+                >
+                  {{ uploading() ? i18n.t('sending') : i18n.t('photoSave') }}
+                </button>
+                <button type="button" class="btn" (click)="cancelPhoto()" [disabled]="uploading()">
+                  {{ i18n.t('cancelAction') }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn--primary"
+                  (click)="picker.click()"
+                  [disabled]="uploading()"
+                >
+                  {{ user.photoVersion ? i18n.t('photoChange') : i18n.t('photoAdd') }}
+                </button>
+                @if (user.photoVersion) {
+                  <button
+                    type="button"
+                    class="btn btn--quiet"
+                    (click)="removePhoto()"
+                    [disabled]="uploading()"
+                  >
+                    {{ uploading() ? i18n.t('sending') : i18n.t('photoRemove') }}
+                  </button>
+                }
+              }
+            </div>
+          </div>
+          <button
+            type="button"
+            class="photo__close"
+            [attr.aria-label]="i18n.t('close')"
+            [disabled]="uploading()"
+            (click)="closePhoto()"
+          >
+            ×
+          </button>
+        </section>
+      </div>
+    }
   </section>
 }

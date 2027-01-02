@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthApi } from '../../core/auth/auth.api';
 import { AuthService } from '../../core/auth/auth.service';
 import { I18nService } from '../../core/i18n/i18n.service';
@@ -21,7 +21,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 /** The signed-in person's own data and the places they can go from here. */
 @Component({
   selector: 'app-account',
-  imports: [RouterLink, ReactiveFormsModule, Avatar],
+  imports: [ReactiveFormsModule, Avatar],
   templateUrl: './account.html',
   styleUrl: './account.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,6 +118,8 @@ export class Account {
     });
   }
 
+  /** The window for changing the picture. */
+  protected readonly photoOpen = signal(false);
   protected readonly uploading = signal(false);
   protected readonly photoError = signal<TranslationKey | null>(null);
 
@@ -142,6 +144,19 @@ export class Account {
     this.setPreview({ file, url: URL.createObjectURL(file) });
   }
 
+  protected openPhoto(): void {
+    this.photoError.set(null);
+    this.photoOpen.set(true);
+  }
+
+  protected closePhoto(): void {
+    if (this.uploading()) {
+      return;
+    }
+    this.cancelPhoto();
+    this.photoOpen.set(false);
+  }
+
   protected cancelPhoto(): void {
     this.photoError.set(null);
     this.setPreview(null);
@@ -159,6 +174,7 @@ export class Account {
         this.uploading.set(false);
         this.auth.user.set(user);
         this.setPreview(null);
+        this.photoOpen.set(false);
       },
       error: (failure: unknown) => {
         this.uploading.set(false);
@@ -194,6 +210,7 @@ export class Account {
         if (user) {
           this.auth.user.set({ ...user, photoVersion: null });
         }
+        this.photoOpen.set(false);
       },
       error: () => {
         this.uploading.set(false);

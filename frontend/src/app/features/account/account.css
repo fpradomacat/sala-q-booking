@@ -144,14 +144,71 @@ dd {
   font-size: 0.875rem;
 }
 
+.profile__picture {
+  position: relative;
+  display: inline-grid;
+}
+
+.profile__edit {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--color-brand-deep);
+  border-radius: 50%;
+  background: var(--color-cream);
+  color: var(--color-brand-deep);
+  cursor: pointer;
+}
+
+.profile__edit:hover {
+  background: #fff;
+}
+
+.profile__edit:focus-visible {
+  outline: 2px solid var(--color-cream);
+  outline-offset: 2px;
+}
+
+/* The window for the picture: dims the page, and a click outside closes it. */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(42 31 26 / 55%);
+}
+
 .photo {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 1.25rem;
   align-items: center;
-  margin: 0 1.5rem 1.5rem;
-  padding: 1.25rem 0 0;
-  border-top: 1px solid var(--color-border);
+  width: min(30rem, 100%);
+  padding: 2rem 1.5rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lift);
+}
+
+.photo__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .photo__avatar,

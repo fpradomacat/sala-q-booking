@@ -28,11 +28,16 @@
               </div>
               <div>
                 <dt>{{ i18n.t('fieldWhen') }}</dt>
-                <dd>{{ summary(group).when }}</dd>
-              </div>
-              <div>
-                <dt>{{ i18n.t('fieldRepeats') }}</dt>
-                <dd>{{ summary(group).repeats }}</dd>
+                <dd>
+                  <ul class="schedules">
+                    @for (schedule of group.schedules; track schedule.id) {
+                      <li>
+                        <strong>{{ summary(schedule).when }}</strong>
+                        <span class="schedules__repeats">{{ summary(schedule).repeats }}</span>
+                      </li>
+                    }
+                  </ul>
+                </dd>
               </div>
               <div>
                 <dt>{{ i18n.t('fieldCapacity') }}</dt>
@@ -61,7 +66,7 @@
                 <span class="hint">{{ i18n.t('rejectReasonHint') }}</span>
               </div>
               <div class="form-actions">
-                <button class="danger" type="button" (click)="reject(group.id)">
+                <button class="danger" type="button" (click)="reject(group.ids)">
                   {{ i18n.t('rejectProposal') }}
                 </button>
                 <button type="button" (click)="rejecting.set(null)">
@@ -70,7 +75,7 @@
               </div>
             } @else {
               <div class="form-actions">
-                <button class="accent" type="button" (click)="confirm(group.id)">
+                <button class="accent" type="button" (click)="confirm(group.ids)">
                   {{ i18n.t('confirmProposal') }}
                 </button>
                 <button class="danger" type="button" (click)="startRejecting(group.id)">

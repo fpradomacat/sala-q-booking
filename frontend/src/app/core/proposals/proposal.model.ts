@@ -22,6 +22,7 @@ export interface ProposalGroup {
   /** Any session of the group identifies it to the server. */
   readonly id: string;
   readonly activityName: string;
+  readonly instructorId: string;
   readonly instructorName: string | null;
   readonly capacity: number;
   readonly status: Proposal['status'];
@@ -45,6 +46,7 @@ export function groupProposals(proposals: readonly Proposal[]): ProposalGroup[] 
     return {
       id: first.id,
       activityName: first.activityName,
+      instructorId: first.instructorId,
       instructorName: first.instructorName,
       capacity: first.capacity,
       status: first.status,
@@ -56,4 +58,63 @@ export function groupProposals(proposals: readonly Proposal[]): ProposalGroup[] 
       openEnded: first.openEnded,
     };
   });
+}
+
+/**
+ * What one person proposed in one go: the same activity, with the same conditions, on several
+ * days of the week. Each day is a series of its own on the server; people decide on all of them
+ * at once, so they are shown (and confirmed, rejected or withdrawn) together.
+ */
+export interface ProposalBundle {
+  /** Identifies the bundle in lists: the id of its first series. */
+  readonly id: string;
+  /** One id per series, to send to the server. */
+  readonly ids: readonly string[];
+  readonly activityName: string;
+  readonly instructorName: string | null;
+  readonly capacity: number;
+  readonly status: Proposal['status'];
+  readonly instructions: string | null;
+  readonly rejectionReason: string | null;
+  /** The series, Monday first. */
+  readonly schedules: readonly ProposalGroup[];
+}
+
+/** Puts together the series of the same proposal (same person, activity and conditions). */
+export function bundleProposals(groups: readonly ProposalGroup[]): ProposalBundle[] {
+  const bundles = new Map<string, ProposalGroup[]>();
+  for (const group of groups) {
+    const key = JSON.stringify([
+      group.instructorId,
+      group.activityName,
+      group.capacity,
+      group.status,
+      group.instructions,
+      group.rejectionReason,
+      group.repeats,
+      group.openEnded,
+    ]);
+    bundles.set(key, [...(bundles.get(key) ?? []), group]);
+  }
+  return [...bundles.values()].map((members) => {
+    const first = members[0];
+    return {
+      id: first.id,
+      ids: members.map((member) => member.id),
+      activityName: first.activityName,
+      instructorName: first.instructorName,
+      capacity: first.capacity,
+      status: first.status,
+      instructions: first.instructions,
+      rejectionReason: first.rejectionReason,
+      schedules: [...members].sort(
+        (a, b) => mondayFirst(a.startsAt[0]) - mondayFirst(b.startsAt[0]),
+      ),
+    };
+  });
+}
+
+/** 0 for Monday ... 6 for Sunday (in UTC: close enough to order the days of a week). */
+function mondayFirst(date: Date): number {
+  return (date.getUTCDay() + 6) % 7;
 }

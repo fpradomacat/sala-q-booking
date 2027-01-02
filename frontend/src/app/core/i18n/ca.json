@@ -293,5 +293,12 @@
   "durationLabel": "Durada",
   "searchSessions": "Cerca",
   "searchSessionsHint": "Nom de l'activitat",
-  "noSessionsFound": "Cap sessió coincideix amb la cerca."
+  "noSessionsFound": "Cap sessió coincideix amb la cerca.",
+  "photoEdit": "Edita la foto",
+  "navigation": "Navegació",
+  "navCalendar": "Calendari",
+  "navBookings": "Reserves",
+  "navActivities": "Activitats",
+  "navProposals": "Propostes",
+  "profileLink": "El meu perfil"
 }

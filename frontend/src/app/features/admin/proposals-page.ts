@@ -1,13 +1,14 @@
 import { clientPage } from '../../core/paging/client-page';
 import { Pager } from '../../shared/pager/pager';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, concatMap, from, toArray } from 'rxjs';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { ProposalApi } from '../../core/proposals/proposal.api';
-import { groupProposals } from '../../core/proposals/proposal.model';
+import { bundleProposals, groupProposals } from '../../core/proposals/proposal.model';
 import { summariseSchedule } from '../../core/proposals/schedule-summary';
 import { ProposalGroup } from '../../core/proposals/proposal.model';
 import { LinkedText } from '../../shared/linked-text/linked-text';
@@ -26,7 +27,7 @@ export class ProposalsPage {
 
   protected readonly proposals = rxResource({ stream: () => this.api.pending() });
   protected readonly groups = computed(() =>
-    this.proposals.hasValue() ? groupProposals(this.proposals.value()) : [],
+    this.proposals.hasValue() ? bundleProposals(groupProposals(this.proposals.value())) : [],
   );
   protected readonly paged = clientPage(this.groups, 10);
 
@@ -51,19 +52,32 @@ export class ProposalsPage {
     this.reasonMissing.set(false);
   }
 
-  protected confirm(id: string): void {
-    this.resolve(this.api.confirm(id), 'proposalConfirmedDone');
+  protected confirm(ids: readonly string[]): void {
+    this.resolve(
+      from(ids).pipe(
+        concatMap((id) => this.api.confirm(id)),
+        toArray(),
+      ),
+      'proposalConfirmedDone',
+    );
   }
 
-  protected reject(id: string): void {
+  protected reject(ids: readonly string[]): void {
     if (!this.reason().trim()) {
       this.reasonMissing.set(true);
       return;
     }
-    this.resolve(this.api.reject(id, this.reason().trim()), 'proposalRejectedDone');
+    const reason = this.reason().trim();
+    this.resolve(
+      from(ids).pipe(
+        concatMap((id) => this.api.reject(id, reason)),
+        toArray(),
+      ),
+      'proposalRejectedDone',
+    );
   }
 
-  private resolve(call: ReturnType<ProposalApi['confirm']>, done: TranslationKey): void {
+  private resolve(call: Observable<unknown>, done: TranslationKey): void {
     this.message.set(null);
     this.error.set(null);
     call.subscribe({

@@ -293,5 +293,12 @@
   "durationLabel": "Duración",
   "searchSessions": "Buscar",
   "searchSessionsHint": "Nombre de la actividad",
-  "noSessionsFound": "Ninguna sesión coincide con la búsqueda."
+  "noSessionsFound": "Ninguna sesión coincide con la búsqueda.",
+  "photoEdit": "Editar la foto",
+  "navigation": "Navegación",
+  "navCalendar": "Calendario",
+  "navBookings": "Reservas",
+  "navActivities": "Actividades",
+  "navProposals": "Propuestas",
+  "profileLink": "Mi perfil"
 }

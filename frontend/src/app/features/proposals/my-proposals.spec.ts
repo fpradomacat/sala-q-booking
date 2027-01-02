@@ -48,7 +48,7 @@ describe('MyProposals', () => {
     const { root } = await render([item('a', 'PENDING_APPROVAL', null)]);
 
     const labels = [...root.querySelectorAll('.facts dt')].map((dt) => dt.textContent!.trim());
-    expect(labels).toEqual(['Activitat', 'Dia i hora', 'Repetició', 'Aforament']);
+    expect(labels).toEqual(['Activitat', 'Dia i hora', 'Aforament']);
     expect(root.querySelector('.facts')!.textContent).toContain('sense data de fi');
   });
 
