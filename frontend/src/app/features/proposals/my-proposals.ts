@@ -1,13 +1,18 @@
 import { clientPage } from '../../core/paging/client-page';
 import { Pager } from '../../shared/pager/pager';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { concatMap, from, toArray } from 'rxjs';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MyActivitiesApi } from '../../core/activities/my-activities.api';
 import { ScheduleForm } from '../admin/schedule-form';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslationKey } from '../../core/i18n/translations';
 import { ProposalApi } from '../../core/proposals/proposal.api';
-import { ProposalGroup, groupProposals } from '../../core/proposals/proposal.model';
+import {
+  ProposalGroup,
+  bundleProposals,
+  groupProposals,
+} from '../../core/proposals/proposal.model';
 import { summariseSchedule } from '../../core/proposals/schedule-summary';
 import { LinkedText } from '../../shared/linked-text/linked-text';
 
@@ -28,7 +33,7 @@ export class MyProposals {
   protected readonly activities = rxResource({ stream: () => this.myActivities.list() });
   protected readonly rooms = rxResource({ stream: () => this.api.rooms() });
   protected readonly groups = computed(() =>
-    this.proposals.hasValue() ? groupProposals(this.proposals.value()) : [],
+    this.proposals.hasValue() ? bundleProposals(groupProposals(this.proposals.value())) : [],
   );
   protected readonly paged = clientPage(this.groups, 10);
 
@@ -51,15 +56,20 @@ export class MyProposals {
     this.proposals.reload();
   }
 
-  protected withdraw(id: string): void {
+  protected withdraw(ids: readonly string[]): void {
     this.message.set(null);
     this.error.set(null);
-    this.api.withdraw(id).subscribe({
-      next: () => {
-        this.message.set('proposalWithdrawn');
-        this.proposals.reload();
-      },
-      error: () => this.error.set('errorGeneric'),
-    });
+    from(ids)
+      .pipe(
+        concatMap((id) => this.api.withdraw(id)),
+        toArray(),
+      )
+      .subscribe({
+        next: () => {
+          this.message.set('proposalWithdrawn');
+          this.proposals.reload();
+        },
+        error: () => this.error.set('errorGeneric'),
+      });
   }
 }

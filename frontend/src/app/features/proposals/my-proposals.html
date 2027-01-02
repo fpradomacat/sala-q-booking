@@ -37,11 +37,16 @@
               </div>
               <div>
                 <dt>{{ i18n.t('fieldWhen') }}</dt>
-                <dd>{{ summary(group).when }}</dd>
-              </div>
-              <div>
-                <dt>{{ i18n.t('fieldRepeats') }}</dt>
-                <dd>{{ summary(group).repeats }}</dd>
+                <dd>
+                  <ul class="schedules">
+                    @for (schedule of group.schedules; track schedule.id) {
+                      <li>
+                        <strong>{{ summary(schedule).when }}</strong>
+                        <span class="schedules__repeats">{{ summary(schedule).repeats }}</span>
+                      </li>
+                    }
+                  </ul>
+                </dd>
               </div>
               <div>
                 <dt>{{ i18n.t('fieldCapacity') }}</dt>
@@ -66,7 +71,7 @@
                 <span class="status">{{ i18n.t('proposalPending') }}</span>
               </p>
               <div class="form-actions">
-                <button type="button" (click)="withdraw(group.id)">
+                <button type="button" (click)="withdraw(group.ids)">
                   {{ i18n.t('withdrawProposal') }}
                 </button>
               </div>

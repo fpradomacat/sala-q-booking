@@ -63,6 +63,16 @@ describe('ScheduleForm', () => {
     expect(row.querySelector('.week__length')!.textContent!.trim()).toBe('1h 15min');
   });
 
+  it('forgets the times of a day when it is switched off', () => {
+    const { days, day } = setup();
+    day(1, '18:30', '19:45');
+
+    days.at(1).patchValue({ enabled: false });
+    days.at(1).patchValue({ enabled: true });
+
+    expect(days.at(1).getRawValue()).toEqual({ enabled: true, start: '', end: '' });
+  });
+
   it('sends one weekly series per chosen day, each with its own times', () => {
     const { http, root, day } = setup();
     day(0, '18:30', '19:45'); // Monday

@@ -1,35 +1,102 @@
 <header class="app-header">
   <a class="app-header__brand" routerLink="/">{{ i18n.t('appTitle') }}</a>
-  <nav class="app-header__nav" [attr.aria-label]="i18n.t('account')">
+  <nav class="app-header__nav" [attr.aria-label]="i18n.t('navigation')">
     @if (auth.user(); as user) {
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{
+        i18n.t('navCalendar')
+      }}</a>
       @if (auth.isStaff()) {
         <a routerLink="/agenda">{{ i18n.t('agenda') }}</a>
+      } @else {
+        <a routerLink="/bookings">{{ i18n.t('navBookings') }}</a>
       }
       @if (auth.isInstructor()) {
-        <a routerLink="/activities">{{ i18n.t('myActivities') }}</a>
-        <a routerLink="/proposals">{{ i18n.t('myProposals') }}</a>
+        <a routerLink="/activities">{{ i18n.t('navActivities') }}</a>
+        <a routerLink="/proposals">{{ i18n.t('navProposals') }}</a>
       }
       @if (auth.isAdmin()) {
         <a routerLink="/admin">{{ i18n.t('admin') }}</a>
       }
-      <a routerLink="/bookings">{{ i18n.t('myBookings') }}</a>
-      <a routerLink="/account">{{ user.displayName }}</a>
     } @else {
       <a routerLink="/login">{{ i18n.t('login') }}</a>
       <a routerLink="/register">{{ i18n.t('register') }}</a>
     }
   </nav>
-  <div role="group" [attr.aria-label]="i18n.t('language')" class="app-header__languages">
-    @for (locale of locales; track locale) {
+
+  @if (auth.user(); as user) {
+    <div class="usermenu">
       <button
         type="button"
-        [attr.aria-pressed]="i18n.locale() === locale"
-        (click)="auth.chooseLanguage(locale)"
+        class="usermenu__button"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="menuOpen()"
+        [attr.aria-label]="i18n.t('account') + ': ' + user.displayName"
+        (click)="toggleMenu($event)"
       >
-        {{ locale.toUpperCase() }}
+        <app-avatar
+          [userId]="user.id"
+          [version]="user.photoVersion"
+          [name]="user.displayName"
+          [restricted]="true"
+          [size]="32"
+          style="--avatar-size: 2rem"
+        />
+        <span class="usermenu__name">{{ user.firstName }}</span>
+        <svg viewBox="0 0 12 8" width="10" height="7" aria-hidden="true">
+          <path
+            d="M1 1.5l5 5 5-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
-    }
-  </div>
+      @if (menuOpen()) {
+        <div class="usermenu__panel" role="menu" (click)="$event.stopPropagation()">
+          <p class="usermenu__who">
+            <strong>{{ user.displayName }}</strong>
+            <span>{{ user.email }}</span>
+          </p>
+          <a role="menuitem" routerLink="/account" (click)="closeMenu()">{{
+            i18n.t('profileLink')
+          }}</a>
+          @if (auth.isStaff()) {
+            <a role="menuitem" routerLink="/bookings" (click)="closeMenu()">{{
+              i18n.t('myBookings')
+            }}</a>
+          }
+          <div role="group" [attr.aria-label]="i18n.t('language')" class="usermenu__languages">
+            @for (locale of locales; track locale) {
+              <button
+                type="button"
+                [attr.aria-pressed]="i18n.locale() === locale"
+                (click)="auth.chooseLanguage(locale)"
+              >
+                {{ locale.toUpperCase() }}
+              </button>
+            }
+          </div>
+          <button type="button" role="menuitem" class="usermenu__logout" (click)="logout()">
+            {{ i18n.t('logout') }}
+          </button>
+        </div>
+      }
+    </div>
+  } @else {
+    <div role="group" [attr.aria-label]="i18n.t('language')" class="app-header__languages">
+      @for (locale of locales; track locale) {
+        <button
+          type="button"
+          [attr.aria-pressed]="i18n.locale() === locale"
+          (click)="auth.chooseLanguage(locale)"
+        >
+          {{ locale.toUpperCase() }}
+        </button>
+      }
+    </div>
+  }
 </header>
 
 <app-verify-banner />

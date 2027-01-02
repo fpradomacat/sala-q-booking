@@ -549,3 +549,17 @@ td.col-actions .button-link {
   border-radius: var(--radius);
   font: inherit;
 }
+
+.schedules {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schedules__repeats {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}

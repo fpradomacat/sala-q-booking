@@ -138,13 +138,32 @@ describe('Account', () => {
       input.dispatchEvent(new Event('change'));
     };
 
+    /** The picture is changed in a window that opens from the pencil on the avatar. */
+    const openWindow = (root: HTMLElement) => {
+      root.querySelector<HTMLButtonElement>('.profile__edit')!.click();
+      TestBed.inject(ApplicationRef).tick();
+    };
+
     const click = (root: HTMLElement, text: string) =>
       [...root.querySelectorAll<HTMLButtonElement>('.photo button')]
         .find((b) => b.textContent!.includes(text))!
         .click();
 
+    it('has no photo section on the page: it opens from the pencil and closes again', () => {
+      const root = render('CLIENT');
+      expect(root.querySelector('.photo')).toBeNull();
+
+      openWindow(root);
+      expect(root.querySelector('[role="dialog"]')).not.toBeNull();
+
+      root.querySelector<HTMLButtonElement>('.photo__close')!.click();
+      TestBed.inject(ApplicationRef).tick();
+      expect(root.querySelector('[role="dialog"]')).toBeNull();
+    });
+
     it('shows a preview first and sends nothing until the person confirms', () => {
       const root = render('CLIENT');
+      openWindow(root);
       globalThis.URL.createObjectURL = () => 'blob:preview';
       globalThis.URL.revokeObjectURL = () => undefined;
 
@@ -163,6 +182,7 @@ describe('Account', () => {
 
     it('sends the confirmed picture and keeps the profile the server answers with', () => {
       const root = render('CLIENT');
+      openWindow(root);
       globalThis.URL.createObjectURL = () => 'blob:preview';
       globalThis.URL.revokeObjectURL = () => undefined;
 
@@ -189,6 +209,7 @@ describe('Account', () => {
 
     it('does not send what is not a JPEG or PNG, or is too big', () => {
       const root = render('CLIENT');
+      openWindow(root);
 
       pick(root, new File(['x'], 'me.gif', { type: 'image/gif' }));
       http.expectNone('/api/me/photo');
@@ -204,14 +225,19 @@ describe('Account', () => {
 
     it('offers to remove the photo only when there is one, and removes it', () => {
       const root = render('CLIENT');
+      openWindow(root);
       const labels = () =>
-        [...root.querySelectorAll('.photo button')].map((b) => b.textContent!.trim());
+        [...root.querySelectorAll('.photo button:not(.photo__close)')].map((b) =>
+          b.textContent!.trim(),
+        );
       expect(labels()).toEqual(['Afegeix una foto']);
 
       TestBed.inject(AuthService).user.update((user) => ({ ...user!, photoVersion: 5 }));
       const fixture = TestBed.createComponent(Account);
       fixture.detectChanges();
       const root2 = fixture.nativeElement as HTMLElement;
+      root2.querySelector<HTMLButtonElement>('.profile__edit')!.click();
+      fixture.detectChanges();
       [...root2.querySelectorAll<HTMLButtonElement>('.photo button')]
         .find((b) => b.textContent!.includes('Elimina'))!
         .click();

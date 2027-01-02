@@ -90,7 +90,13 @@ export class ScheduleForm {
       );
       row.controls.enabled.valueChanges.subscribe((on) => {
         for (const control of [row.controls.start, row.controls.end]) {
-          on ? control.enable() : control.disable();
+          if (on) {
+            control.enable();
+          } else {
+            // Switching a day off forgets what was typed for it.
+            control.reset('');
+            control.disable();
+          }
         }
       });
       return row;

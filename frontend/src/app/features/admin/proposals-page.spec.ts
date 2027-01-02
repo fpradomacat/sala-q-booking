@@ -59,8 +59,10 @@ describe('ProposalsPage', () => {
     );
     expect(facts.get('Activitat')).toBe('Breathwork');
     expect(facts.get('Instructor')).toBe('Clara Vidal');
-    expect(facts.get('Dia i hora')).toBe('Dilluns · 19:00 – 20:00 (1 h)');
-    expect(facts.get('Repetició')).toBe('Cada setmana · des del 1 de març · sense data de fi');
+    expect(facts.get('Dia i hora')).toContain('Dilluns · 19:00 – 20:00 (1 h)');
+    expect(facts.get('Dia i hora')).toContain(
+      'Cada setmana · des del 1 de març · sense data de fi',
+    );
     expect(facts.get('Aforament')).toBe('3 persones');
     expect(root.textContent).not.toContain('decidit per');
   });
@@ -116,5 +118,25 @@ describe('ProposalsPage', () => {
     expect(request.request.body).toEqual({ reason: 'Sala en obres' });
     request.flush(null, { status: 204, statusText: 'No Content' });
     fixture.detectChanges();
+  });
+
+  it('shows the days proposed together as one proposal, and confirms them all at once', async () => {
+    const { http, root, settle } = await render([
+      pending('wed', 'series-wed', '2027-03-03T09:00:00Z'),
+      pending('mon', 'series-mon', '2027-03-01T17:30:00Z'),
+      { ...pending('other', null, '2027-03-02T10:00:00Z'), activityName: 'Yoga' },
+    ]);
+
+    const cards = root.querySelectorAll('.proposal');
+    expect(cards).toHaveLength(2);
+    const days = [...cards[0].querySelectorAll('.schedules li strong')].map((e) =>
+      e.textContent!.trim(),
+    );
+    expect(days).toEqual(['Dilluns · 18:30 – 19:30 (1 h)', 'Dimecres · 10:00 – 11:00 (1 h)']);
+
+    button(cards[0] as HTMLElement, 'Confirma').click();
+    http.expectOne('/api/admin/proposals/wed/confirm').flush(null);
+    await settle();
+    http.expectOne('/api/admin/proposals/mon/confirm').flush(null);
   });
 });
