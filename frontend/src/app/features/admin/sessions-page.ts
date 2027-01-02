@@ -41,15 +41,27 @@ export class SessionsPage {
   protected readonly message = signal<TranslationKey | null>(null);
   protected readonly error = signal<TranslationKey | null>(null);
 
-  protected when(instant: Date): string {
-    return new Intl.DateTimeFormat(this.i18n.intlLocale(), {
+  /** "Dimarts 5 de gener": the day in words, without commas or dots. */
+  protected day(instant: Date): string {
+    const locale = this.i18n.intlLocale();
+    const weekday = new Intl.DateTimeFormat(locale, { timeZone: SALA_TIME_ZONE, weekday: 'long' })
+      .format(instant)
+      .replace(/^./, (first) => first.toUpperCase());
+    const date = new Intl.DateTimeFormat(locale, {
       timeZone: SALA_TIME_ZONE,
-      weekday: 'short',
       day: 'numeric',
-      month: 'short',
+      month: 'long',
+    }).format(instant);
+    return `${weekday} ${date}`;
+  }
+
+  /** "19:00 h" */
+  protected time(instant: Date): string {
+    return `${new Intl.DateTimeFormat(this.i18n.intlLocale(), {
+      timeZone: SALA_TIME_ZONE,
       hour: '2-digit',
       minute: '2-digit',
-    }).format(instant);
+    }).format(instant)} h`;
   }
 
   protected onScheduled(): void {

@@ -285,3 +285,23 @@ ol.people {
   outline: 3px solid var(--color-brand-deep);
   outline-offset: 2px;
 }
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.crumbs a {
+  padding-block: 0.25rem;
+  color: var(--color-brand-deep);
+}
+
+.crumbs [aria-current='page'] {
+  color: inherit;
+  font-weight: 600;
+}

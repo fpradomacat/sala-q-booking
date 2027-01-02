@@ -129,6 +129,17 @@ describe('SessionManagement', () => {
     expect(names(root, 'waiting')).toEqual(['Person 3']);
   });
 
+  it('has a breadcrumb back to the agenda and the calendar', async () => {
+    const { root } = await setup('INSTRUCTOR');
+
+    const crumbs = root.querySelector('nav.crumbs')!;
+    expect(Array.from(crumbs.querySelectorAll('a')).map((a) => a.getAttribute('href'))).toEqual([
+      '/',
+      '/agenda',
+    ]);
+    expect(crumbs.querySelector('[aria-current="page"]')!.textContent).toContain('Vinyasa Yoga');
+  });
+
   it('shows e-mail addresses to administrators and not to instructors', async () => {
     const withEmail = { ...ROSTER, entries: [entry(1, 'CONFIRMED', 'p1@example.com')] };
     const admin = await setup('ADMIN', withEmail);

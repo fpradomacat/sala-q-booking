@@ -163,7 +163,6 @@
   "sessionCancelledDone": "Sesión cancelada.",
   "profileHello": "Hola, {{ name }}",
   "phone": "Teléfono",
-  "profileLinks": "Accesos rápidos",
   "verifyBannerText": "Confirma tu correo para poder reservar: te hemos enviado un enlace.",
   "resendVerification": "Reenvía el enlace",
   "verificationSent": "Enlace enviado. Mira tu bandeja de entrada.",
@@ -280,5 +279,6 @@
   "ordinal4": "cuarto",
   "ordinalLast": "último",
   "proposalCardLabel": "Propuesta",
-  "noInstructors": "Todavía no hay instructores. Asigna el rol a alguien en la lista de personas."
+  "noInstructors": "Todavía no hay instructores. Asigna el rol a alguien en la lista de personas.",
+  "breadcrumbLabel": "Ruta de navegación"
 }

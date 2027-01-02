@@ -163,7 +163,6 @@
   "sessionCancelledDone": "Sessió cancel·lada.",
   "profileHello": "Hola, {{ name }}",
   "phone": "Telèfon",
-  "profileLinks": "Accessos ràpids",
   "verifyBannerText": "Confirma el teu correu per poder reservar: t'hem enviat un enllaç.",
   "resendVerification": "Reenvia l'enllaç",
   "verificationSent": "Enllaç enviat. Mira la teva safata d'entrada.",
@@ -280,5 +279,6 @@
   "ordinal4": "quart",
   "ordinalLast": "últim",
   "proposalCardLabel": "Proposta",
-  "noInstructors": "Encara no hi ha instructors. Assigna el rol a algú a la llista de persones."
+  "noInstructors": "Encara no hi ha instructors. Assigna el rol a algú a la llista de persones.",
+  "breadcrumbLabel": "Ruta de navegació"
 }
